@@ -615,10 +615,13 @@
                                                 title="La última versión de «IMPUTACION COSTES MMAAAA vN.0.xlsx» del mes (la que llega de Jordi). Se compara con la que se usó el mes anterior." />
                                             @if ($edenredFichero)
                                                 {{-- el nombre ya sale en el botón de subir --}}
-                                            @elseif ($u = $this->edenredUsada)
+                                            @elseif (($u = $this->edenredUsada) && ($ui = $this->edenredUltimaImputacion) && \App\Http\Livewire\Contabilidad\Procesos::versionImputacion($ui) > \App\Http\Livewire\Contabilidad\Procesos::versionImputacion($u['imputacion'] ?? ''))
+                                                {{-- 29-nov-2026: los Recargas se hicieron con una versión anterior y ya hay otra más nueva --}}
+                                                <span class="text-amber-700" title="Los Recargas de este mes se prepararon con {{ $u['imputacion'] ?? '' }} ({{ $u['cuando'] ?? '' }}). «Ejecutar» usará la versión nueva.">⚠ Hay versión nueva: se usará {{ \Illuminate\Support\Str::before($ui, '.xlsx') }}</span>
+                                            @elseif ($u)
                                                 <span class="text-green-700" title="Los Recargas de este mes ya se prepararon con esta Imputación ({{ $u['cuando'] ?? '' }}). Solo hay que subir otra si llega una versión nueva.">✓ Usada: {{ \Illuminate\Support\Str::before($u['imputacion'] ?? '', '.xlsx') }}</span>
                                             @elseif ($ui = $this->edenredUltimaImputacion)
-                                                <span class="text-green-700" title="Es la que usó el último análisis de este mes (versión más alta de la carpeta Laboral). Sube otra solo si llega una versión nueva.">✓ Se usará: {{ \Illuminate\Support\Str::before($ui, '.xlsx') }}</span>
+                                                <span class="text-green-700" title="La versión más alta de la Imputación de este mes en la carpeta Laboral. Sube otra solo si llega una versión nueva.">✓ Se usará: {{ \Illuminate\Support\Str::before($ui, '.xlsx') }}</span>
                                             @else
                                                 <span class="text-gray-500" title="«Ejecutar» usa la versión más alta de «IMPUTACION COSTES» que ya esté en la carpeta Laboral del mes. Sube otra solo si llega una versión nueva.">Se usará la de la carpeta Laboral</span>
                                             @endif

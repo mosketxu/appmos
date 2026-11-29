@@ -759,8 +759,19 @@ class Procesos extends Component
             return null;
         }
         $h = (array) $this->estadoRemoto('fiq.edenred_ultima_imputacion');
+        $mm = str_pad((string) $this->mes, 2, '0', STR_PAD_LEFT);
+        // 29-nov-2026: la versión más alta conocida del mes, la del último análisis o la que ya leyó Laboral (si llega una v2.0 y se pasa
+        // Laboral, EDENRED ya la usará: edenred.py toma la versión más alta de la carpeta Laboral\MM)
+        $c = array_filter([$h[$this->anio.'-'.$mm] ?? null, $this->staffDatosMes['fichero'] ?? null],
+            fn ($n) => is_string($n) && preg_match('/imputaci[oó]n\s*costes\s*'.$mm.$this->anio.'/iu', $n));
 
-        return $h[$this->anio.'-'.str_pad((string) $this->mes, 2, '0', STR_PAD_LEFT)] ?? null;
+        return $c ? collect($c)->sortBy(fn ($n) => self::versionImputacion($n))->last() : null;
+    }
+
+    /** «IMPUTACION COSTES 112026 v2.0.xlsx» → 2000 (como version() de edenred.py; sin «vN» = v1.0). */
+    public static function versionImputacion(string $n): int
+    {
+        return preg_match('/v\s*(\d+)(?:\.(\d+))?/i', pathinfo($n, PATHINFO_FILENAME), $m) ? (int) $m[1] * 1000 + (int) ($m[2] ?? 0) : 1000;
     }
 
     /** Usuarios de Edenred por dar de alta (copia en la BD del VPS que deja cada ejecución). */
