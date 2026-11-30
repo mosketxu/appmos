@@ -9,9 +9,10 @@ use Illuminate\Support\Str;
 class RepartoPersona extends Model
 {
     protected $table = 'reparto_personas';
-    protected $fillable = ['clave', 'nombre', 'iniciales', 'retencion'];
+    protected $fillable = ['clave', 'suma_id', 'nombre', 'iniciales', 'retencion'];
     protected $casts = ['retencion' => 'float'];
 
+    public function suma() { return $this->belongsTo(Suma::class); }
     public function repartos() { return $this->hasMany(EntidadReparto::class, 'persona_id'); }
 
     /** Iniciales por defecto de un nombre: «Marta (RUR)» → MR… se queda con la primera letra de las dos primeras palabras. */
@@ -20,6 +21,12 @@ class RepartoPersona extends Model
         $palabras = preg_split('/[\s()]+/u', trim($nombre), -1, PREG_SPLIT_NO_EMPTY);
 
         return mb_strtoupper(collect($palabras)->take(2)->map(fn ($p) => mb_substr($p, 0, 1))->implode(''));
+    }
+
+    /** La persona del reparto de un miembro del equipo de Suma (la crea la primera vez). */
+    public static function deSuma(Suma $suma): self
+    {
+        return static::where('suma_id', $suma->id)->first() ?? tap(static::nueva($suma->nombre), fn ($p) => $p->update(['suma_id' => $suma->id]));
     }
 
     /** Crea una persona con clave única derivada del nombre. */

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Livewire\RepartoEntidad;
-use App\Models\{Entidad, RepartoPersona, User};
+use App\Models\{Entidad, RepartoPersona, Suma};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -31,22 +31,23 @@ class EntidadRepartoTest extends TestCase
         $this->assertSame('pedro_gomez_2', RepartoPersona::nueva('Pedro Gómez')->clave);
     }
 
-    public function test_modal_anade_modifica_y_crea_personas(): void
+    public function test_modal_reparte_entre_el_equipo_de_suma(): void
     {
         $this->actingAs($this->adminUser());
         $e = Entidad::create(['entidad' => 'CLIENTE MODAL', 'tipoiva' => 0.21]);
-        $marta = RepartoPersona::where('clave', 'marta')->value('id');
-        $susana = RepartoPersona::where('clave', 'susana')->value('id');
+        $ana = Suma::create(['nombre' => 'Ana Ruiz', 'tfno' => '', 'email' => 'ana@sumaempresa.com']);
+        $pedro = Suma::create(['nombre' => 'Pedro Gómez', 'tfno' => '', 'email' => 'pedro@sumaempresa.com']);
         $c = Livewire::test(RepartoEntidad::class, ['entidadId' => $e->id])->call('abrir')->assertSet('filas', []);
-        $c->call('anadirFila')->set('filas.0.persona_id', $marta)->set('filas.0.porcentaje', 60)
-            ->call('anadirFila')->set('filas.1.persona_id', $susana)->set('filas.1.porcentaje', 40)->call('guardar')->assertSet('showModal', false);
-        $this->assertSame(['marta' => 60.0, 'susana' => 40.0], $e->fresh()->repartoMapa());
-        // persona nueva desde el modal y quitar otra
-        $c = Livewire::test(RepartoEntidad::class, ['entidadId' => $e->id])->call('abrir')
-            ->set('nuevoNombre', 'Ana Ruiz')->call('crearPersona')->set('filas.2.porcentaje', 20)->set('filas.0.porcentaje', 40)->call('quitarFila', 1)->call('guardar');
-        $this->assertSame(['marta' => 40.0, 'ana_ruiz' => 20.0], $e->fresh()->repartoMapa());
+        $c->call('anadirFila')->set('filas.0.suma_id', $ana->id)->set('filas.0.porcentaje', 60)
+            ->call('anadirFila')->set('filas.1.suma_id', $pedro->id)->set('filas.1.porcentaje', 40)->call('guardar')->assertSet('showModal', false);
+        $this->assertEqualsCanonicalizing(['ana_ruiz' => 60.0, 'pedro_gomez' => 40.0], $e->fresh()->repartoMapa());
+        $this->assertSame('PG', RepartoPersona::where('suma_id', $pedro->id)->value('iniciales'));
+        // cambiar un % y quitar otra persona
+        Livewire::test(RepartoEntidad::class, ['entidadId' => $e->id])->call('abrir')->set('filas.0.porcentaje', 30)->call('quitarFila', 1)->call('guardar');
+        $this->assertSame(['ana_ruiz' => 30.0], $e->fresh()->repartoMapa());
         // persona repetida: no guarda
-        Livewire::test(RepartoEntidad::class, ['entidadId' => $e->id])->call('abrir')->call('anadirFila')->set('filas.2.persona_id', $marta)->set('filas.2.porcentaje', 5)
-            ->call('guardar')->assertHasErrors('filas.*.persona_id');
+        Livewire::test(RepartoEntidad::class, ['entidadId' => $e->id])->call('abrir')->call('anadirFila')->set('filas.1.suma_id', $ana->id)->set('filas.1.porcentaje', 5)
+            ->call('guardar')->assertHasErrors('filas.*.suma_id');
+        $this->assertSame(1, RepartoPersona::where('suma_id', $ana->id)->count());
     }
 }

@@ -15,7 +15,7 @@ return [
 <li>Escribe en «Búsqueda» y filtra por <b>Clientes</b>, <b>Estado</b>, <b>Facturar</b> y <b>Responsable</b>; normalmente trabajas con las <b>activas</b>.</li>
 <li>Abre una entidad para ver sus <b>contactos</b>, su <b>historial</b>, qué <b>impuestos</b> presenta (esa zona alimenta el seguimiento de Impuestos) y su plan de facturación.</li>
 <li>Crear o editar entidades requiere el permiso de edición; sin él los botones no salen.</li>
-<li><b>Reparto de la facturación</b>: en la ficha, botón «Reparto» (modal): añades o cambias las personas y su % de ese cliente; debajo del botón salen etiquetas con las iniciales y el %. Si falta una persona, «Personas» del modal permite crearla (iniciales y retención de IRPF) sin tocar código. Lo que no suma 100 va «sin asignar» (con Alex). RUR, Dolors y Milimétrica no llevan reparto.</li>
+<li><b>Reparto de la facturación</b>: en la ficha, botón «Reparto» (modal): añades o cambias las personas y su % de ese cliente; debajo del botón salen etiquetas con las iniciales y el %. Las personas a elegir son todo el equipo de Suma; en «Iniciales y retención» del modal se ajustan las iniciales de las etiquetas y la retención de IRPF de cada una. Lo que no suma 100 va «sin asignar» (con Alex). RUR, Dolors y Milimétrica no llevan reparto.</li>
 <li>El botón <b>📂</b> de cada fila (y el de la cabecera de la ficha) sube los <b>ficheros base de SAGE</b> de esa entidad.</li>
 <li><b>Responsable</b> se ve con iniciales; el nombre completo sale al pasar el ratón.</li>
 <li>En la ficha, <b>cuenta contable y código</b> de cliente salen si es Cliente y los de proveedor si es Proveedor (los cuatro si es ambas cosas).</li>
