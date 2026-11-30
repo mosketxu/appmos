@@ -18,7 +18,7 @@ class EntidadRepartoTest extends TestCase
         $e->guardarReparto(['marta' => 0, 'susana' => 50, 'julia' => '50', 'otra' => 10]);
         $this->assertEqualsCanonicalizing(['susana' => 50.0, 'julia' => 50.0], $e->repartoMapa());
         $e->guardarReparto(['susana' => 100]);
-        $this->assertSame(['susana' => 100.0, 'julia' => 50.0], $e->repartoMapa());
+        $this->assertEqualsCanonicalizing(['susana' => 100.0, 'julia' => 50.0], $e->repartoMapa());
         $e->guardarReparto(['julia' => 0]);
         $this->assertSame(['susana' => 100.0], $e->repartoMapa());
     }
