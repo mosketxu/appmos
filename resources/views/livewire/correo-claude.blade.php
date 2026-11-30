@@ -15,7 +15,7 @@
             <div class="p-2 mb-2 text-sm text-green-800 bg-green-100 border border-green-300 rounded">{{ $aviso }}</div>
         @endif
 
-        <div id="correo-grid" wire:ignore.self style="display:grid; align-items:stretch; overflow-x:auto; grid-template-columns: var(--w1,208px) 8px var(--w2,360px) 8px minmax(18rem, 1fr) 8px var(--w4,400px)">
+        <div id="correo-grid" wire:ignore.self style="display:grid; align-items:stretch; overflow-x:auto; grid-template-columns: minmax(8rem, var(--w1,208px)) 8px minmax(12rem, var(--w2,360px)) 8px minmax(14rem, 1fr) 8px minmax(14rem, var(--w4,400px))">
             {{-- ============ Carpetas ============ --}}
             <div class="bg-white border rounded shadow-sm" style="min-width:0; overflow-y:auto; height:calc(100vh - 11rem); min-height:22rem">
                 <div class="px-3 py-2 text-xs font-semibold text-gray-500 border-b">Carpetas</div>
@@ -134,7 +134,7 @@
 
             <div class="col-res" data-var="--w4" data-sign="-1" style="cursor:col-resize; display:flex; justify-content:center" title="Arrastra para cambiar el ancho (doble clic: restablecer)"><div style="width:3px; height:100%; background:#e5e7eb; border-radius:2px"></div></div>
             {{-- ============ Derecha: qué hacer con él ============ --}}
-            <div class="bg-white border rounded shadow-sm" style="min-width:0; overflow-y:auto; height:calc(100vh - 11rem); min-height:22rem">
+            <div class="bg-white border rounded shadow-sm" style="min-width:0; overflow-y:auto; overflow-x:hidden; overflow-wrap:anywhere; height:calc(100vh - 11rem); min-height:22rem">
                 <div class="p-3">
                     <div class="mb-2 text-sm font-semibold text-gray-700">🤖 Qué hacer con este correo</div>
                     @if (! $m)
