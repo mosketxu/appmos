@@ -569,6 +569,10 @@
                                         <x-subir-fichero wire:model="adyenSettlement" accept=".xlsx" :fichero="$adyenSettlement" texto="Settlement"
                                             title="El settlement_report_aggregate_*.xlsx de Adyen. Si ya está en la carpeta Adyen del mes puedes ejecutar sin subirlo (te avisa antes)." />
                                     @endif
+                                    @if ($id === 'movistar')
+                                        <x-subir-fichero wire:model="movistarFichero" accept=".pdf" :fichero="$movistarFichero" texto="Factura Movistar"
+                                            title="El PDF de la factura de Movistar del mes (Telefonica Movistar … 28-XXXX-NNNNNN). Eliges tú cuál; el desglose por teléfono y tienda sale sin IVA. Puedes arrastrarlo aquí." />
+                                    @endif
                                     @if ($id === 'adyen_batch')
                                         {{-- 25-oct-2026: los settlement detail de Adyen, tal como bajan (varios a la vez); el botón «Ejecutar» los procesa --}}
                                         <div class="flex items-center text-xs text-gray-600 gap-x-2 whitespace-nowrap">

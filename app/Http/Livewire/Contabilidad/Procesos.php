@@ -50,6 +50,7 @@ class Procesos extends Component
      * de Carme, trabajadores nuevos) y abre una ventana; ahí se decide cada diferencia y «Generar Recargas» hace los 5 ficheros.
      */
     public $edenredFichero = null;
+    public $movistarFichero = null;   // factura de Movistar elegida a mano (30-nov-2026)
     public $ubsFichero = null;   // extracto de UBS elegido a mano (27-oct-2026)
     public ?array $edenredAnalisis = null;
     public array $edenredDec = [];
@@ -443,7 +444,7 @@ class Procesos extends Component
                 'python' => true,
                 'soportaReal' => true,
                 'timeout' => 120,
-                'ayuda' => 'Lee la factura de Movistar del mes, saca el coste de cada teléfono y lo reparte por tienda (los teléfonos sin tienda, a partes iguales).',
+                'ayuda' => 'Eliges el PDF de la factura de Movistar: saca el coste de cada teléfono (sin IVA) y lo agrupa por tienda. Si hay un teléfono sin tienda, para y te lo dice.',
             ],
             // 2026-10-27: Recargas de Ticket Restaurant (Edenred) desde la Imputación de costes. Excel por COM; trabajadores nuevos desde el Outlook de Alex.
             'edenred' => [
@@ -1290,6 +1291,22 @@ class Procesos extends Component
                 $opc['entradas'] = [['ruta' => $f->getRealPath(), 'nombre' => $f->getClientOriginalName(), 'dir' => '_tmp/edenred_in']];
             }
         }
+        if ($id === 'movistar') {
+            $f = $this->movistarFichero;
+            if (! $f) {
+                $this->dispatch('proceso-terminado', mensaje: '⚠️ Elige primero la factura de Movistar (PDF).');
+                return;
+            }
+            if (strtolower($f->getClientOriginalExtension()) !== 'pdf') {
+                $this->dispatch('proceso-terminado', mensaje: '⚠️ La factura de Movistar tiene que ser un PDF.');
+                return;
+            }
+            $pasos[0]['args'] = ['--pdf', $this->remoto() ? '{E0}' : $f->getRealPath(), '--real'];
+            $pasos[0]['etiqueta'] = 'Movistar · '.$f->getClientOriginalName();
+            if ($this->remoto()) {
+                $opc['entradas'] = [['ruta' => $f->getRealPath(), 'nombre' => $f->getClientOriginalName(), 'dir' => '_tmp/movistar_in']];
+            }
+        }
         if ($id === 'ubs') {
             $f = $this->ubsFichero;
             if (! $f) {
@@ -1307,6 +1324,9 @@ class Procesos extends Component
             }
         }
         $this->lanzar($pasos, $opc);
+        if ($id === 'movistar') {
+            $this->movistarFichero = null;
+        }
         if ($id === 'ubs') {
             $this->ubsFichero = null;
         }
