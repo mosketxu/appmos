@@ -178,6 +178,7 @@
                 <h3 class="font-semibold ">Datos Facturación</h3>
             </div>
             <div class="grid grid-cols-1 gap-4 mx-2 md:grid-cols-7">
+                <div class="grid grid-cols-1 gap-4 md:col-span-3 md:grid-cols-4">
                 <div class="w-full form-item">
                     <x-jet-label for="tipoiva">{{ __('Iva') }}</x-jet-label>
                     <x-select wire:model.defer="entidad.tipoiva" class="w-full" selectname="tipoiva">
@@ -214,6 +215,7 @@
                         <option value="{{ $metodopago->id }}">{{ $metodopago->metodopagocorto }}</option>
                         @endforeach
                     </x-select>
+                </div>
                 </div>
                 <div class="w-full form-item">
                     <x-jet-label for="suma_id">{{ __('Rpble.Suma') }}</x-jet-label>
