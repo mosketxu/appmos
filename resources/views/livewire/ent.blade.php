@@ -307,20 +307,17 @@
                         <x-jet-input wire:model.defer="grupoNuevo" type="text" maxlength="60" class="w-full mt-1" placeholder="Nombre del nuevo grupo" autofocus/>
                     @endif
                 </div>
-                <div class="w-full form-item">
+                <div class="flex w-full gap-2">
+                <div class="w-1/2 form-item">
                     <x-jet-label for="cnae" >{{ __('CNAE') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.cnae" type="text" id="cnae" class="w-full" title="Uno o varios códigos CNAE"/>
                     <x-jet-input-error for="cnae" class="mt-2" />
                 </div>
-                <div class="w-full form-item">
+                <div class="w-1/2 form-item">
                     <x-jet-label for="epigrafe_iae" >{{ __('Epígrafe IAE') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.epigrafe_iae" type="text" id="epigrafe_iae" class="w-full" title="Uno o varios epígrafes del IAE"/>
                     <x-jet-input-error for="epigrafe_iae" class="mt-2" />
                 </div>
-                <div class="w-full form-item">
-                    <x-jet-label for="referenciacliente" >{{ __('Ref.Cli') }}</x-jet-label>
-                    <x-jet-input  wire:model.defer="entidad.referenciacliente" type="text" id="referenciacliente" name="referenciacliente" :value="old('referenciacliente')" class="w-full"/>
-                    <x-jet-input-error for="referenciacliente" class="mt-2" />
                 </div>
                 <div class="w-full form-item">
                     <x-jet-label for="diafactura" >{{ __('Dia Factura') }}</x-jet-label>
@@ -331,6 +328,11 @@
                     <x-jet-label for="diavencimiento" >{{ __('Dia Vencimiento') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.diavencimiento" type="number" id="diavencimiento" name="diavencimiento" :value="old('diavencimiento')" class="w-full"/>
                     <x-jet-input-error for="diavencimiento" class="mt-2" />
+                </div>
+                <div class="w-full form-item md:col-start-7">
+                    <x-jet-label for="referenciacliente" >{{ __('Ref.Cli') }}</x-jet-label>
+                    <x-jet-input  wire:model.defer="entidad.referenciacliente" type="text" id="referenciacliente" name="referenciacliente" :value="old('referenciacliente')" class="w-full"/>
+                    <x-jet-input-error for="referenciacliente" class="mt-2" />
                 </div>
             </div>
 
