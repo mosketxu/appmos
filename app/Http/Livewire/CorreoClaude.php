@@ -36,6 +36,9 @@ class CorreoClaude extends Component
     public string $empresas = '';
     public string $instruccion = '';
     public string $aviso = '';
+    /** Captura de pantalla pegada con Ctrl+V en el chat (solo conversaciones SIN anonimizar) y las ya añadidas al próximo mensaje. */
+    public $captura = null;
+    public array $capturasPendientes = [];
     /** Voluntario: ver las imágenes del correo (las incrustadas y las remotas). Por defecto no, para no avisar al remitente de que se ha abierto. */
     public bool $verImagenes = false;
     /** Borrador propuesto por Claude (editable antes de crearlo en Outlook). */
@@ -550,9 +553,52 @@ class CorreoClaude extends Component
         }
         $this->validate(['instruccion' => 'required|string|min:3|max:4000'], ['instruccion.required' => 'Escribe qué quieres que haga Claude.']);
         $nueva = ! $d->tarea_id;
-        Conf::pedirAClaude($d, auth()->user(), $this->instruccion);
+        $texto = $this->instruccion;
+        if ($this->capturasPendientes && Conf::esClaro($d)) {
+            $texto .= "\n\n[Capturas de pantalla pegadas con este mensaje (están entre los ficheros del documento; léelas con Read): ".implode(', ', $this->capturasPendientes).']';
+        }
+        $this->capturasPendientes = [];
+        Conf::pedirAClaude($d, auth()->user(), $texto);
         $this->instruccion = '';
         $this->aviso = $nueva ? 'Petición enviada. Claude la recoge enseguida (suele tardar menos de un minuto); la respuesta sale aquí.' : 'Indicación enviada a Claude.';
+    }
+
+    /** Ctrl+V de una imagen en el chat: solo en conversaciones sin anonimizar (una captura no se puede anonimizar con fiabilidad). Viaja a Claude como fichero del documento. */
+    public function updatedCaptura(): void
+    {
+        $f = $this->captura;
+        $this->captura = null;
+        if (! $f) {
+            return;
+        }
+        $d = $this->doc();
+        if (! $d || ! Conf::esClaro($d)) {
+            $this->aviso = 'Las capturas solo se admiten en conversaciones «sin anonimizar» (una captura no se puede anonimizar con fiabilidad).';
+            try { $f->delete(); } catch (\Throwable $e) {}
+
+            return;
+        }
+        $ext = strtolower($f->getClientOriginalExtension() ?: 'png');
+        if (! in_array($ext, ['png', 'jpg', 'jpeg'], true) || $f->getSize() > 8 * 1024 * 1024) {
+            $this->aviso = 'La captura debe ser PNG o JPG de menos de 8 MB.';
+            try { $f->delete(); } catch (\Throwable $e) {}
+
+            return;
+        }
+        $ext = $ext === 'jpeg' ? 'jpg' : $ext;
+        $archivos = array_values($d->archivos ?? []);
+        $dir = Conf::dir($d).'/f1';
+        if (! is_dir($dir)) {
+            mkdir($dir, 0700, true);
+        }
+        $nombre = sprintf('%02d', count($archivos) + 1).'_captura_'.now()->format('His').'.'.$ext;
+        copy($f->getRealPath(), $dir.'/'.$nombre);
+        chmod($dir.'/'.$nombre, 0600);
+        try { $f->delete(); } catch (\Throwable $e) {}
+        $archivos[] = 'f1/'.$nombre;
+        $d->update(['archivos' => $archivos]);
+        $this->capturasPendientes[] = $nombre;
+        $this->aviso = '';
     }
 
     /** El correo abierto (con caché breve: no se guarda en la página para no viajar en cada actualización). */

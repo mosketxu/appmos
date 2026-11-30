@@ -270,6 +270,12 @@
                             <span wire:ignore><button type="button" class="btn-dictar" data-dictar="instr-chat" title="Dictar con el micrófono (clic para empezar y otra vez para parar)" style="position:absolute; right:.5rem; top:.7rem; z-index:5; width:2rem; height:2rem; font-size:1.1rem; line-height:1; background:#fff; border:1px solid #d1d5db; border-radius:9999px; cursor:pointer">🎤</button></span>
                         </div>
                             @error('instruccion') <div class="text-xs text-red-600">{{ $message }}</div> @enderror
+                            @if($claro ?? false)
+                                <div class="mt-1 text-xs text-gray-500">📋 Pega una captura con Ctrl+V en el cuadro de texto.
+                                    <span wire:loading wire:target="captura" class="text-amber-700">⏳ subiendo captura…</span>
+                                    @if($capturasPendientes)<span class="font-semibold text-green-700">🖼 {{ count($capturasPendientes) }} captura(s) irán con el próximo mensaje</span>@endif
+                                </div>
+                            @endif
                             <div class="flex items-center gap-3 mt-1">
                                 <button type="button" wire:click="pedir" wire:loading.attr="disabled" wire:target="pedir" class="px-3 py-1 text-sm text-white bg-indigo-600 rounded hover:bg-indigo-700">Enviar</button>
                                 <span wire:loading wire:target="pedir" class="text-xs text-amber-700">⏳</span>
@@ -285,6 +291,15 @@
 <style>.sin-voz .btn-dictar { display: none !important; }</style>
 <script>
     (function () {
+        if (!window.__pegaCaptura) window.__pegaCaptura = true, document.addEventListener('paste', (ev) => {
+            const t = ev.target; if (!t || t.id !== 'instr-chat') return;
+            const it = Array.from((ev.clipboardData || {}).items || []).find(i => i.kind === 'file' && i.type.startsWith('image/'));
+            if (!it) return;
+            ev.preventDefault();
+            const f = it.getAsFile(); if (!f) return;
+            const w = window.Livewire && Livewire.find(t.closest('[wire\\:id]').getAttribute('wire:id'));
+            if (w) w.upload('captura', f, () => {}, () => alert('No se ha podido subir la captura.'));
+        });
         const rejilla = document.getElementById('correo-grid');
         if (!rejilla) return;
         const guardarAnchos = () => { try { const o = {}; ['--w1', '--w2', '--w4'].forEach(v => { const x = rejilla.style.getPropertyValue(v); if (x) o[v] = x; }); localStorage.setItem('correoCols2', JSON.stringify(o)); } catch (e) {} };
