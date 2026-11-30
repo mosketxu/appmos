@@ -10,6 +10,8 @@ use Illuminate\Validation\Rule;
 class Ent extends Component
 {
     public $entidad;
+    /** Reparto del cliente: persona (config/reparto.php) => %. */
+    public array $reparto = [];
     public $contacto;
     public $contactoId;
     public $departamento;
@@ -69,8 +71,7 @@ class Ent extends Component
             'entidad.referenciacliente'=>'nullable',
             'entidad.tipoiva'=>'numeric|required',
             'entidad.suma_id'=>'nullable',
-            'entidad.porcentajemarta'=>'numeric|nullable',
-            'entidad.porcentajesusana'=>'numeric|nullable',
+            'reparto.*'=>'numeric|nullable|min:0|max:100',
             'entidad.favorito'=>'nullable',
             'entidad.observaciones'=>'nullable',
             'entidad.cuentacontable_cliente'=>'numeric|nullable',
@@ -95,6 +96,7 @@ class Ent extends Component
             ['id' => $entidad->id],
             $entidad->toArray()
         );
+        $this->reparto = $entidad->id ? $entidad->repartoMapa() : [];
         $this->contacto=$contacto;
         $this->ruta=$ruta;
         $this->estadoOriginal = $entidad->id ? (string) $entidad->estado : null;
@@ -196,8 +198,6 @@ class Ent extends Component
             'referenciacliente'=>$this->entidad['referenciacliente'],
             'tipoiva'=>$this->entidad['tipoiva'],
             'suma_id'=>$this->entidad['suma_id'],
-            'porcentajemarta'=>$this->entidad['porcentajemarta'],
-            'porcentajesusana'=>$this->entidad['porcentajesusana'],
             'favorito'=>$this->entidad['favorito'],
             'observaciones'=>$this->entidad['observaciones'],
             'cuentacontable_cliente'=>$this->entidad['cuentacontable_cliente'],
@@ -223,6 +223,7 @@ class Ent extends Component
             $this->cambioMotivo = '';
         }
         $this->estadoOriginal = (string) $ent->estado;
+        $ent->guardarReparto($this->reparto);
 
         if($this->contactoId){
             ContactoEntidad::create([

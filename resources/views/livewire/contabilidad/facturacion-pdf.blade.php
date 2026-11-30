@@ -349,17 +349,24 @@
                 @if (($c['ayuda'] ?? '') !== '')<p class="mt-1 mb-3 text-xs text-gray-500">{{ $c['ayuda'] }}</p>@else<div class="mb-3"></div>@endif
                 @if ($id === 'Suma')
                     @php($ctl = $this->controlEstado())
-                    <div @if ($ctl['enCurso']) wire:poll.5s @endif class="p-3 mb-3 text-xs border border-gray-200 rounded-md bg-gray-50">
+                    @php($rep = $this->repartoEstado())
+                    <div @if ($ctl['enCurso'] || $rep['enCurso']) wire:poll.5s @endif class="p-3 mb-3 text-xs border border-gray-200 rounded-md bg-gray-50">
                         <div class="mb-2 font-medium text-gray-700">Control de facturación</div>
                         <div class="flex flex-wrap items-center gap-3">
                             <x-subir-fichero wire:model="controlExcel" accept=".xlsx" :fichero="$controlExcel" texto="Excel de SAGE (ResumenCliente)"
                                 title="El ResumenCliente_….xlsx que exportas de SAGE: deja en OneDrive el «control facturacion AAAA MM.xlsx» del mes de las facturas" />
                             <button type="button" wire:click="generarControl" wire:loading.attr="disabled" wire:target="controlExcel,generarControl" @disabled($ctl['enCurso'] || ! $controlExcel)
                                 class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">📑 Generar control</button>
+                            <button type="button" wire:click="regenerarReparto" wire:loading.attr="disabled" wire:target="regenerarReparto" @disabled($rep['enCurso'])
+                                title="Rehace el Excel de reparto Marta/Susana del último control, con el reparto actual de Entidades (por si ha habido cambios)"
+                                class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">🔄 Regenerar reparto</button>
                             @error('controlExcel') <span class="text-red-700">{{ $message }}</span> @enderror
+                            @if ($rep['enCurso']) <span class="text-gray-600">⏳ Regenerando reparto…</span> @endif
                             @if ($ctl['enCurso']) <span class="text-gray-600">⏳ Un PC está en ello…</span> @endif
                         </div>
                         @if ($controlAviso)<p class="mt-2 text-indigo-700">{{ $controlAviso }}</p>@endif
+                        @if ($rep['error'])<p class="mt-2" style="color:#b91c1c">⚠️ No se pudo regenerar el reparto: {{ $rep['error'] }}</p>@endif
+                        @if ($rep['enlace'])<p class="mt-2" style="color:#047857">✓ {{ $rep['nombre'] }} · {{ $rep['ultima']->r['fecha'] ?? '' }} · <a href="{{ $rep['enlace'] }}" download class="text-indigo-700 underline">⬇ Descargar reparto</a></p>@endif
                         @if ($ctl['ultima'] && ! $ctl['enCurso'])
                             @if ($ctl['ultima']->estado === 'ok')
                                 <p class="mt-2" style="color:#047857">✓ {{ $ctl['ultima']->r['fichero'] ?? '' }} en <i>{{ $ctl['ultima']->r['carpeta'] ?? '' }}</i> · {{ $ctl['ultima']->r['resumen'] ?? '' }}

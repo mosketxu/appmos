@@ -265,9 +265,6 @@ class NuevoCliente extends Component
                 foreach (['tipoiva' => 0.21, 'diafactura' => 1, 'diavencimiento' => 10, 'metodopago_id' => 1, 'estado' => 1] as $k => $def) {
                     $datos[$k] = is_numeric($c[$k] ?? null) ? $c[$k] + 0 : $def;
                 }
-                foreach (['porcentajemarta', 'porcentajesusana'] as $k) {
-                    $datos[$k] = is_numeric($c[$k] ?? null) ? (float) $c[$k] : 0;
-                }
                 foreach (['favorito', 'facturar', 'cliente', 'proveedor', 'contacto', 'enviar'] as $k) {
                     $datos[$k] = (bool) ($c[$k] ?? false);
                 }
@@ -275,6 +272,7 @@ class NuevoCliente extends Component
                     $datos['ciclofacturacion_id'] = (int) $c['ciclo'];
                 }
                 $e = Entidad::create($datos);
+                $e->guardarReparto(['marta' => $c['porcentajemarta'] ?? null, 'susana' => $c['porcentajesusana'] ?? null]);
                 $partes = ['Alta desde el correo «'.$this->asunto.'».'];
                 foreach ($this->nota as $etq => $val) {
                     $partes[] = "{$etq}: {$val}.";

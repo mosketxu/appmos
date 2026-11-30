@@ -1377,13 +1377,13 @@ class FacturacionPdf extends Component
     protected function entidadesControl(): array
     {
         $mapa = [];
-        foreach (Entidad::whereNotNull('codigo_cliente')->where('codigo_cliente', '<>', '')->with('metodopago')->get() as $e) {
+        foreach (Entidad::whereNotNull('codigo_cliente')->where('codigo_cliente', '<>', '')->with(['metodopago', 'repartos'])->get() as $e) {
             $corto = (string) ($e->metodopago->metodopagocorto ?? '');
             $modo = ['Recibo' => 'Dom', 'Transferencia' => 'Transf'][$corto] ?? ($corto !== '' && ! in_array($corto, ['No.Def', 'No Aplica'], true) ? $corto : null);
             preg_match_all('/\d+/', (string) $e->codigo_cliente, $m);
             foreach ($m[0] as $cod) {
                 $mapa[(int) $cod] ??= ['modo' => $modo, 'dia' => $e->diavencimiento ?: null, 'aviso' => (bool) preg_match('/marta\s+avisa/i', (string) $e->observaciones),
-                    'marta' => $e->porcentajemarta, 'susana' => $e->porcentajesusana];
+                    'marta' => $e->repartoMapa()['marta'] ?? 0, 'susana' => $e->repartoMapa()['susana'] ?? 0, 'reparto' => $e->repartoMapa()];
             }
         }
 
@@ -1422,6 +1422,60 @@ class FacturacionPdf extends Component
         ColaTareas::liberar($id);
         $this->controlExcel = null;
         $this->controlAviso = '';
+    }
+
+    /** Última tarea de «Regenerar reparto» (Marta/Susana) y enlace del Excel. */
+    public function repartoEstado(): array
+    {
+        $vacio = ['ultima' => null, 'enCurso' => false, 'enlace' => null, 'error' => null, 'nombre' => null];
+        if (! Schema::hasTable('tareas')) {
+            return $vacio;
+        }
+        $t = DB::table('tareas')->whereIn('proceso', ['pc.reparto_susana', 'pc.control_facturacion'])->orderByDesc('id')->first(['id', 'proceso', 'estado', 'resultado']);
+        if (! $t) {
+            return $vacio;
+        }
+        $t->r = $t->resultado ? (json_decode($t->resultado, true) ?: []) : [];
+        $enCurso = $t->proceso === 'pc.reparto_susana' && in_array($t->estado, ['pendiente', 'en_curso', 'preparando'], true);
+        // el último reparto = última tarea (control o regeneración) que dejó uno
+        $u = DB::table('tareas')->whereIn('proceso', ['pc.reparto_susana', 'pc.control_facturacion'])->where('estado', 'ok')->orderByDesc('id')->limit(10)->get(['id', 'proceso', 'resultado'])
+            ->first(function ($x) {
+                $r = json_decode($x->resultado ?: '[]', true) ?: [];
+                foreach ($r['ficheros'] ?? [] as $f) {
+                    if (str_starts_with($f, 'reparto ')) {
+                        return true;
+                    }
+                }
+
+                return false;
+            });
+        $r = $u ? (json_decode($u->resultado, true) ?: []) : [];
+        $nombre = collect($r['ficheros'] ?? [])->first(fn ($f) => str_starts_with($f, 'reparto '));
+
+        return ['ultima' => $u ? (object) ['r' => $r, 'estado' => 'ok'] : null, 'enCurso' => $enCurso, 'error' => $t->proceso === 'pc.reparto_susana' && $t->estado !== 'ok' && ! $enCurso ? ($t->r['error'] ?? 'falló') : null,
+            'enlace' => $u && $nombre ? URL::temporarySignedRoute('contabilidad.tarea-fichero', now()->addHours(2), ['id' => $u->id, 'nombre' => $nombre]) : null, 'nombre' => $nombre];
+    }
+
+    public function regenerarReparto(): void
+    {
+        $this->controlAviso = '';
+        if ($this->repartoEstado()['enCurso']) {
+            $this->controlAviso = 'Ya se está regenerando el reparto.';
+
+            return;
+        }
+        if (DB::table('trabajadores')->where('activo', true)->where('ultimo_latido', '>=', now()->subSeconds(ColaTareas::LATIDO_MAX))->count() === 0) {
+            $this->controlAviso = '⚠️ No hay ningún PC trabajador conectado ahora mismo (mira la barra de arriba).';
+
+            return;
+        }
+        $id = ColaTareas::crear('pc.reparto_susana', ['entidades' => ['archivo' => 'entidades.json']], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
+        $dir = ColaTareas::carpetaEntradas($id);
+        if (! is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        file_put_contents($dir.'/entidades.json', json_encode($this->entidadesControl(), JSON_UNESCAPED_UNICODE));
+        ColaTareas::liberar($id);
     }
 
     public function render()

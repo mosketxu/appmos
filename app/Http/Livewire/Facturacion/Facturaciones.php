@@ -191,8 +191,7 @@ class Facturaciones extends Component
                 DB::raw('sum(facturacion_detalle_conceptos.exenta) as exenta'),
                 DB::raw('sum(facturacion_detalle_conceptos.totaliva) as iva'),
                 DB::raw('sum(facturacion_detalle_conceptos.total) as total'),
-                'facturacion.numfactura','facturacion.fechavencimiento','metodo_pagos.metodopagocorto',
-                'entidades.porcentajemarta','entidades.porcentajesusana',)
+                'facturacion.numfactura','facturacion.fechavencimiento','metodo_pagos.metodopagocorto',)
             ->groupBy('facturacion.id')
             ->where('numfactura','<>','')
             ->where('facturacion.entidad_id',$this->entidad->id)

@@ -26,7 +26,7 @@ class Entidad extends Model
                         'banco3','iban3',
                         'periodoimpuesto_id','metodopago_id','ciclofacturacion_id','cicloimpuesto_id','contabilidad_analitica',
                         'diafactura','diavencimiento','referenciacliente',
-                        'tipoiva','porcentajemarta','porcentajesusana',
+                        'tipoiva',
                         'codigo_empresa_sage','contrapartida','retencion','persona_fj','cuentacontable_cliente','digitos_cuenta','codigo_cliente','codigo_proveedor','cuentacontable_proveedor','cnae','epigrafe_iae','observaciones','mail_peticion_check','mail_peticion','mail_peticion_asunto','mail_peticion_cc',
                         'suma_id','suma_id','cliente','proveedor','contacto',
                         'estado','facturar','enviar','created_at'];
@@ -57,6 +57,28 @@ class Entidad extends Model
     public function ciclofac(){return $this->belongsTo(Ciclo::class, 'ciclofacturacion_id','id');}
     public function conceptos(){return $this->hasMany(FacturacionConcepto::class);}
     public function mailsEnviados(){return $this->hasMany(MailEnviado::class);}
+    public function repartos(){return $this->hasMany(EntidadReparto::class);}
+
+    /** [persona => %] del reparto del cliente (solo las que tienen algo); la suma que falte hasta 100 va «sin asignar». */
+    public function repartoMapa(): array
+    {
+        return $this->repartos->where('porcentaje', '>', 0)->pluck('porcentaje', 'persona')->map(fn ($v) => (float) $v)->all();
+    }
+
+    /** Guarda el reparto [persona => %]: solo personas de config/reparto.php; vacío o 0 = sin fila. */
+    public function guardarReparto(array $porcentajes): void
+    {
+        foreach (array_keys(config('reparto.personas')) as $persona) {
+            $v = $porcentajes[$persona] ?? null;
+            if (is_numeric($v) && (float) $v > 0) {
+                $this->repartos()->updateOrCreate(['persona' => $persona], ['porcentaje' => (float) $v]);
+            } else {
+                $this->repartos()->where('persona', $persona)->delete();
+            }
+        }
+        $this->unsetRelation('repartos');
+    }
+
     public function historico(){return $this->hasMany(EntidadHistorico::class)->orderByDesc('fecha')->orderByDesc('id');}
 
     /** Cambia el estado y deja constancia en el historial (fecha y motivo). */

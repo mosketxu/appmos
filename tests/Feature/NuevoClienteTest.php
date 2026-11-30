@@ -112,8 +112,8 @@ class NuevoClienteTest extends TestCase
         $this->assertSame(1, (int) $e->cliente);
         $this->assertSame('08028', $e->codpostal);
         $this->assertSame(9, (int) $e->suma_id);
-        $this->assertSame(60.0, (float) $e->porcentajemarta);
-        $this->assertSame(40.0, (float) $e->porcentajesusana);
+        $this->assertSame(60.0, $e->repartoMapa()['marta'] ?? null);
+        $this->assertSame(40.0, $e->repartoMapa()['susana'] ?? null);
         $h = $e->historico()->first();
         $this->assertSame(270.0, (float) $h->importe_facturacion);
         $this->assertStringContainsString('Primera factura: 30/11/2026', $h->comentario);
