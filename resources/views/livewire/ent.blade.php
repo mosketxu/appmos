@@ -319,6 +319,8 @@
                     <x-jet-input-error for="epigrafe_iae" class="mt-2" />
                 </div>
                 </div>
+            </div>
+            <div class="grid grid-cols-1 gap-4 mx-2 md:grid-cols-7">
                 <div class="w-full form-item">
                     <x-jet-label for="diafactura" >{{ __('Dia Factura') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.diafactura" type="number" id="diafactura" name="diafactura" :value="old('diafactura')" class="w-full"/>
@@ -329,7 +331,7 @@
                     <x-jet-input  wire:model.defer="entidad.diavencimiento" type="number" id="diavencimiento" name="diavencimiento" :value="old('diavencimiento')" class="w-full"/>
                     <x-jet-input-error for="diavencimiento" class="mt-2" />
                 </div>
-                <div class="w-full form-item md:col-start-7">
+                <div class="w-full form-item">
                     <x-jet-label for="referenciacliente" >{{ __('Ref.Cli') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.referenciacliente" type="text" id="referenciacliente" name="referenciacliente" :value="old('referenciacliente')" class="w-full"/>
                     <x-jet-input-error for="referenciacliente" class="mt-2" />
