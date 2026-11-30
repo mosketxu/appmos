@@ -219,7 +219,7 @@
                         @endforeach
                     </x-select>
                 </div>
-                <div class="w-full form-item md:col-span-2">
+                <div class="w-full form-item">
                     <x-jet-label>{{ __('Reparto de la facturación') }}</x-jet-label>
                     @if ($entidad['id'] ?? null)
                         @livewire('reparto-entidad', ['entidadId' => $entidad['id']], key('reparto-'.$entidad['id']))
