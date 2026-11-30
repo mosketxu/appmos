@@ -203,9 +203,14 @@
                         </div>
                     </div>
                 @endif
-                @if (! empty($edu['pendientes']))
-                    <div class="p-2 text-xs border border-yellow-300 rounded bg-yellow-50">
-                        <p class="font-semibold text-yellow-800">Sin contrato (faltan DNI/NIE, correo y fecha de nacimiento): {{ collect($edu['pendientes'])->map(fn ($p) => $p['nombre'].' ('.$p['tienda'].')')->implode(', ') }}</p>
+                @php $pendJ = $this->edenredPendientes(); @endphp
+                @if (! empty($pendJ))
+                    {{-- 30-nov-2026 (Alex): solo lo que falta, claro: persona y dato --}}
+                    <div class="p-2 text-xs border border-red-300 rounded bg-red-50">
+                        <p class="font-semibold text-red-800">❌ Falta pedir a Jordi:</p>
+                        <ul class="ml-4 list-disc text-red-800">
+                            @foreach ($pendJ as $p)<li><b>{{ $p['nombre'] }}</b> ({{ $p['tienda'] }}): {{ implode(', ', $p['faltan'] ?? []) }}</li>@endforeach
+                        </ul>
                         <div class="flex gap-x-2 mt-1">
                             <button type="button" wire:click="correoJordi('borrador')" class="px-2 py-0.5 bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50">✎ Borrador para Jordi</button>
                             @if ($edenredConfirmaJordi)

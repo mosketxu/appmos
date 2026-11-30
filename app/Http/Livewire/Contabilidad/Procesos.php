@@ -780,6 +780,19 @@ class Procesos extends Component
         return Schema::hasTable('estado_procesos') ? (array) $this->estadoRemoto('fiq.edenred_usuarios') : [];
     }
 
+    /** Trabajadores nuevos a los que les falta algún dato (DNI/NIE, nacimiento o correo): los de «por dar de alta» con «faltan»; si no hay esa info, la lista antigua. */
+    public function edenredPendientes(): array
+    {
+        $edu = $this->edenredUsuarios;
+        $pend = collect($edu['por_alta'] ?? [])
+            ->filter(fn ($u) => ! empty($u['faltan']) || ($u['dni'] ?? 'PENDIENTE') === 'PENDIENTE')
+            ->map(fn ($u) => ['nombre' => trim(($u['nombre'] ?? '').' '.($u['ap1'] ?? '').' '.($u['ap2'] ?? '')), 'tienda' => $u['tienda'] ?? '',
+                'faltan' => $u['faltan'] ?: ['DNI/NIE', 'fecha de nacimiento', 'correo electrónico']])
+            ->values()->all();
+
+        return $pend ?: (array) ($edu['pendientes'] ?? []);
+    }
+
     /** «Pedir contratos a Jordi»: un correo con todos los trabajadores sin contrato. $modo = borrador | enviar (doble paso en el cliente y aquí). */
     public function correoJordi(string $modo): void
     {
@@ -790,7 +803,7 @@ class Procesos extends Component
             return;
         }
         $this->edenredConfirmaJordi = false;
-        $pend = $this->edenredUsuarios['pendientes'] ?? [];
+        $pend = $this->edenredPendientes();
         if (! $pend) {
             $this->edenredMsg = 'No hay trabajadores pendientes de contrato.';
             return;
@@ -798,7 +811,8 @@ class Procesos extends Component
         $mm = str_pad((string) $this->mes, 2, '0', STR_PAD_LEFT);
         $this->lanzar([[
             'script' => 'Edenred/edenred.py',
-            'args' => [$mm, '--correo-jordi', $modo, '--remitente', (string) auth()->user()?->email, '--pendientes', json_encode($pend, JSON_UNESCAPED_UNICODE)],
+            // 30-nov-2026: sin --pendientes: el script mira usuarios.json en ese momento (lo completado a mano ya no se pide)
+            'args' => [$mm, '--correo-jordi', $modo, '--remitente', (string) auth()->user()?->email],
             'timeout' => 120,
             'etiqueta' => 'EDENRED · '.($modo === 'enviar' ? 'enviar a Jordi' : 'borrador para Jordi'),
             'windows' => false,
