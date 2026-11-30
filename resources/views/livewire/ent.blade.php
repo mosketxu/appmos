@@ -142,28 +142,28 @@
             <div class="px-2 mx-2 my-1 rounded-md bg-blue-50">
                 <h3 class="font-semibold ">Datos Bancarios</h3>
             </div>
-            <div class="flex flex-col mx-2 space-y-4 md:space-y-0 md:flex-row md:space-x-4">
-                <div class="w-full form-item md:w-1/12">
+            <div class="grid grid-cols-1 gap-4 mx-2 md:grid-cols-7">
+                <div class="w-full form-item">
                     <x-jet-label for="banco1" >{{ __('Banco 1') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.banco1" type="text" id="banco1" name="banco1" :value="old('banco1')" class="w-full"/>
                 </div>
-                <div class="w-full form-item md:w-3/12">
+                <div class="w-full form-item">
                     <x-jet-label for="iban1" >{{ __('Iban 1') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.iban1" type="text" id="iban1" name="iban1" :value="old('iban1')" class="w-full"/>
                 </div>
-                <div class="w-full form-item md:w-1/12">
+                <div class="w-full form-item">
                     <x-jet-label for="banco2" >{{ __('Banco 2') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.banco2" type="text" id="banco2" name="banco2" :value="old('banco2')" class="w-full"/>
                 </div>
-                <div class="w-full form-item md:w-3/12">
+                <div class="w-full form-item">
                     <x-jet-label for="iban2" >{{ __('Iban 2') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.iban2" type="text" id="iban2" name="iban2" :value="old('iban2')" class="w-full"/>
                 </div>
-                <div class="w-full form-item md:w-1/12">
+                <div class="w-full form-item">
                     <x-jet-label for="banco3" >{{ __('Banco 3') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.banco3" type="text" id="banco3" name="banco3" :value="old('banco3')" class="w-full"/>
                 </div>
-                <div class="w-full form-item md:w-3/12">
+                <div class="w-full form-item">
                     <x-jet-label for="iban3" >{{ __('Iban 3') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.iban3" type="text" id="iban3" name="iban3" :value="old('iban3')" class="w-full"/>
                 </div>
@@ -172,7 +172,7 @@
             <div class="px-2 mx-2 mt-2 mb-1 rounded-md bg-blue-50">
                 <h3 class="font-semibold ">Datos Facturación</h3>
             </div>
-            <div class="flex flex-col mx-2 space-y-4 md:space-y-0 md:flex-row md:space-x-4">
+            <div class="grid grid-cols-1 gap-4 mx-2 md:grid-cols-7">
                 <div class="w-full form-item">
                     <x-jet-label for="tipoiva">{{ __('Iva') }}</x-jet-label>
                     <x-select wire:model.defer="entidad.tipoiva" class="w-full" selectname="tipoiva">
@@ -228,7 +228,7 @@
                         <option value="EN">Inglés</option>
                     </x-select>
                 </div>
-                <div class="w-full form-item" style="flex: 2 1 0%">
+                <div class="w-full form-item">
                     <x-jet-label>{{ __('Reparto de la facturación') }}</x-jet-label>
                     @if ($entidad['id'] ?? null)
                         @livewire('reparto-entidad', ['entidadId' => $entidad['id']], key('reparto-'.$entidad['id']))
@@ -237,7 +237,7 @@
                     @endif
                 </div>
             </div>
-            <div class="flex flex-col mx-2 space-y-4 md:space-y-0 md:flex-row md:space-x-4">
+            <div class="grid grid-cols-1 gap-4 mx-2 md:grid-cols-7">
                 <div class="w-full form-item">
                     <x-jet-label for="codigo_empresa_sage" title="Código de esta empresa en SAGE (Suma = 1017). Va en la primera columna del Excel de importación de clientes y proveedores.">{{ __('Cód. empresa Sage') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.codigo_empresa_sage" type="text" maxlength="10" id="codigo_empresa_sage" class="w-full"/>
@@ -264,7 +264,7 @@
                     </x-select>
                 </div>
             </div>
-            <div class="flex flex-col mx-2 space-y-4 md:space-y-0 md:flex-row md:space-x-4">
+            <div class="grid grid-cols-1 gap-4 mx-2 md:grid-cols-7">
                 <div class="w-full form-item">
                     <x-jet-label for="digitos_cuenta" title="Cuántas cifras tienen las cuentas de proveedor y cliente en SAGE de esta empresa (Fashion 7, Neteges 9, el resto 6). Lo usan Facturas OCR, LeoyBra y Bancos para crear cuentas nuevas.">{{ __('Nº Dígitos Sage') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.digitos_cuenta" type="number" min="6" max="12" id="digitos_cuenta" name="digitos_cuenta" class="w-full"/>
@@ -334,7 +334,7 @@
                 </div>
             </div>
 
-            <div class="flex flex-col mx-2 space-y-4 md:space-y-0 md:flex-row md:space-x-4">
+            <div class="grid grid-cols-1 gap-4 mx-2 md:grid-cols-7">
                 <div class="w-full form-item">
                     <x-jet-label for="observaciones">{{ __('Observaciones') }}</x-jet-label>
                     <textarea wire:model.defer="entidad.observaciones" class="w-full text-xs border-gray-300 rounded-md" rows="3">{{ old('observaciones') }} </textarea>
