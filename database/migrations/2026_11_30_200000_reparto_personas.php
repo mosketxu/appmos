@@ -13,27 +13,33 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('reparto_personas', function (Blueprint $table) {
-            $table->id();
-            $table->string('clave', 40)->unique();      // identificador estable para los scripts (marta, susana…)
-            $table->string('nombre', 80);
-            $table->string('iniciales', 6);
-            $table->decimal('retencion', 5, 2)->default(0);   // % de IRPF que se descuenta de la base al repartir
-            $table->timestamps();
-        });
-        foreach ([['marta', 'Marta (RUR)', 'M', 0], ['susana', 'Susana', 'S', 15], ['julia', 'Júlia', 'J', 0]] as [$clave, $nombre, $ini, $ret]) {
-            DB::table('reparto_personas')->insert(['clave' => $clave, 'nombre' => $nombre, 'iniciales' => $ini, 'retencion' => $ret, 'created_at' => now(), 'updated_at' => now()]);
+        if (! Schema::hasTable('reparto_personas')) {
+            Schema::create('reparto_personas', function (Blueprint $table) {
+                $table->id();
+                $table->string('clave', 40)->unique();      // identificador estable para los scripts (marta, susana…)
+                $table->string('nombre', 80);
+                $table->string('iniciales', 6);
+                $table->decimal('retencion', 5, 2)->default(0);   // % de IRPF que se descuenta de la base al repartir
+                $table->timestamps();
+            });
+            foreach ([['marta', 'Marta (RUR)', 'M', 0], ['susana', 'Susana', 'S', 15], ['julia', 'Júlia', 'J', 0]] as [$clave, $nombre, $ini, $ret]) {
+                DB::table('reparto_personas')->insert(['clave' => $clave, 'nombre' => $nombre, 'iniciales' => $ini, 'retencion' => $ret, 'created_at' => now(), 'updated_at' => now()]);
+            }
         }
 
-        Schema::table('entidad_repartos', fn (Blueprint $t) => $t->unsignedBigInteger('persona_id')->nullable()->after('entidad_id'));
-        foreach (DB::table('reparto_personas')->get(['id', 'clave']) as $p) {
-            DB::table('entidad_repartos')->where('persona', $p->clave)->update(['persona_id' => $p->id]);
+        if (! Schema::hasColumn('entidad_repartos', 'persona_id')) {
+            Schema::table('entidad_repartos', fn (Blueprint $t) => $t->unsignedBigInteger('persona_id')->nullable()->after('entidad_id'));
         }
-        DB::table('entidad_repartos')->whereNull('persona_id')->delete();
-        Schema::table('entidad_repartos', function (Blueprint $t) {
-            $t->dropUnique(['entidad_id', 'persona']);
-            $t->dropColumn('persona');
-        });
+        if (Schema::hasColumn('entidad_repartos', 'persona')) {
+            foreach (DB::table('reparto_personas')->get(['id', 'clave']) as $p) {
+                DB::table('entidad_repartos')->where('persona', $p->clave)->update(['persona_id' => $p->id]);
+            }
+            DB::table('entidad_repartos')->whereNull('persona_id')->delete();
+            // MySQL: la clave foránea de entidad_id usa el índice único; hace falta uno propio antes de quitarlo
+            Schema::table('entidad_repartos', fn (Blueprint $t) => $t->index('entidad_id', 'entidad_repartos_entidad_id_idx'));
+            Schema::table('entidad_repartos', fn (Blueprint $t) => $t->dropUnique(['entidad_id', 'persona']));
+            Schema::table('entidad_repartos', fn (Blueprint $t) => $t->dropColumn('persona'));
+        }
         Schema::table('entidad_repartos', function (Blueprint $t) {
             $t->unique(['entidad_id', 'persona_id']);
             $t->foreign('persona_id')->references('id')->on('reparto_personas')->cascadeOnDelete();
