@@ -42,6 +42,11 @@
                     <x-jet-input-error for="entidad" class="mt-2" />
                 </div>
                 <div class="w-full form-item">
+                    <x-jet-label for="alias" >{{ __('Alias') }}</x-jet-label>
+                    <x-jet-input  wire:model.defer="entidad.alias" type="text" id="alias" maxlength="255" class="w-full" title="Nombre corto: si lo tiene, sustituye al nombre en listas como Libros IVA e Impuestos"/>
+                    <x-jet-input-error for="alias" class="mt-2" />
+                </div>
+                <div class="w-full form-item">
                     <x-jet-label for="nif">{{ __('Nif') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.nif" type="text" id="nif" name="nif" :value="old('nif')" class="w-full"/>
                     <x-jet-input-error for="nif" class="mt-2" />
@@ -290,11 +295,6 @@
                     <x-jet-label for="codigo_proveedor" >{{ __('Cód. proveedor') }}</x-jet-label>
                     <x-jet-input  wire:model.defer="entidad.codigo_proveedor" type="text" id="codigo_proveedor" maxlength="20" class="w-full" title="Código de proveedor (no es la cuenta contable)"/>
                     <x-jet-input-error for="codigo_proveedor" class="mt-2" />
-                </div>
-                <div class="w-full form-item">
-                    <x-jet-label for="alias" >{{ __('Alias') }}</x-jet-label>
-                    <x-jet-input  wire:model.defer="entidad.alias" type="text" id="alias" maxlength="255" class="w-full" title="Nombre corto: si lo tiene, sustituye al nombre en listas como Libros IVA e Impuestos"/>
-                    <x-jet-input-error for="alias" class="mt-2" />
                 </div>
                 <div class="w-full form-item">
                     <x-jet-label for="grupo_id" >{{ __('Grupo') }}</x-jet-label>
