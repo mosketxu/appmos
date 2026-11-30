@@ -1,11 +1,10 @@
 <div @keydown.enter.prevent>
     <button type="button" wire:click="abrir" class="flex items-center w-full gap-2 px-3 py-2 overflow-hidden text-xs text-white bg-indigo-600 border border-transparent rounded-md shadow-sm hover:bg-indigo-700">
-        <span class="font-semibold">Reparto</span>
         <span class="flex gap-1">
             @forelse ($repartos as $r)
                 <span class="px-2 leading-4 font-semibold text-indigo-800 bg-indigo-100 rounded-full whitespace-nowrap" style="font-size:.7rem" title="{{ $r->persona->nombre }}" wire:key="tag-{{ $r->id }}">{{ $r->persona->iniciales }} {{ rtrim(rtrim(number_format($r->porcentaje, 2, ',', ''), '0'), ',') }}%</span>
             @empty
-                <span class="text-indigo-200">Sin reparto</span>
+                <span class="font-semibold">Introduce el reparto</span>
             @endforelse
         </span>
     </button>
