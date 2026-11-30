@@ -223,6 +223,19 @@
                     </div>
                 @endif
                 @php $tdas = $this->edenredTiendas; @endphp
+                @if (collect($tdas)->where('estado', 'pedido')->isNotEmpty())
+                    {{-- 30-nov-2026 (Alex): facturas desde la web de Edenred (se pueden bajar sin pagar; tardan un rato en aparecer) + correo «Restaurant Vouchers» a Alex --}}
+                    <div class="flex flex-wrap items-center p-2 text-xs border border-gray-200 rounded gap-x-2 gap-y-1">
+                        <span class="text-gray-700">Facturas de los pedidos:</span>
+                        @if ($edenredConfirmaFacturas)
+                            <button type="button" wire:click="facturasEdenred" class="px-2 py-0.5 text-white bg-red-600 rounded shadow-sm hover:bg-red-700">⚠️ ¿Seguro? Bajar las facturas y enviarme el correo</button>
+                            <button type="button" wire:click="$set('edenredConfirmaFacturas', false)" class="px-1 text-gray-600 underline">cancelar</button>
+                        @else
+                            <button type="button" wire:click="$set('edenredConfirmaFacturas', true)" class="px-2 py-0.5 text-white bg-blue-600 rounded shadow-sm hover:bg-blue-700" title="Baja de «Facturas» de Edenred las de los pedidos de este mes (por nº de pedido, aunque estén sin pagar) y envía a Alex «Restaurant Vouchers» con todas. Si Edenred aún no las muestra, avisa y se repite más tarde. El correo solo sale una vez por mes.">📄 Bajar facturas y enviar correo…</button>
+                            <button type="button" wire:click="facturasEdenred(false)" class="px-2 py-0.5 bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50" title="Solo baja las facturas, sin enviar el correo.">Solo bajar</button>
+                        @endif
+                    </div>
+                @endif
                 <div class="p-2 text-xs border border-gray-200 rounded">
                     <p class="font-semibold text-gray-800">Recargas por tienda</p>
                     <table class="w-full mt-1">

@@ -58,6 +58,7 @@ class Procesos extends Component
     public string $edenredMsg = '';
     /** Envío real a Jordi en dos pasos, comprobado en el servidor (wire:confirm no frena Livewire: incidente 5-oct-2026). */
     public bool $edenredConfirmaJordi = false;
+    public bool $edenredConfirmaFacturas = false;  // doble paso antes de bajar facturas y enviar el correo a Alex
     public bool $edenredConfirmaAlta = false;      // doble paso antes de crear tarjetas en el portal de Edenred (envío real)
     public string $edenredConfirmaSubir = '';      // tienda (siglas) cuyo pedido de Recargas se va a confirmar: doble paso
     /** Laboral (nóminas): fichero «imputacion costes» elegido a mano (opcional; si no, se usa el de versión más alta de la carpeta del mes). */
@@ -862,6 +863,16 @@ class Procesos extends Component
         }
         $this->edenredConfirmaAlta = false;
         $this->lanzarEdenred('Edenred/altaUsuarios.py', ['--confirmar-pedido'], 'dar de alta a los usuarios pendientes (tarjeta virtual, 0 €)', 1500);
+    }
+
+    /** Baja de la web de Edenred las facturas de los pedidos del mes y (con $enviar, tras doble paso) manda a Alex el correo «Restaurant Vouchers». */
+    public function facturasEdenred(bool $enviar = true): void
+    {
+        if (! $this->autorizar('edenred') || ($enviar && ! $this->edenredConfirmaFacturas)) {
+            return;
+        }
+        $this->edenredConfirmaFacturas = false;
+        $this->lanzarEdenred('Edenred/bajarFacturas.py', $enviar ? ['--enviar'] : [], $enviar ? 'bajar las facturas de Edenred y enviar el correo' : 'bajar las facturas de Edenred', 900);
     }
 
     /** Comprueba en «Usuarios y saldos» quién ya existe (p. ej. si se ha creado a mano) y actualiza la lista y el contador. */
