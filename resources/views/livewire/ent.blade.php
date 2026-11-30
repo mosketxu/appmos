@@ -229,19 +229,12 @@
                     </x-select>
                 </div>
                 <div class="w-full form-item" style="flex: 2 1 0%">
-                    <x-jet-label>{{ __('Reparto de la facturación (% por persona)') }}</x-jet-label>
-                    <div class="flex flex-wrap items-center gap-3">
-                        @foreach (config('reparto.personas') as $clave => $p)
-                            <label class="flex items-center gap-1 text-sm">{{ $p['nombre'] }}
-                                <x-jet-input wire:model.live="reparto.{{ $clave }}" type="number" step="any" min="0" max="100" class="w-20"/>
-                            </label>
-                            <x-jet-input-error for="reparto.{{ $clave }}" class="mt-2" />
-                        @endforeach
-                        @php $suma = collect($reparto)->sum(fn ($v) => is_numeric($v) ? (float) $v : 0); @endphp
-                        <span class="text-sm {{ $suma > 100 ? 'text-red-600 font-semibold' : 'text-gray-500' }}">
-                            Sin asignar (Alex): {{ rtrim(rtrim(number_format(100 - $suma, 2, '.', ''), '0'), '.') }} %{{ $suma > 100 ? ' · ¡la suma pasa de 100!' : '' }}
-                        </span>
-                    </div>
+                    <x-jet-label>{{ __('Reparto de la facturación') }}</x-jet-label>
+                    @if ($entidad['id'] ?? null)
+                        @livewire('reparto-entidad', ['entidadId' => $entidad['id']], key('reparto-'.$entidad['id']))
+                    @else
+                        <span class="text-sm text-gray-500">Guarda la ficha para repartir la facturación.</span>
+                    @endif
                 </div>
             </div>
             <div class="flex flex-col mx-2 space-y-4 md:space-y-0 md:flex-row md:space-x-4">

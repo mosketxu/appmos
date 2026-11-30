@@ -1383,11 +1383,17 @@ class FacturacionPdf extends Component
             preg_match_all('/\d+/', (string) $e->codigo_cliente, $m);
             foreach ($m[0] as $cod) {
                 $mapa[(int) $cod] ??= ['modo' => $modo, 'dia' => $e->diavencimiento ?: null, 'aviso' => (bool) preg_match('/marta\s+avisa/i', (string) $e->observaciones),
-                    'marta' => $e->repartoMapa()['marta'] ?? 0, 'susana' => $e->repartoMapa()['susana'] ?? 0, 'reparto' => $e->repartoMapa()];
+                    'reparto' => $e->repartoMapa()];
             }
         }
 
         return $mapa;
+    }
+
+    /** Personas del reparto (tabla reparto_personas) para el script: clave, nombre y % de retención de IRPF. */
+    protected function personasReparto(): array
+    {
+        return \App\Models\RepartoPersona::orderBy('id')->get(['clave', 'nombre', 'iniciales', 'retencion'])->map(fn ($p) => ['clave' => $p->clave, 'nombre' => $p->nombre, 'iniciales' => $p->iniciales, 'retencion' => (float) $p->retencion])->all();
     }
 
     public function generarControl(): void
@@ -1412,6 +1418,7 @@ class FacturacionPdf extends Component
         $id = ColaTareas::crear('pc.control_facturacion', [
             'entrada' => ['archivo' => 'export.xlsx', 'nombre' => basename(str_replace('\\', '/', $this->controlExcel->getClientOriginalName()))],
             'entidades' => ['archivo' => 'entidades.json'],
+            'personas' => $this->personasReparto(),
         ], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
         $dir = ColaTareas::carpetaEntradas($id);
         if (! is_dir($dir)) {
@@ -1469,7 +1476,7 @@ class FacturacionPdf extends Component
 
             return;
         }
-        $id = ColaTareas::crear('pc.reparto_susana', ['entidades' => ['archivo' => 'entidades.json']], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
+        $id = ColaTareas::crear('pc.reparto_susana', ['entidades' => ['archivo' => 'entidades.json'], 'personas' => $this->personasReparto()], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
         $dir = ColaTareas::carpetaEntradas($id);
         if (! is_dir($dir)) {
             mkdir($dir, 0775, true);

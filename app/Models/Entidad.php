@@ -59,21 +59,22 @@ class Entidad extends Model
     public function mailsEnviados(){return $this->hasMany(MailEnviado::class);}
     public function repartos(){return $this->hasMany(EntidadReparto::class);}
 
-    /** [persona => %] del reparto del cliente (solo las que tienen algo); la suma que falte hasta 100 va «sin asignar». */
+    /** [clave de persona => %] del reparto del cliente (solo las que tienen algo); lo que falte hasta 100 va «sin asignar». */
     public function repartoMapa(): array
     {
-        return $this->repartos->where('porcentaje', '>', 0)->pluck('porcentaje', 'persona')->map(fn ($v) => (float) $v)->all();
+        return $this->repartos->load('persona')->where('porcentaje', '>', 0)->filter(fn ($r) => $r->persona)
+            ->mapWithKeys(fn ($r) => [$r->persona->clave => (float) $r->porcentaje])->all();
     }
 
-    /** Guarda el reparto [persona => %]: solo personas de config/reparto.php; vacío o 0 = sin fila. */
+    /** Guarda el reparto [clave de persona => %]: solo personas que existen; vacío o 0 = sin fila. Las demás personas del cliente no se tocan. */
     public function guardarReparto(array $porcentajes): void
     {
-        foreach (array_keys(config('reparto.personas')) as $persona) {
-            $v = $porcentajes[$persona] ?? null;
+        foreach (RepartoPersona::whereIn('clave', array_keys($porcentajes))->get() as $persona) {
+            $v = $porcentajes[$persona->clave] ?? null;
             if (is_numeric($v) && (float) $v > 0) {
-                $this->repartos()->updateOrCreate(['persona' => $persona], ['porcentaje' => (float) $v]);
+                $this->repartos()->updateOrCreate(['persona_id' => $persona->id], ['porcentaje' => (float) $v]);
             } else {
-                $this->repartos()->where('persona', $persona)->delete();
+                $this->repartos()->where('persona_id', $persona->id)->delete();
             }
         }
         $this->unsetRelation('repartos');
