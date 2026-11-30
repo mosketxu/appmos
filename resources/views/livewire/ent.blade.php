@@ -220,15 +220,6 @@
                     </x-select>
                 </div>
                 <div class="w-full form-item">
-                    <x-jet-label for="idioma">{{ __('Idioma') }}</x-jet-label>
-                    <x-select wire:model.defer="entidad.idioma" class="w-full" selectname="idioma">
-                        <option value="">-- choose --</option>
-                        <option value="ES">Español</option>
-                        <option value="CA">Catalán</option>
-                        <option value="EN">Inglés</option>
-                    </x-select>
-                </div>
-                <div class="w-full form-item">
                     <x-jet-label>{{ __('Reparto de la facturación') }}</x-jet-label>
                     @if ($entidad['id'] ?? null)
                         @livewire('reparto-entidad', ['entidadId' => $entidad['id']], key('reparto-'.$entidad['id']))
@@ -261,6 +252,15 @@
                     <x-select wire:model.defer="entidad.persona_fj" class="w-full" selectname="persona_fj">
                         <option value="J">Jurídica</option>
                         <option value="F">Física</option>
+                    </x-select>
+                </div>
+                <div class="w-full form-item">
+                    <x-jet-label for="idioma">{{ __('Idioma') }}</x-jet-label>
+                    <x-select wire:model.defer="entidad.idioma" class="w-full" selectname="idioma">
+                        <option value="">-- choose --</option>
+                        <option value="ES">Español</option>
+                        <option value="CA">Catalán</option>
+                        <option value="EN">Inglés</option>
                     </x-select>
                 </div>
             </div>
