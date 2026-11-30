@@ -436,6 +436,15 @@ class Procesos extends Component
                 'timeout' => 300,
                 'ayuda' => 'Prepara el asiento de cada abono de Amex del mes (5720001 / 6260003 / 44000102-103-106) a partir de los DDMM Amex.xlsx de la carpeta del mes.',
             ],
+            // 2026-11-30: factura mensual de Movistar -> coste por teléfono y por tienda (Movistar/movistar.py; tabla en telefonos_tiendas.json).
+            'movistar' => [
+                'label' => 'Movistar',
+                'script' => 'Movistar/movistar.py',
+                'python' => true,
+                'soportaReal' => true,
+                'timeout' => 120,
+                'ayuda' => 'Lee la factura de Movistar del mes, saca el coste de cada teléfono y lo reparte por tienda (los teléfonos sin tienda, a partes iguales).',
+            ],
             // 2026-10-27: Recargas de Ticket Restaurant (Edenred) desde la Imputación de costes. Excel por COM; trabajadores nuevos desde el Outlook de Alex.
             'edenred' => [
                 'label' => 'EDENRED',
