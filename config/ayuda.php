@@ -162,7 +162,7 @@ HTML],
 <p>Prepara la declaración <b>Intrastat</b> (Fashion IQ) del Excel «Outbound Fashion IQ PPI &amp; PS - MM.2026».</p>
 <ul>
 <li>Elige cliente y periodo, sube el Excel y pulsa «▶ Procesar»: se hace en el servidor y sustituye lo que hubiera de ese mes.</li>
-<li>Sale el <b>CSV para la Sede</b> (⬇ descargar), el número de partidas y los avisos. Desde Procesos FIQ se puede lanzar igual y se marca el check del mes.</li>
+<li>Sale el <b>CSV para la Sede</b> (⬇ descargar), el número de partidas y los avisos. Desde FaciliQ se puede lanzar igual y se marca el check del mes.</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>Lee los avisos antes de presentarlo: unidades y códigos mal puestos dieron un requerimiento de Aduana.</li></ul>
@@ -184,7 +184,7 @@ HTML],
 </ul>
 HTML],
 
-    'contabilidad.procesos' => ['titulo' => 'Procesos FIQ', 'html' => <<<'HTML'
+    'contabilidad.procesos' => ['titulo' => 'FaciliQ', 'html' => <<<'HTML'
 <p>Los procesos mensuales de <b>Fashion IQ</b>, lanzados desde la web. Es también el <b>checklist de cierre</b>: una fila por proceso y un check por mes.</p>
 <h4>Cómo se usa</h4>
 <ul>
@@ -206,16 +206,27 @@ HTML],
 </ul>
 HTML],
 
-    'contabilidad.facturacion-pdf' => ['titulo' => 'Facturación PDF (Balerga / Suma)', 'html' => <<<'HTML'
+    'contabilidad.facturacion-pdf' => ['titulo' => 'Acciones PDF (Suma / Genérico)', 'html' => <<<'HTML'
 <p>Separa los PDF de facturas, los renombra y los <b>envía por correo</b> a cada cliente.</p>
 <ul>
 <li>Sube el PDF maestro; revisa las páginas y los destinatarios (se pueden editar y se guardan).</li>
 <li>El envío real va en <b>dos pasos</b> y hay un botón de <b>prueba</b> para mandártelo solo a ti primero.</li>
 <li>Al terminar se guardan copias en las carpetas de cada cliente.</li>
-<li><b>Balerga:</b> al terminar el envío real se prepara sola la <b>remesa para el Banco Sabadell</b> (fichero .txt de adeudos, un recibo por inquilino domiciliado con el importe de su factura). Debajo de la tarjeta puedes cambiar la fecha de cobro, regenerarla y pulsar «Guardar … en…» para elegir dónde guardarla. También está ahí <b>Informes de Balerga</b> (ficheros de SAGE para el informe mensual).</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>Es correo real a terceros: usa siempre el fichero oficial y confirma antes del envío.</li></ul>
+HTML],
+
+    'contabilidad.balerga' => ['titulo' => 'Balerga', 'html' => <<<'HTML'
+<p>Todo lo mensual de <b>Balerga Digital</b>: facturas de renta, remesa para el banco e informes.</p>
+<ul>
+<li><b>Ficheros base de SAGE</b> arriba del todo (mayor y sumas y saldos de la empresa), como en las demás pantallas.</li>
+<li><b>Tratamiento de facturas:</b> sube el PDF-listado del mes, «Separar PDFs», revisa los destinatarios y «Enviar correos» (envío real en dos pasos, con botón de prueba).</li>
+<li><b>Remesa para el banco:</b> al terminar el envío real se genera sola (fichero SEPA XML de adeudos, un recibo por inquilino domiciliado con el importe de su factura). Puedes cambiar la fecha de cobro, regenerarla y guardarla donde quieras.</li>
+<li><b>Informes de Balerga:</b> resumen mensual para Albena; sube P&amp;G y balance si hacen falta y pulsa «Generar informe» (avisa si falta algún fichero).</li>
+</ul>
+<h4>Ojo</h4>
+<ul><li>Es correo real a terceros y una remesa al banco: revisa antes de enviarla.</li></ul>
 HTML],
 
     'contabilidad.durcal' => ['titulo' => 'Durcal', 'html' => <<<'HTML'

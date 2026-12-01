@@ -18,7 +18,7 @@
 
 
     <div class="mt-3">
-        @livewire('ficheros-base-subida', ['entidadId' => (int) $ent->id, 'tipos' => ['mayor', 'sys', 'pyg', 'balance'], 'abierto' => true, 'periodo' => $periodo], key('fb-informes-balerga-'.$ent->id.'-'.$periodo))
+        @livewire('ficheros-base-subida', ['entidadId' => (int) $ent->id, 'tipos' => $embebido ? ['pyg', 'balance'] : ['mayor', 'sys', 'pyg', 'balance'], 'abierto' => true, 'periodo' => $periodo], key('fb-informes-balerga-'.$ent->id.'-'.$periodo))
     </div>
 
     <div class="mt-3" @if ($informe['enCurso'] ?? false) wire:poll.5s @endif>

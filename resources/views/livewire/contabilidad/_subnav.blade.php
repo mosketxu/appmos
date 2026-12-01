@@ -1,5 +1,5 @@
 {{-- Sub-navegación de la pestaña Contabilidad, con aspecto de pestañas de hoja de Excel:
-     Procesos FIQ / Facturación PDF / Durcal / Bancos / Facturas OCR / IS / Neteges / Proc.Mensuales (con el Seguimiento dentro).
+     FaciliQ / Facturación PDF / Durcal / Bancos / Facturas OCR / IS / Neteges / Proc.Mensuales (con el Seguimiento dentro).
      Son pantallas independientes (rutas y componentes Livewire distintos).
      $activa (opcional): ruta de la pestaña activa, para que siga marcada cuando
      Livewire re-renderiza (en esas peticiones request()->routeIs() ya no vale).
@@ -9,12 +9,13 @@
     // [permiso, ruta, texto, url de la web si se usa desde allí]
     $pestanas = [
         ['contabilidad.procesosmensuales', 'contabilidad.procesos-mensuales', 'Proc.Mensuales', config('contabilidad.procesosmensuales_url')],
-        ['contabilidad.procesos', 'contabilidad.procesos', 'Procesos FIQ', null],
+        ['contabilidad.procesos', 'contabilidad.procesos', 'FaciliQ', null],
         ['contabilidad.facturacionpdf', 'contabilidad.facturacion-pdf', 'Acciones PDF', null],
         ['contabilidad.durcal', 'contabilidad.durcal', 'Durcal', null],
         ['contabilidad.bancos', 'contabilidad.bancos', 'Bancos', config('contabilidad.bancos_url')],
         ['contabilidad.facturasocr', 'contabilidad.facturas-ocr', 'Facturas OCR', null],
         ['contabilidad.neteges', 'contabilidad.neteges', 'Neteges', null],
+        ['contabilidad.facturacionpdf', 'contabilidad.balerga', 'Balerga', null],
         ['contabilidad.leoybra', 'contabilidad.leoybra', 'LeoyBra', null],
         ['contabilidad.whatsapp', 'contabilidad.whatsapp', 'WhatsApp', null],
     ];

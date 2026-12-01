@@ -85,8 +85,9 @@ class FacturacionPdfColaTest extends TestCase
 
     public function test_regenerar_remesa_de_balerga_y_enlace_de_descarga(): void
     {
-        $c = Livewire::test(FacturacionPdf::class)->set('proceso', 'Balerga')->set('remesaCobro', '2026-12-02')
-            ->assertSee('Remesa para el Banco Sabadell')->call('regenerarRemesa');
+        $c = Livewire::test(FacturacionPdf::class, ['solo' => 'Balerga'])->set('remesaCobro', '2026-12-02')
+            ->assertSee('Tratamiento de facturas')->assertSee('Remesa para el Banco Sabadell')->assertDontSee('Acciones PDF')
+            ->call('regenerarRemesa');
         $p = json_decode(DB::table('tareas')->where('proceso', 'pc.script')->first()->parametros, true);
         $this->assertSame('remesa_balerga.py', $p['pasos'][0]['script']);
         $this->assertSame(['generar', '--cobro', '2026-12-02'], $p['pasos'][0]['args']);

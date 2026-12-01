@@ -44,7 +44,7 @@ return [
             'contabilidad.is' => 'IS M200 y Pago Cuenta M202 (subpestañas de Impuestos)',
         ],
         'Contabilidad' => [
-            'contabilidad.procesos' => 'Procesos FIQ',
+            'contabilidad.procesos' => 'FaciliQ',
             'contabilidad.facturacionpdf' => 'Acciones PDF',
             'contabilidad.durcal' => 'Durcal',
             'contabilidad.bancos' => 'Bancos',
@@ -61,7 +61,7 @@ return [
     | (`<prefijo><id>`) AFINA el de la pestaña: hace falta el de la pestaña Y el del proceso. Mientras el permiso de un
     | proceso no exista en la BD vale el de su pestaña (así no cambia nada hasta que el Admin lo toque en el panel);
     | al tocarlo por primera vez se crea y se da a quien ya tenía la pestaña (Accesos::asegurarProceso).
-    | 'fuente' => 'fiq': los procesos salen de checklist.json (Procesos FIQ); 'lista' => [id => texto] fija.
+    | 'fuente' => 'fiq': los procesos salen de checklist.json (FaciliQ); 'lista' => [id => texto] fija.
     */
     'procesos' => [
         'contabilidad.procesos' => ['prefijo' => 'proceso.fiq.', 'fuente' => 'fiq'],

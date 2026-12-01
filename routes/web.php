@@ -100,6 +100,7 @@ Route::middleware(['auth:sanctum', 'verified', 'activo'])->group(function () {
 
     // Contabilidad (Facturación PDF): lanzar procesar_facturas.py de Suma/Balerga
     Route::get('/contabilidad/facturacion-pdf', function () {return view('contabilidad.facturacion-pdf');})->name('contabilidad.facturacion-pdf')->middleware('can:contabilidad.facturacionpdf');
+    Route::get('/contabilidad/balerga', function () {return view('contabilidad.balerga');})->name('contabilidad.balerga')->middleware('can:contabilidad.facturacionpdf');
     Route::get('/contabilidad/facturacion-pdf/miniatura/{id}/{pagina}', function (string $id, int $pagina) {
         $f = \App\Http\Livewire\Contabilidad\FacturacionPdf::carpetaMiniaturas($id)."/p{$pagina}.jpg";
         abort_unless(is_file($f), 404);

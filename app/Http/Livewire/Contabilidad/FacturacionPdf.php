@@ -212,8 +212,22 @@ class FacturacionPdf extends Component
         return $this->clientes();
     }
 
-    public function mount(): void
+    /** «Balerga» = pantalla propia /contabilidad/balerga (1-dic-2026): solo ese proceso, sin pestañas Suma/Genérico. Vacío = Acciones PDF (Suma y Genérico). */
+    public string $solo = '';
+
+    /** Entidad Balerga Digital (para el recuadro de ficheros base de su pantalla); 0 si no se encuentra. */
+    public int $balergaEid = 0;
+
+    public function mount(string $solo = ''): void
     {
+        $this->solo = $solo === 'Balerga' ? 'Balerga' : '';
+        if ($this->solo !== '') {
+            try {
+                $this->balergaEid = (int) (\App\Models\Entidad::where('nif', InformesBalerga::NIF)->value('id') ?? 0);
+            } catch (\Throwable $e) {
+                $this->balergaEid = 0;
+            }
+        }
         foreach (array_keys($this->clientes()) as $id) {
             $this->estado[$id] = $this->estadoGuardado($id) ?? ['fase' => 'vacio', 'nombreOriginal' => null, 'rutaMaster' => null];
             $this->filtroEnviar[$id] = 'todos';
@@ -223,7 +237,7 @@ class FacturacionPdf extends Component
         $this->genericoCliente = (string) session('facturacion-pdf.generico-cliente', '');
         $this->cargarFormatoGenerico();
         $proceso = (string) session('facturacion-pdf.proceso', 'Suma');
-        $this->proceso = in_array($proceso, ['Suma', 'Balerga', 'Generico'], true) ? $proceso : 'Suma';
+        $this->proceso = $this->solo !== '' ? $this->solo : (in_array($proceso, ['Suma', 'Generico'], true) ? $proceso : 'Suma');
         $this->retomarTareas();
     }
 
@@ -249,7 +263,12 @@ class FacturacionPdf extends Component
 
     public function updatedProceso(string $valor): void
     {
-        if (! in_array($valor, ['Suma', 'Balerga', 'Generico'], true)) {
+        if ($this->solo !== '') {
+            $this->proceso = $this->solo;
+
+            return;
+        }
+        if (! in_array($valor, ['Suma', 'Generico'], true)) {
             $this->proceso = 'Suma';
         }
         session(['facturacion-pdf.proceso' => $this->proceso]);
