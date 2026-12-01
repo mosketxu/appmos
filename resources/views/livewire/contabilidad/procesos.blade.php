@@ -76,7 +76,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="text-xs text-gray-500">Salen las últimas 300 ejecuciones de FaciliQ; los procesos automáticos (Fiscal Report, UBS…) no están aquí.</p>
+                <p class="text-xs text-gray-500">Salen las últimas 300 ejecuciones de Fashion IQ; los procesos automáticos (Fiscal Report, UBS…) no están aquí.</p>
             </div>
         </div>
     @endif

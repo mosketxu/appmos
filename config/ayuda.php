@@ -184,7 +184,7 @@ HTML],
 </ul>
 HTML],
 
-    'contabilidad.procesos' => ['titulo' => 'FaciliQ', 'html' => <<<'HTML'
+    'contabilidad.procesos' => ['titulo' => 'Fashion IQ', 'html' => <<<'HTML'
 <p>Los procesos mensuales de <b>Fashion IQ</b>, lanzados desde la web. Es también el <b>checklist de cierre</b>: una fila por proceso y un check por mes.</p>
 <h4>Cómo se usa</h4>
 <ul>
