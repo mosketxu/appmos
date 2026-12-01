@@ -637,30 +637,6 @@
                                             </td>
                                         </tr>
                                     @endif
-                                    @if ($prop)
-                                        <tr class="bg-indigo-50/50" wire:key="cnp-{{ $cliente }}-{{ $c['cuenta'] }}-{{ md5(json_encode($prop)) }}">
-                                            <td></td>
-                                            <td colspan="5" class="px-2 py-1 text-xs">
-                                                @if (! empty($prop['error']))
-                                                    <span class="text-red-600">⚠️ {{ $prop['error'] }}</span>
-                                                @else
-                                                    Propuesta{{ ! empty($prop['de_cache']) ? ' (ya buscada antes)' : '' }}:
-                                                    <b>{{ $prop['nombre_oficial'] ?: '—' }}</b>
-                                                    · CIF <b class="font-mono">{{ $prop['cif'] ?: '—' }}</b>
-                                                    · CP <b class="font-mono">{{ $prop['cp'] ?: '—' }}</b> {{ $prop['poblacion'] ?? '' }}
-                                                    {{ ! empty($prop['provincia']) ? '('.$prop['provincia'].')' : '' }}
-                                                    · confianza {{ $prop['confianza'] ?: '?' }}
-                                                    @if (! empty($prop['fuente']))
-                                                        · <a href="{{ $prop['fuente'] }}" target="_blank" rel="noopener" class="text-blue-700 underline">fuente</a>
-                                                    @endif
-                                                    @if (! empty($prop['nota']))
-                                                        <div class="text-gray-500">{{ $prop['nota'] }}</div>
-                                                    @endif
-                                                    <div class="text-gray-500">Ya está puesta arriba en CIF y CP: pulsa ✔ Guardar si es correcta.</div>
-                                                @endif
-                                            </td>
-                                        </tr>
-                                    @endif
                                 @endforeach
                             </tbody>
                         </table>
