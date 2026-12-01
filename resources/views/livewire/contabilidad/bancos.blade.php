@@ -327,6 +327,7 @@
                                 </p>
                                 <div class="flex flex-wrap gap-2 mt-2">
                                     <x-button.primary wire:click="responderPrevios('borrar')">🗑 Borrarlos y procesar</x-button.primary>
+                                    <x-button.secondary wire:click="responderPrevios('archivar')">📦 Archivarlos y procesar</x-button.secondary>
                                     <x-button.secondary wire:click="responderPrevios('mantener')">Mantenerlos y procesar</x-button.secondary>
                                     <x-button.secondary wire:click="responderPrevios('cancelar')">Cancelar</x-button.secondary>
                                 </div>
@@ -343,6 +344,24 @@
                 @endif
             </div>
         </div>
+
+        @if (! empty($pasadas))
+            <div class="px-1 text-xs" x-data="{ abierto: false }">
+                <button type="button" x-on:click="abierto = ! abierto" class="text-gray-500 underline hover:text-gray-700"
+                        x-text="abierto ? 'Ocultar pasadas anteriores' : 'Ver pasadas anteriores ({{ count($pasadas) }})'"></button>
+                <div x-show="abierto" x-cloak class="p-3 mt-2 space-y-2 bg-white border rounded-lg">
+                    @foreach ($pasadas as $carpeta => $fich)
+                        <div>
+                            <span class="font-medium text-gray-700">{{ str_replace('_', ' ', $carpeta) }}</span>
+                            @foreach ($fich as $f)
+                                <button type="button" wire:click="descargar(@js('Output/anteriores/'.$carpeta.'/'.$f))" class="ml-3 text-blue-700 underline hover:text-blue-900">⬇ {{ $f }}</button>
+                            @endforeach
+                        </div>
+                    @endforeach
+                    <p class="text-gray-500">Son plugins de pasadas ya entregadas; no se tocan. Los apuntes provisionales de esas pasadas siguen en la Base.</p>
+                </div>
+            </div>
+        @endif
 
         @if (! empty($resultados))
             <div class="p-4 border rounded-lg shadow bg-green-50 border-green-200">

@@ -1010,6 +1010,53 @@ class Bancos extends Component
         $this->dispatch('bancos-limpiar-borradores');
     }
 
+    /**
+     * Aparta los plugins de una pasada anterior a Output/anteriores/<fecha>/ sin borrar nada (se pueden volver a descargar).
+     * Los apuntes provisionales siguen en la Base (como al «mantenerlos»), así que lo ya procesado no se repite.
+     */
+    public function archivarSalida(array $ficheros): void
+    {
+        $validos = array_values(array_intersect($ficheros, $this->ficheros('Output')));
+        $validos = array_values(array_filter($validos, fn ($g) => preg_match('/^bancos[\w\- ]*\.xlsx$/i', $g)));
+        if (! $this->clienteValido() || ! $validos) {
+            return;
+        }
+        $out = $this->baseDir().'/'.$this->cliente.'/Output';
+        $destino = $out.'/anteriores/'.date('Y-m-d_His');
+        if (! is_dir($destino) && ! @mkdir($destino, 0777, true)) {
+            $this->addError('extractos', 'No se han podido archivar los plugins anteriores: no se puede crear la carpeta.');
+            return;
+        }
+        foreach ($validos as $g) {
+            @rename("{$out}/{$g}", "{$destino}/{$g}");
+        }
+        if (in_array($this->revisar, $validos, true)) {
+            $this->revisar = '';
+        }
+        $this->previos = [];
+        $this->cargarRevision();
+        $this->dispatch('bancos-limpiar-borradores');
+    }
+
+    /** Pasadas archivadas: [carpeta => [ficheros]], la más reciente primero. */
+    protected function pasadasAnteriores(): array
+    {
+        if (! $this->clienteValido()) {
+            return [];
+        }
+        $out = [];
+        $base = $this->baseDir().'/'.$this->cliente.'/Output/anteriores';
+        $dirs = glob($base.'/*', GLOB_ONLYDIR) ?: [];
+        rsort($dirs);
+        foreach ($dirs as $d) {
+            $fich = array_values(array_filter(array_map('basename', glob($d.'/*.xlsx') ?: []), fn ($f) => ! str_starts_with($f, '~$')));
+            if ($fich) {
+                $out[basename($d)] = $fich;
+            }
+        }
+        return $out;
+    }
+
     /** «Borrar todos y empezar de nuevo»: todos los bancos*.xlsx de Output (también los juntados). */
     public function descartarTodos(): void
     {
@@ -1075,6 +1122,8 @@ class Bancos extends Component
         }
         if ($modo === 'borrar') {
             $this->descartarSalida($previos);
+        } elseif ($modo === 'archivar') {
+            $this->archivarSalida($previos);
         }
         $this->conciliar(true);
     }
@@ -1450,6 +1499,7 @@ class Bancos extends Component
             'hayBase' => $this->clienteValido() && is_file($this->basePath()),
             'pendientes' => $this->ficheros('Input'),
             'generados' => $this->ficheros('Output'),
+            'pasadas' => $this->pasadasAnteriores(),
         ]);
     }
 }
