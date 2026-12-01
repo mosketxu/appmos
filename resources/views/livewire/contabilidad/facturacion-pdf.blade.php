@@ -691,13 +691,16 @@
                 {{-- Informes de Balerga (antes solo en Proc.Mensuales; 1-dic-2026) --}}
                 @if (rescue(fn () => (bool) auth()->user()?->can('proceso.pm.informes_balerga'), false))
                 <div wire:key="informes-balerga" class="mt-4 overflow-hidden bg-white border rounded-lg shadow tarjeta-ancha" x-data="{ abierto: false }">
-                    <button type="button" x-on:click="abierto = ! abierto" class="flex items-center w-full gap-2 p-4 text-left bg-gray-50">
-                        <span x-text="abierto ? '▾' : '▸'"></span>
-                        <h2 class="text-lg font-semibold text-gray-900">Informes de Balerga</h2>
-                        <span class="text-xs text-gray-500">resumen mensual y P&amp;L trimestral para Albena: ficheros de SAGE que hay que subir</span>
-                    </button>
+                    <div class="flex items-center gap-2 p-4 bg-gray-50">
+                        <button type="button" x-on:click="abierto = ! abierto" class="flex items-center gap-2 text-left">
+                            <span x-text="abierto ? '▾' : '▸'"></span>
+                            <h2 class="text-lg font-semibold text-gray-900">Informes de Balerga</h2>
+                        </button>
+                        <x-neteges-info>@include('livewire.contabilidad._informes-balerga-info')</x-neteges-info>
+                        <span class="text-xs text-gray-500">resumen mensual y P&amp;L trimestral para Albena</span>
+                    </div>
                     <div x-show="abierto" x-cloak class="p-4">
-                        @livewire('contabilidad.informes-balerga', key('informes-balerga-en-facturacion'))
+                        @livewire('contabilidad.informes-balerga', ['embebido' => true], key('informes-balerga-en-facturacion'))
                     </div>
                 </div>
                 @endif

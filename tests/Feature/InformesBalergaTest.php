@@ -38,7 +38,8 @@ class InformesBalergaTest extends TestCase
         $this->actingAs($this->adminUser(['activo' => 1]));
         Entidad::create(['entidad' => 'Balerga Digital SLU', 'nif' => InformesBalerga::NIF, 'estado' => 1]);
         Livewire::test(InformesBalerga::class)->set('periodo', '2026-09')
-            ->assertSee('Mayor')->assertSee('falta subirlo')->assertSee('toca también el informe trimestral');
+            ->assertSee('toca también el informe trimestral')->assertDontSee('falta subirlo')
+            ->call('procesar')->assertSet('alarma.bloquea', true)->assertSee('Faltan ficheros para el informe de 2026-09')->assertSee('Mayor: no hay ninguno');
     }
 
     public function test_la_tarea_mensual_se_crea_una_sola_vez_y_asignada_a_alex(): void

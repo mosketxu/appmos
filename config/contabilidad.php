@@ -262,6 +262,8 @@ return [
         'fiscal' => ['pc' => env('FISCAL_REPORT_PC', 'miniServ'), 'exclusivo' => true, 'relevo' => [], 'scripts' => ['FiscalReport/fiscalReport.py', 'FiscalReport/estadoDias.py']],
         // Facturación PDF (Suma/Balerga): el PDF subido viaja como entrada y el PC lo procesa con su OneDrive.
         'facturacion' => ['scripts' => ['procesar_facturas.py', 'remesa_balerga.py', 'herramientas/listar_destinatarios.py', 'herramientas/editar_destinatario.py']],
+        // Informes de Balerga (1-dic-2026): informe mensual para Albena a partir de los ficheros base subidos (informe_mensual.py baja de Appmos lo último de cada tipo)
+        'balerga' => ['scripts' => ['informe_mensual.py']],
         // Facturas OCR (web): OCR de Windows por adelantado de las facturas escaneadas (ocr_previo.py)
         'facturasocr' => ['scripts' => ['ocr_previo.py']],
         // Durcal: el .XLS de nóminas y el Amortizacion (.xlsm, con Excel por COM) están en el OneDrive del PC; un solo PC para no escribir
