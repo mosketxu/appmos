@@ -515,10 +515,15 @@ class FacturacionPdf extends Component
         if ($this->remoto()) {
             // El PDF viaja como entrada de la tarea: el PC lo deja en <Cliente>\Entrada con nombre nuevo (el script lo archiva)
             $this->resultados[$cliente] = [];
-            $this->lanzarEnCola([[
+            $pasos = [[
                 'script' => 'procesar_facturas.py', 'args' => array_merge(['--client', $cliente, '--input', '{E0}', $enviar ? '--send' : '--no-mail'], $extra),
                 'timeout' => 180, 'etiqueta' => $etiqueta,
-            ]], [
+            ]];
+            // Balerga: tras el envío real, la remesa de adeudos para el Sabadell sale sola (1-dic-2026); el botón «Regenerar remesa» la repite
+            if ($cliente === 'Balerga' && $enviar && ! $extra) {
+                $pasos[] = $this->pasoRemesa();
+            }
+            $this->lanzarEnCola($pasos, [
                 'entradas' => [['ruta' => $rutaMasterAbs, 'nombre' => date('Ymd_His').'_'.basename($rutaMasterAbs), 'dir' => "{$cliente}/Entrada"]],
                 'resultados' => $cliente, 'post' => 'postProcesarFacturas', 'ctx' => ['cliente' => $cliente, 'enviar' => $enviar && ! $extra],   // con --prueba la fase no avanza
             ]);
@@ -1348,6 +1353,62 @@ class FacturacionPdf extends Component
             $yaEstan[] = $win;
             $this->resultados[$cliente][] = ['ruta' => $win, 'url' => $this->fileUrl($ruta)];
         }
+    }
+
+    // ---- Remesa de Balerga para el Banco Sabadell (1-dic-2026) -----------------------------------------------------------
+    /** Fecha de cobro (AAAA-MM-DD); vacío = el día hábil siguiente a la fecha de las facturas. */
+    public string $remesaCobro = '';
+
+    protected function pasoRemesa(): array
+    {
+        $args = ['generar'];
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->remesaCobro)) {
+            $args = array_merge($args, ['--cobro', $this->remesaCobro]);
+        }
+
+        return ['script' => 'remesa_balerga.py', 'args' => $args, 'timeout' => 60, 'etiqueta' => 'Remesa Balerga (Banco Sabadell)'];
+    }
+
+    /** «Regenerar remesa»: la rehace desde el último lote de facturas de Balerga (sin tocar el correo). */
+    public function regenerarRemesa(): void
+    {
+        if (! $this->remoto()) {
+            $this->salida .= "\n\n⚠️ La remesa se genera desde la web (un PC trabajador la prepara).";
+
+            return;
+        }
+        $this->resultados['Balerga'] = [];
+        $this->lanzarEnCola([$this->pasoRemesa()], ['resultados' => 'Balerga']);
+    }
+
+    /** Última remesa generada: resumen y enlace firmado del fichero (persiste aunque se recargue la página). */
+    public function remesaEstado(): array
+    {
+        $vacio = ['enCurso' => false, 'texto' => '', 'nombre' => '', 'enlace' => null, 'fecha' => '', 'ok' => null];
+        if (! Schema::hasTable('tareas')) {
+            return $vacio;
+        }
+        $t = DB::table('tareas')->where('proceso', 'pc.script')->where('parametros', 'like', '%remesa_balerga.py%')->orderByDesc('id')->first(['id', 'estado', 'resultado', 'created_at']);
+        if (! $t) {
+            return $vacio;
+        }
+        $vacio['enCurso'] = in_array($t->estado, ['pendiente', 'en_curso', 'preparando'], true);
+        $vacio['fecha'] = date('d/m/Y H:i', strtotime((string) $t->created_at));
+        foreach ((json_decode((string) $t->resultado, true) ?: [])['pasos'] ?? [] as $p) {
+            if (($p['script'] ?? '') !== 'remesa_balerga.py') {
+                continue;
+            }
+            $vacio['ok'] = ! empty($p['ok']);
+            $vacio['texto'] = trim(preg_replace('/^RESULT_FILE:.*$/m', '', (string) ($p['salida'] ?? '')));
+            foreach ($p['ficheros'] ?? [] as $f) {
+                if (! empty($f['subido'])) {
+                    $vacio['nombre'] = (string) $f['nombre'];
+                    $vacio['enlace'] = URL::temporarySignedRoute('contabilidad.tarea-fichero', now()->addHours(2), ['id' => $t->id, 'nombre' => $vacio['nombre']]);
+                }
+            }
+        }
+
+        return $vacio;
     }
 
     // ---- Control de facturación (3-nov-2026, pestaña Suma) -------------------------------------------------------------

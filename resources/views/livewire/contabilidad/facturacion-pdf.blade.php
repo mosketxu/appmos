@@ -651,6 +651,57 @@
             </div>
             </div>{{-- /fila-tarjeta --}}
             </div>
+            @if ($id === 'Balerga')
+                @php($rem = $this->remesaEstado())
+                <div wire:key="remesa-balerga" class="p-4 mt-4 bg-white border rounded-lg shadow tarjeta-ancha"
+                     x-data="{
+                         async guardar(url, nombre) {
+                             if (! window.showSaveFilePicker) { window.location.href = url; return; }
+                             try {
+                                 const h = await window.showSaveFilePicker({ suggestedName: nombre, types: [{ description: 'Remesa SEPA (Cuaderno 19.14)', accept: { 'text/plain': ['.txt'] } }] });
+                                 const w = await h.createWritable();
+                                 await w.write(await (await fetch(url)).blob());
+                                 await w.close();
+                             } catch (e) { if (e.name !== 'AbortError') window.location.href = url; }
+                         },
+                     }">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h2 class="text-lg font-semibold text-gray-900">Remesa para el Banco Sabadell</h2>
+                        <x-neteges-info>Fichero de adeudos SEPA (Cuaderno 19.14, .txt) con un recibo por inquilino domiciliado y el importe de su factura del último lote. Sale solo al terminar «Enviar correos (REAL)»; aquí puedes rehacerla (por ejemplo, con otra fecha de cobro). Los datos fijos de cada inquilino (IBAN, mandato, concepto) están en OneDrive\_Suma\Facturas\Domiciliaciones\Balerga. Una copia queda archivada en Domiciliaciones\Balerga\año\mes.</x-neteges-info>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 mt-2 text-sm">
+                        <label class="flex items-center gap-2">Fecha de cobro
+                            <input type="date" wire:model="remesaCobro" class="py-1 text-sm border-gray-300 rounded-md shadow-sm" title="Vacío = el día hábil siguiente a la fecha de las facturas">
+                        </label>
+                        <x-button.secondary wire:click="regenerarRemesa" wire:loading.attr="disabled" wire:target="regenerarRemesa">🔄 Regenerar remesa</x-button.secondary>
+                        @if ($rem['enCurso'])<span class="text-amber-700">⏳ Generándola en un PC…</span>@endif
+                        @if ($rem['enlace'])
+                            <button type="button" x-on:click="guardar(@js($rem['enlace']), @js($rem['nombre']))"
+                                    class="px-3 py-1.5 text-sm font-semibold text-white bg-indigo-600 rounded-md shadow hover:bg-indigo-700">💾 Guardar {{ $rem['nombre'] }} en…</button>
+                        @endif
+                    </div>
+                    @if ($rem['texto'] !== '')
+                        <pre class="p-3 mt-3 overflow-auto text-xs whitespace-pre-wrap rounded-md {{ $rem['ok'] ? 'bg-gray-50 text-gray-800' : 'bg-red-50 text-red-800' }}">{{ $rem['texto'] }}</pre>
+                        <p class="mt-1 text-xs text-gray-500">Generada el {{ $rem['fecha'] }}. Comprueba la lista de arriba y sube el fichero al Sabadell.</p>
+                    @elseif (! $rem['enCurso'])
+                        <p class="mt-2 text-xs text-gray-500">Todavía no se ha generado ninguna desde esta pantalla.</p>
+                    @endif
+                </div>
+
+                {{-- Informes de Balerga (antes solo en Proc.Mensuales; 1-dic-2026) --}}
+                @if (rescue(fn () => (bool) auth()->user()?->can('proceso.pm.informes_balerga'), false))
+                <div wire:key="informes-balerga" class="mt-4 overflow-hidden bg-white border rounded-lg shadow tarjeta-ancha" x-data="{ abierto: false }">
+                    <button type="button" x-on:click="abierto = ! abierto" class="flex items-center w-full gap-2 p-4 text-left bg-gray-50">
+                        <span x-text="abierto ? '▾' : '▸'"></span>
+                        <h2 class="text-lg font-semibold text-gray-900">Informes de Balerga</h2>
+                        <span class="text-xs text-gray-500">resumen mensual y P&amp;L trimestral para Albena: ficheros de SAGE que hay que subir</span>
+                    </button>
+                    <div x-show="abierto" x-cloak class="p-4">
+                        @livewire('contabilidad.informes-balerga', key('informes-balerga-en-facturacion'))
+                    </div>
+                </div>
+                @endif
+            @endif
         @endforeach
 
         {{-- Genérico: facturas de cualquier proveedor (separar_generico.py), sin correo --}}

@@ -83,6 +83,23 @@ class FacturacionPdfColaTest extends TestCase
         $c->call('revisarTareas')->assertSet('estado.Suma.fase', 'enviado');
     }
 
+    public function test_regenerar_remesa_de_balerga_y_enlace_de_descarga(): void
+    {
+        $c = Livewire::test(FacturacionPdf::class)->set('proceso', 'Balerga')->set('remesaCobro', '2026-12-02')
+            ->assertSee('Remesa para el Banco Sabadell')->call('regenerarRemesa');
+        $p = json_decode(DB::table('tareas')->where('proceso', 'pc.script')->first()->parametros, true);
+        $this->assertSame('remesa_balerga.py', $p['pasos'][0]['script']);
+        $this->assertSame(['generar', '--cobro', '2026-12-02'], $p['pasos'][0]['args']);
+
+        $tid = $this->trabajar(['ok' => true, 'pc' => 'PortalExomen', 'pasos' => [['script' => 'remesa_balerga.py', 'ok' => true, 'codigo' => 0,
+            'salida' => "Remesa Balerga: 5 recibo(s), 23.784,28 €\nRESULT_FILE: /x/Remesa_Balerga_20261202.txt",
+            'ficheros' => [['ruta' => '/x/Remesa_Balerga_20261202.txt', 'nombre' => 'Remesa_Balerga_20261202.txt', 'subido' => true]]]]]);
+        $r = $c->instance()->remesaEstado();
+        $this->assertSame('Remesa_Balerga_20261202.txt', $r['nombre']);
+        $this->assertStringContainsString("/contabilidad/tarea-fichero/{$tid}/", (string) $r['enlace']);
+        $this->assertStringNotContainsString('RESULT_FILE', $r['texto']);
+    }
+
     public function test_si_el_pc_falla_la_fase_no_avanza(): void
     {
         $c = Livewire::test(FacturacionPdf::class)

@@ -212,6 +212,7 @@ HTML],
 <li>Sube el PDF maestro; revisa las páginas y los destinatarios (se pueden editar y se guardan).</li>
 <li>El envío real va en <b>dos pasos</b> y hay un botón de <b>prueba</b> para mandártelo solo a ti primero.</li>
 <li>Al terminar se guardan copias en las carpetas de cada cliente.</li>
+<li><b>Balerga:</b> al terminar el envío real se prepara sola la <b>remesa para el Banco Sabadell</b> (fichero .txt de adeudos, un recibo por inquilino domiciliado con el importe de su factura). Debajo de la tarjeta puedes cambiar la fecha de cobro, regenerarla y pulsar «Guardar … en…» para elegir dónde guardarla. También está ahí <b>Informes de Balerga</b> (ficheros de SAGE para el informe mensual).</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>Es correo real a terceros: usa siempre el fichero oficial y confirma antes del envío.</li></ul>
