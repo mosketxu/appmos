@@ -218,6 +218,7 @@ class FacturacionPdf extends Component
             $this->estado[$id] = $this->estadoGuardado($id) ?? ['fase' => 'vacio', 'nombreOriginal' => null, 'rutaMaster' => null];
             $this->filtroEnviar[$id] = 'todos';
         }
+        $this->abrirAjustesReparto();   // las líneas fuera del reparto salen desplegadas (se pueden plegar)
         $this->generico = $this->genericoVacio();
         $this->genericoCliente = (string) session('facturacion-pdf.generico-cliente', '');
         $this->cargarFormatoGenerico();
@@ -1478,6 +1479,12 @@ class FacturacionPdf extends Component
                 'meses' => (string) $a->meses, 'activo' => (bool) $a->activo])->all()
             : [];
         $this->ajustesAbiertos = true;
+    }
+
+    /** Pliega/despliega la zona de líneas fuera del reparto sin perder lo que se esté editando. */
+    public function plegarAjustesReparto(): void
+    {
+        $this->ajustesAbiertos = ! $this->ajustesAbiertos;
     }
 
     public function anadirAjusteReparto(): void

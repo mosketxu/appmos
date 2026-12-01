@@ -342,7 +342,7 @@
             @php($e = $estado[$id] ?? ['fase' => 'vacio', 'nombreOriginal' => null])
             @php($d = $destinatarios[$id] ?? null)
             @php($suSalida = $salidaCliente[$id] ?? '')
-            <div wire:key="cliente-{{ $id }}" class="p-4 bg-white border rounded-lg shadow tarjeta-ancha">
+            <div wire:key="cliente-{{ $id }}" class="p-4 bg-white border rounded-lg shadow tarjeta-ancha"@if ($id === 'Suma') style="--izq:clamp(34rem, 50%, 60rem)"@endif>
             <div class="fila-tarjeta">
             <div class="col-izq">
                 <h2 class="text-lg font-semibold text-gray-900">{{ $c['label'] }}</h2>
@@ -368,33 +368,35 @@
                         @if ($rep['error'])<p class="mt-2" style="color:#b91c1c">⚠️ No se pudo regenerar el reparto: {{ $rep['error'] }}</p>@endif
                         @if ($rep['enlace'])<p class="mt-2" style="color:#047857">✓ {{ $rep['nombre'] }} · {{ $rep['ultima']->r['fecha'] ?? '' }} · <a href="{{ $rep['enlace'] }}" download class="text-indigo-700 underline">⬇ Descargar reparto</a></p>@endif
                         {{-- Líneas «fuera» del reparto (fondo común, compensaciones…), 1-dic-2026 --}}
-                        <div class="mt-2">
-                            @if (! $ajustesAbiertos)
-                                <button type="button" wire:click="abrirAjustesReparto" class="text-indigo-700 underline">➕ Líneas fuera del reparto (fondo común, compensaciones…)</button>
-                            @else
-                                @php($persReparto = \Illuminate\Support\Facades\Schema::hasTable('reparto_personas') ? \App\Models\RepartoPersona::orderBy('id')->get(['clave', 'nombre']) : collect())
-                                <div class="p-2 bg-white border border-yellow-300 rounded-md">
-                                    <div class="mb-1 font-medium text-gray-700">Líneas fuera del reparto <span class="font-normal text-gray-500">· base en € (con signo); se les suma IVA 21 % y la retención de cada persona · Meses vacío = todos los meses, o «2026-11, 2026-12»</span></div>
-                                    <table class="w-full">
-                                        <thead><tr class="text-left text-gray-500"><th>Concepto</th>@foreach ($persReparto as $p)<th class="w-20">{{ $p->nombre }}</th>@endforeach<th class="w-28">Meses</th><th>Activa</th><th></th></tr></thead>
+                        <div class="mt-3">
+                            @php($persReparto = \Illuminate\Support\Facades\Schema::hasTable('reparto_personas') ? \App\Models\RepartoPersona::orderBy('id')->get(['clave', 'nombre']) : collect())
+                            <button type="button" wire:click="plegarAjustesReparto" class="flex items-center gap-1 text-sm font-medium text-gray-700" aria-expanded="{{ $ajustesAbiertos ? 'true' : 'false' }}">
+                                <span>{{ $ajustesAbiertos ? '▾' : '▸' }}</span> Líneas fuera del reparto (fondo común, compensaciones…)
+                            </button>
+                            @if ($ajustesAbiertos)
+                                <div class="p-3 mt-2 bg-white border border-yellow-300 rounded-md">
+                                    <p class="mb-2 text-xs text-gray-500">Base en € (con signo); se les suma IVA 21 % y la retención de cada persona. Meses vacío = todos los meses, o «2026-11, 2026-12».</p>
+                                    <div class="overflow-x-auto">
+                                    <table class="w-full text-xs border-separate" style="border-spacing:.25rem .5rem">
+                                        <thead><tr class="text-left text-gray-500"><th>Concepto</th>@foreach ($persReparto as $p)<th style="min-width:6rem">{{ $p->nombre }}</th>@endforeach<th style="min-width:8rem">Meses</th><th>Activa</th><th></th></tr></thead>
                                         <tbody>
                                             @foreach ($ajustesReparto as $i => $a)
                                                 <tr wire:key="ajrep-{{ $i }}">
-                                                    <td><input type="text" wire:model="ajustesReparto.{{ $i }}.concepto" class="w-full px-1 py-0.5 text-xs border-gray-300 rounded"></td>
+                                                    <td><input type="text" wire:model="ajustesReparto.{{ $i }}.concepto" class="w-full px-2 py-1 text-xs border-gray-300 rounded" style="min-width:10rem"></td>
                                                     @foreach ($persReparto as $p)
-                                                        <td><input type="text" inputmode="decimal" wire:model="ajustesReparto.{{ $i }}.importes.{{ $p->clave }}" class="w-20 px-1 py-0.5 text-xs text-right border-gray-300 rounded"></td>
+                                                        <td><input type="text" inputmode="decimal" wire:model="ajustesReparto.{{ $i }}.importes.{{ $p->clave }}" class="w-full px-2 py-1 text-xs text-right border-gray-300 rounded"></td>
                                                     @endforeach
-                                                    <td><input type="text" wire:model="ajustesReparto.{{ $i }}.meses" placeholder="todos" class="w-28 px-1 py-0.5 text-xs border-gray-300 rounded"></td>
+                                                    <td><input type="text" wire:model="ajustesReparto.{{ $i }}.meses" placeholder="todos" class="w-full px-2 py-1 text-xs border-gray-300 rounded"></td>
                                                     <td class="text-center"><input type="checkbox" wire:model="ajustesReparto.{{ $i }}.activo"></td>
-                                                    <td><button type="button" wire:click="quitarAjusteReparto({{ $i }})" title="Quitar la línea" class="text-red-700">✕</button></td>
+                                                    <td><button type="button" wire:click="quitarAjusteReparto({{ $i }})" title="Quitar la línea" class="px-1 text-red-700">✕</button></td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
                                     </table>
-                                    <div class="flex flex-wrap items-center gap-3 mt-2">
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-4 mt-3">
                                         <button type="button" wire:click="anadirAjusteReparto" class="text-indigo-700 underline">+ Añadir línea</button>
                                         <button type="button" wire:click="guardarAjustesReparto" class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">💾 Guardar líneas</button>
-                                        <button type="button" wire:click="$set('ajustesAbiertos', false)" class="text-gray-600 underline">Cerrar</button>
                                         @if ($ajustesAviso)<span class="text-indigo-700">{{ $ajustesAviso }}</span>@endif
                                     </div>
                                 </div>
