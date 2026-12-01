@@ -270,7 +270,8 @@
                         @enderror
 
                         @if ($extractos)
-                            <table class="mt-3 text-sm">
+                            <div class="flex flex-wrap items-start mt-3 gap-x-10 gap-y-3">
+                            <table class="text-sm">
                                 <thead>
                                     <tr class="text-xs text-left text-gray-500">
                                         <th class="pr-3 font-medium">Extracto</th>
@@ -281,7 +282,7 @@
                                 <tbody>
                                     @foreach ($extractos as $i => $ex)
                                         <tr wire:key="extracto-{{ $i }}-{{ $ex->getClientOriginalName() }}" class="align-top">
-                                            <td class="py-1 pr-3 text-gray-800">{{ $ex->getClientOriginalName() }}</td>
+                                            <td class="py-1 pr-3 text-gray-800"><div class="flex items-center" style="height: 38px">{{ $ex->getClientOriginalName() }}</div></td>
                                             <td class="py-1 pr-3">
                                                 <select wire:model.live="cuentasExtracto.{{ $i }}"
                                                         class="text-sm border-gray-300 rounded-md shadow-sm {{ ($cuentasExtracto[$i] ?? '') === '' ? 'border-amber-400 bg-amber-50' : '' }}">
@@ -299,16 +300,22 @@
                                                     <div class="mt-0.5 text-xs font-medium text-amber-700">⚠️ {{ $avisoCuenta[$i] }}</div>
                                                 @endif
                                             </td>
-                                            <td class="py-1">
+                                            <td class="py-1"><div class="flex items-center" style="height: 38px">
                                                 @if (! empty($ocrDatos[$i]))
                                                     <button type="button" wire:click="revisarOcr({{ $i }})" class="mr-2 text-xs text-indigo-700 hover:underline" title="Ver el extracto y corregir lo leído (conceptos, importes, saldos)">✏ Revisar</button>
                                                 @endif
                                                 <button type="button" wire:click="quitarExtracto({{ $i }})" class="text-xs text-red-600 hover:underline">quitar</button>
-                                            </td>
+                                            </div></td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                             </table>
+                            <div class="max-w-md p-3 text-sm text-indigo-900 border border-indigo-200 rounded-md bg-indigo-50">
+                                <p><b>Paso 1:</b> revisa las contrapartidas del banco/bancos (en «Revisar contrapartidas de», más abajo).</p>
+                                <p class="mt-1"><b>Paso 2:</b> genera el plugin de cada banco con «✔ Generar bancos&lt;cuenta&gt;». Si quieres todos los plugins en uno solo, marca los bancos en «Juntar ficheros de bancos» y pulsa «Juntar y descargar» (o «Generar todos y juntar»).</p>
+                                <p class="mt-1 text-xs text-indigo-700">El botón «Generar bancos» de aquí abajo crea los ficheros con las contrapartidas que propone el programa; tras revisarlas, «✔ Generar» los vuelve a escribir con tus cambios.</p>
+                            </div>
+                            </div>
                         @if ($previos)
                             <div class="p-3 mt-3 text-sm border rounded-md bg-amber-50 border-amber-300">
                                 <div class="font-semibold text-amber-900">⚠️ Ya hay ficheros de bancos de una pasada anterior:</div>
