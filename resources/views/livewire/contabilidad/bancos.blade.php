@@ -483,12 +483,12 @@
             @if ($borrables)
                 <div class="p-4 bg-white border rounded-lg shadow">
                     <h2 class="mb-2 text-sm font-semibold text-gray-700">Ficheros de bancos generados
-                        <x-neteges-info>Para empezar de cero o descartar una pasada: «Borrar» elimina el fichero y quita de la Base los movimientos provisionales que dejó (antes se guarda una copia de la Base), así se pueden volver a procesar sus extractos. Si ya lo has subido a SAGE, no hace falta borrarlo.</x-neteges-info>
+                        <x-neteges-info>Pulsa el nombre para descargar el plugin. Para empezar de cero o descartar una pasada: «Borrar» elimina el fichero y quita de la Base los movimientos provisionales que dejó (antes se guarda una copia de la Base), así se pueden volver a procesar sus extractos. Si ya lo has subido a SAGE, no hace falta borrarlo.</x-neteges-info>
                     </h2>
                     <div class="flex flex-wrap items-center gap-x-5 gap-y-1 mb-2">
                         @foreach ($borrables as $g)
                             <span class="inline-flex items-center gap-1 text-sm">
-                                {{ $g }}
+                                <button type="button" wire:click="descargar(@js('Output/'.$g))" class="text-blue-700 underline hover:text-blue-900" title="Descargar">⬇ {{ $g }}</button>
                                 <button type="button" wire:click="descartarSalida(@js([$g]))"
                                         wire:confirm="¿Borrar {{ $g }} y sus apuntes provisionales de la Base?"
                                         class="text-xs text-red-600 hover:underline">🗑 borrar</button>
@@ -886,10 +886,10 @@
             </div>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-2">
+        @if ($pendientes)
             <div class="p-4 bg-white border rounded-lg shadow">
-                <h2 class="mb-2 text-sm font-semibold text-gray-700">Extractos pendientes en Input</h2>
-                @forelse ($pendientes as $f)
+                <h2 class="mb-2 text-sm font-semibold text-gray-700">Extractos en Input sin procesar</h2>
+                @foreach ($pendientes as $f)
                     <div class="flex items-center gap-2 text-sm text-gray-800">
                         <span>{{ $f }}</span>
                         <button type="button" wire:click="mapearPendiente(@js($f))" class="text-xs text-blue-700 underline hover:text-blue-900"
@@ -897,21 +897,9 @@
                         <button type="button" wire:click="borrarPendiente(@js($f))" wire:confirm="¿Borrar {{ $f }} de la carpeta Input? Es un extracto que no se llegó a procesar; no toca la Base."
                                 class="text-xs text-red-600 hover:underline" title="Quitar este extracto de Input">🗑 quitar</button>
                     </div>
-                @empty
-                    <div class="text-sm text-gray-400">(ninguno)</div>
-                @endforelse
+                @endforeach
             </div>
-            <div class="p-4 bg-white border rounded-lg shadow">
-                <h2 class="mb-2 text-sm font-semibold text-gray-700">Generados en Output</h2>
-                @forelse ($generados as $f)
-                    <div class="text-sm">
-                        <button type="button" wire:click="descargar(@js('Output/'.$f))" class="text-blue-700 underline hover:text-blue-900">⬇ {{ $f }}</button>
-                    </div>
-                @empty
-                    <div class="text-sm text-gray-400">(ninguno)</div>
-                @endforelse
-            </div>
-        </div>
+        @endif
     @endif
 
 
