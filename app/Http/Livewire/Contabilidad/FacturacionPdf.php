@@ -1418,7 +1418,7 @@ class FacturacionPdf extends Component
         $id = ColaTareas::crear('pc.control_facturacion', [
             'entrada' => ['archivo' => 'export.xlsx', 'nombre' => basename(str_replace('\\', '/', $this->controlExcel->getClientOriginalName()))],
             'entidades' => ['archivo' => 'entidades.json'],
-            'personas' => $this->personasReparto(),
+            'personas' => $this->personasReparto(), 'ajustes' => $this->ajustesParaTarea(),
         ], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
         $dir = ColaTareas::carpetaEntradas($id);
         if (! is_dir($dir)) {
@@ -1463,6 +1463,75 @@ class FacturacionPdf extends Component
             'enlace' => $u && $nombre ? URL::temporarySignedRoute('contabilidad.tarea-fichero', now()->addHours(2), ['id' => $u->id, 'nombre' => $nombre]) : null, 'nombre' => $nombre];
     }
 
+    /** Líneas «fuera» del reparto (tabla reparto_ajustes), editables en la tarjeta Suma (1-dic-2026). */
+    public array $ajustesReparto = [];
+
+    public bool $ajustesAbiertos = false;
+
+    public string $ajustesAviso = '';
+
+    public function abrirAjustesReparto(): void
+    {
+        $this->ajustesAviso = '';
+        $this->ajustesReparto = Schema::hasTable('reparto_ajustes')
+            ? DB::table('reparto_ajustes')->orderBy('id')->get()->map(fn ($a) => ['concepto' => $a->concepto, 'importes' => json_decode($a->importes, true) ?: [],
+                'meses' => (string) $a->meses, 'activo' => (bool) $a->activo])->all()
+            : [];
+        $this->ajustesAbiertos = true;
+    }
+
+    public function anadirAjusteReparto(): void
+    {
+        $this->ajustesReparto[] = ['concepto' => '', 'importes' => [], 'meses' => '', 'activo' => true];
+    }
+
+    public function quitarAjusteReparto(int $i): void
+    {
+        unset($this->ajustesReparto[$i]);
+        $this->ajustesReparto = array_values($this->ajustesReparto);
+    }
+
+    public function guardarAjustesReparto(): void
+    {
+        $this->ajustesAviso = '';
+        $filas = [];
+        foreach ($this->ajustesReparto as $k => $a) {
+            $concepto = trim((string) ($a['concepto'] ?? ''));
+            $importes = collect($a['importes'] ?? [])->map(fn ($v) => is_numeric(str_replace(',', '.', (string) $v)) ? round((float) str_replace(',', '.', (string) $v), 2) : 0)
+                ->filter(fn ($v) => $v != 0)->all();
+            if ($concepto === '' && ! $importes) {
+                continue;
+            }
+            $meses = collect(preg_split('/[\s,;]+/', (string) ($a['meses'] ?? ''), -1, PREG_SPLIT_NO_EMPTY));
+            if ($concepto === '' || $meses->contains(fn ($m) => ! preg_match('/^\d{4}-\d{2}$/', $m))) {
+                $this->ajustesAviso = '⚠️ Línea '.($k + 1).': falta el concepto o algún mes no es AAAA-MM (ej. 2026-11). No se ha guardado nada.';
+
+                return;
+            }
+            $filas[] = ['concepto' => $concepto, 'importes' => json_encode($importes), 'meses' => $meses->implode(',') ?: null, 'activo' => (bool) ($a['activo'] ?? true),
+                'created_at' => now(), 'updated_at' => now()];
+        }
+        DB::transaction(function () use ($filas) {
+            DB::table('reparto_ajustes')->delete();
+            if ($filas) {
+                DB::table('reparto_ajustes')->insert($filas);
+            }
+        });
+        $this->abrirAjustesReparto();
+        $this->ajustesAviso = '✓ Guardado. Pulsa «🔄 Regenerar reparto» para rehacer el Excel con estas líneas.';
+    }
+
+    /** Lo que se manda al PC: [{concepto, <clave persona>: importe, meses: [...]}] (solo las activas). */
+    protected function ajustesParaTarea(): array
+    {
+        if (! Schema::hasTable('reparto_ajustes')) {
+            return [];
+        }
+
+        return DB::table('reparto_ajustes')->where('activo', true)->orderBy('id')->get()
+            ->map(fn ($a) => ['concepto' => $a->concepto] + (json_decode($a->importes, true) ?: []) + ['meses' => $a->meses ? explode(',', $a->meses) : []])->all();
+    }
+
     public function regenerarReparto(): void
     {
         $this->controlAviso = '';
@@ -1476,7 +1545,7 @@ class FacturacionPdf extends Component
 
             return;
         }
-        $id = ColaTareas::crear('pc.reparto_susana', ['entidades' => ['archivo' => 'entidades.json'], 'personas' => $this->personasReparto()], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
+        $id = ColaTareas::crear('pc.reparto_susana', ['entidades' => ['archivo' => 'entidades.json'], 'personas' => $this->personasReparto(), 'ajustes' => $this->ajustesParaTarea()], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
         $dir = ColaTareas::carpetaEntradas($id);
         if (! is_dir($dir)) {
             mkdir($dir, 0775, true);
