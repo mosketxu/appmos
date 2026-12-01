@@ -1487,6 +1487,23 @@ class FacturacionPdf extends Component
         $this->ajustesAbiertos = ! $this->ajustesAbiertos;
     }
 
+    /** Persona del equipo de Suma que se quiere añadir como columna de las líneas fuera del reparto. */
+    public string $personaAjuste = '';
+
+    /** Añade una columna (persona) a las líneas fuera del reparto: cualquiera del equipo de Suma; se crea su ficha de reparto si no la tenía. */
+    public function updatedPersonaAjuste(): void
+    {
+        $this->anadirPersonaAjuste();
+    }
+
+    public function anadirPersonaAjuste(): void
+    {
+        if ($this->personaAjuste !== '' && ($suma = \App\Models\Suma::find((int) $this->personaAjuste))) {
+            \App\Models\RepartoPersona::deSuma($suma);
+        }
+        $this->personaAjuste = '';
+    }
+
     public function anadirAjusteReparto(): void
     {
         $this->ajustesReparto[] = ['concepto' => '', 'importes' => [], 'meses' => '', 'activo' => true];

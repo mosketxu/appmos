@@ -50,4 +50,12 @@ class EntidadRepartoTest extends TestCase
             ->call('guardar')->assertHasErrors('filas.*.suma_id');
         $this->assertSame(1, RepartoPersona::where('suma_id', $ana->id)->count());
     }
+
+    public function test_anadir_persona_a_las_lineas_fuera_del_reparto(): void
+    {
+        $this->actingAs($this->adminUser());
+        $x = Suma::create(['nombre' => 'Carme Tarres', 'tfno' => '', 'email' => 'c@sumaempresa.com']);
+        Livewire::test(\App\Http\Livewire\Contabilidad\FacturacionPdf::class)->set('personaAjuste', (string) $x->id)->assertSet('personaAjuste', '');
+        $this->assertSame('carme_tarres', RepartoPersona::where('suma_id', $x->id)->value('clave'));
+    }
 }
