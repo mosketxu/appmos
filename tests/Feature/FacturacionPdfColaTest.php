@@ -101,6 +101,18 @@ class FacturacionPdfColaTest extends TestCase
         $this->assertStringNotContainsString('RESULT_FILE', $r['texto']);
     }
 
+    public function test_suma_avisa_si_las_facturas_no_son_del_mes_elegido(): void
+    {
+        $c = Livewire::test(FacturacionPdf::class, ['solo' => 'Suma'])->set('mesSuma', '2026-11')
+            ->set('archivo.Suma', UploadedFile::fake()->create('listado.pdf', 20, 'application/pdf'))->call('separarPdf', 'Suma');
+        $this->trabajar(['ok' => true, 'pc' => 'PortalExomen', 'pasos' => [['script' => 'procesar_facturas.py', 'ok' => true, 'codigo' => 0,
+            'salida' => "Carpeta de salida del batch: /x/Suma/Salida/2026-12\n6 facturas", 'ficheros' => []]]]);
+        $c->call('revisarTareas')->assertSet('estado.Suma.mesLote', '2026-12')->assertSet('alarmaMes.lote', '2026-12')
+            ->assertSee('Las facturas no son del mes elegido')->assertSee('Usar el mes 12/2026');
+        $c->call('usarMesDelLote')->assertSet('mesSuma', '2026-12')->assertSet('alarmaMes', []);
+        $c->set('mesSuma', '2026-11')->call('enviarCorreos', 'Suma')->assertSet('alarmaMes.lote', '2026-12');   // el envío queda parado hasta decidir
+    }
+
     public function test_si_el_pc_falla_la_fase_no_avanza(): void
     {
         $c = Livewire::test(FacturacionPdf::class)

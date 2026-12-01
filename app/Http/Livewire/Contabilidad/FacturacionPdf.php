@@ -218,9 +218,22 @@ class FacturacionPdf extends Component
     /** Entidad Balerga Digital (para el recuadro de ficheros base de su pantalla); 0 si no se encuentra. */
     public int $balergaEid = 0;
 
+    /** Suma: mes (AAAA-MM) con el que se trabaja; las facturas, el control y el reparto tienen que ser de ese mes (si no, alarma propia). */
+    public string $mesSuma = '';
+
+    /** Alarma propia por mes distinto: ['titulo', 'lineas' => [], 'lote' => 'AAAA-MM'] (vacía = sin alarma). */
+    public array $alarmaMes = [];
+
+    /** Clientes cuyo mes distinto ya se ha dado por bueno («Enviar igualmente»). */
+    public array $mesConfirmado = [];
+
     public function mount(string $solo = ''): void
     {
         $this->solo = in_array($solo, ['Suma', 'Balerga'], true) ? $solo : '';
+        if ($this->solo === 'Suma') {
+            $m = (string) session('facturacion-pdf.mes-suma', '');
+            $this->mesSuma = preg_match('/^\d{4}-\d{2}$/', $m) ? $m : now()->format('Y-m');
+        }
         if ($this->solo === 'Balerga') {
             try {
                 $this->balergaEid = (int) (\App\Models\Entidad::where('nif', InformesBalerga::NIF)->value('id') ?? 0);
@@ -435,6 +448,9 @@ class FacturacionPdf extends Component
         if (($this->estado[$cliente]['fase'] ?? '') !== 'separado') {
             return;
         }
+        if (empty($this->mesConfirmado[$cliente]) && $this->avisarMesDistinto($cliente)) {
+            return;
+        }
         if (! empty($this->cambios[$cliente])) {
             $this->salida .= "\n\n⚠️ {$cliente}: hay cambios de destinatarios sin guardar en el TODO. Pulsa «Guardar en TODO» (o descártalos) antes de enviar: el envío lee el Excel.";
             return;
@@ -511,6 +527,8 @@ class FacturacionPdf extends Component
         $this->archivo[$cliente] = null;
         $this->resultados[$cliente] = [];
         $this->salidaCliente[$cliente] = '';
+        $this->mesConfirmado[$cliente] = false;
+        $this->alarmaMes = [];
         $this->guardarEstado($cliente);
     }
 
@@ -586,6 +604,11 @@ class FacturacionPdf extends Component
         $salieron = $ctx['enviar'] && preg_match('/(\d+) correo\(s\) enviado\(s\)/', $texto, $m) && (int) $m[1] > 0;
         if (! in_array(false, $oks, true) || $salieron) {
             $this->estado[$ctx['cliente']]['fase'] = $ctx['enviar'] ? 'enviado' : 'separado';
+            if (! $ctx['enviar'] && ($ml = $this->mesDeSalida($texto)) !== '') {
+                $this->estado[$ctx['cliente']]['mesLote'] = $ml;
+                $this->mesConfirmado[$ctx['cliente']] = false;
+                $this->avisarMesDistinto($ctx['cliente']);
+            }
             $this->estado[$ctx['cliente']]['errores'] = $ctx['enviar'] && (in_array(false, $oks, true) || preg_match('/correo\(s\) fallaron/', $texto) === 1);
             $this->guardarEstado($ctx['cliente']);
         }
@@ -1496,7 +1519,7 @@ class FacturacionPdf extends Component
         $id = ColaTareas::crear('pc.control_facturacion', [
             'entrada' => ['archivo' => 'export.xlsx', 'nombre' => basename(str_replace('\\', '/', $this->controlExcel->getClientOriginalName()))],
             'entidades' => ['archivo' => 'entidades.json'],
-            'personas' => $this->personasReparto(), 'ajustes' => $this->ajustesParaTarea(),
+            'personas' => $this->personasReparto(), 'ajustes' => $this->ajustesParaTarea(), 'periodo' => $this->mesSuma,
         ], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
         $dir = ColaTareas::carpetaEntradas($id);
         if (! is_dir($dir)) {
@@ -1663,7 +1686,7 @@ class FacturacionPdf extends Component
 
             return;
         }
-        $id = ColaTareas::crear('pc.reparto_susana', ['entidades' => ['archivo' => 'entidades.json'], 'personas' => $this->personasReparto(), 'ajustes' => $this->ajustesParaTarea()], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
+        $id = ColaTareas::crear('pc.reparto_susana', ['entidades' => ['archivo' => 'entidades.json'], 'personas' => $this->personasReparto(), 'ajustes' => $this->ajustesParaTarea(), 'periodo' => $this->mesSuma], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
         $dir = ColaTareas::carpetaEntradas($id);
         if (! is_dir($dir)) {
             mkdir($dir, 0775, true);
@@ -1672,9 +1695,73 @@ class FacturacionPdf extends Component
         ColaTareas::liberar($id);
     }
 
+    public function updatedMesSuma(): void
+    {
+        if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $this->mesSuma)) {
+            $this->mesSuma = now()->format('Y-m');
+        }
+        session(['facturacion-pdf.mes-suma' => $this->mesSuma]);
+        $this->mesConfirmado = [];
+        $this->alarmaMes = [];
+    }
+
+    /** «Mes MM/AAAA» para los textos. */
+    public function etiquetaMes(string $ym): string
+    {
+        return preg_match('/^(\d{4})-(\d{2})$/', $ym, $m) ? $m[2].'/'.$m[1] : $ym;
+    }
+
+    /** Mes (AAAA-MM) de las facturas separadas, sacado de la carpeta del lote («…/Salida/2026-12») que dice la salida; '' si no se ve. */
+    protected function mesDeSalida(string $texto): string
+    {
+        return preg_match('#Salida[/\\\\](\d{4})-(\d{2})#', $texto, $m) ? $m[1].'-'.$m[2] : '';
+    }
+
+    /** Si el lote separado no es del mes elegido, abre la alarma propia (no la del navegador). Devuelve true si hay diferencia. */
+    protected function avisarMesDistinto(string $cliente): bool
+    {
+        $lote = (string) ($this->estado[$cliente]['mesLote'] ?? '');
+        if ($this->solo !== 'Suma' || $lote === '' || $lote === $this->mesSuma) {
+            return false;
+        }
+        $this->alarmaMes = ['titulo' => 'Las facturas no son del mes elegido', 'lote' => $lote, 'lineas' => [
+            'Has elegido trabajar el mes '.$this->etiquetaMes($this->mesSuma).', pero las facturas del PDF son de '.$this->etiquetaMes($lote).'.',
+            'Si es el PDF equivocado, empieza de nuevo con el del mes correcto; si el mes elegido es el que falla, cámbialo.',
+        ]];
+
+        return true;
+    }
+
+    public function cerrarAlarmaMes(): void
+    {
+        $this->alarmaMes = [];
+    }
+
+    /** «Usar el mes de las facturas»: cambia el combo al mes del lote. */
+    public function usarMesDelLote(): void
+    {
+        $lote = (string) ($this->alarmaMes['lote'] ?? '');
+        if (preg_match('/^\d{4}-\d{2}$/', $lote)) {
+            $this->mesSuma = $lote;
+            $this->updatedMesSuma();
+        }
+        $this->alarmaMes = [];
+    }
+
+    /** «Enviar igualmente»: se da por bueno el mes distinto y se sigue con el envío. */
+    public function enviarMesIgualmente(): void
+    {
+        $this->mesConfirmado['Suma'] = true;
+        $this->alarmaMes = [];
+        $this->enviarCorreos('Suma');
+    }
+
     /** «· mes 12/2026» según la carpeta del último lote (…/Salida/2026-12) que se ve en la salida o en los destinatarios; vacío si no se ve. */
     public function mesLote(string $cliente): string
     {
+        if ($this->solo === 'Suma' && $this->mesSuma !== '') {
+            return '· mes '.$this->etiquetaMes($this->mesSuma);
+        }
         $texto = ($this->salidaCliente[$cliente] ?? '').' '.($this->destinatarios[$cliente]['lote']['dir'] ?? '');
 
         return preg_match('#Salida[/\\\\](\d{4})-(\d{2})#', $texto, $m) ? '· mes '.$m[2].'/'.$m[1] : '';

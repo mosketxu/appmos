@@ -23,8 +23,28 @@
     {{-- 1-dic-2026: Suma y Balerga tienen pantalla propia ($solo); Acciones PDF queda solo con el Genérico --}}
     <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
         <h1 class="text-2xl font-semibold text-gray-900">{{ $solo !== '' ? $solo : 'Acciones PDF' }}</h1>
+        @if ($solo === 'Suma')
+            <label class="flex items-center gap-2 text-base font-normal text-gray-700">Mes de las facturas
+                <input type="month" wire:model.live="mesSuma" class="py-1 text-base border-gray-300 rounded-md shadow-sm" title="Las facturas, el control de facturación y el reparto tienen que ser de este mes; si no, se avisa antes de seguir">
+            </label>
+        @endif
     </div>
     @include('livewire.contabilidad._pcs')
+    @if ($alarmaMes)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" wire:key="alarma-mes-suma" x-data x-on:keydown.escape.window="$wire.cerrarAlarmaMes()">
+            <div class="w-full max-w-lg p-5 bg-white border-2 rounded-lg shadow-xl" style="border-color:#dc2626">
+                <h3 class="text-base font-semibold" style="color:#b91c1c">⛔ {{ $alarmaMes['titulo'] }}</h3>
+                <ul class="mt-3 ml-4 space-y-1 text-sm text-gray-800 list-disc">
+                    @foreach ($alarmaMes['lineas'] as $l)<li>{{ $l }}</li>@endforeach
+                </ul>
+                <div class="flex flex-wrap justify-end gap-2 mt-4">
+                    <x-button.secondary wire:click="cerrarAlarmaMes">Cerrar</x-button.secondary>
+                    <x-button.secondary wire:click="usarMesDelLote">Usar el mes {{ $this->etiquetaMes($alarmaMes['lote'] ?? '') }}</x-button.secondary>
+                    <button type="button" wire:click="enviarMesIgualmente" class="px-4 py-2 text-sm font-semibold text-white rounded-md shadow" style="background:#d97706">Seguir igualmente</button>
+                </div>
+            </div>
+        </div>
+    @endif
     {{-- Ficheros base de SAGE de Balerga Digital: siempre justo debajo del título (regla de Appmos) --}}
     @if ($solo === 'Balerga')
         @include('livewire._ficheros_base', ['eid' => $balergaEid, 'clave' => 'balerga'])
@@ -437,9 +457,9 @@
             </div>{{-- /col-izq --}}
             <div class="col-der" style="position:static">
                 {{-- Destinatarios de este cliente: lista editable (cambios en lote), con filtro y enlace al Excel real --}}
-                <div class="p-3">
+                <div class="p-3" x-data="{ abierto: true }">
                     <div class="flex flex-wrap items-center gap-2 mb-2">
-                        <h3 class="text-sm font-semibold text-gray-800">Destinatarios</h3>
+                        <h3 class="text-sm font-semibold text-gray-800"><button type="button" x-on:click="abierto = ! abierto" class="font-semibold" title="Plegar / desplegar los destinatarios"><span x-text="abierto ? '▾' : '▸'"></span> Destinatarios</button></h3>
                         <x-button.primary
                             class="!py-1 !px-2 text-xs"
                             wire:click="cargarDestinatarios('{{ $id }}')"
@@ -465,6 +485,7 @@
                         </div>
                     </div>
 
+                    <div x-show="abierto" x-cloak>
                     @if ($d && isset($d['error']))
                         <p class="text-xs text-red-600">⚠️ {{ $d['error'] }}</p>
                     @elseif ($d)
@@ -549,6 +570,7 @@
                             </table>
                         </div>
                     @endif
+                    </div>
                 </div>
                 @if ($suSalida !== '')
                     @php($est = \App\Support\EstadoSalida::de($suSalida))
@@ -565,7 +587,7 @@
                     @php($ctl = $this->controlEstado())
                     @php($rep = $this->repartoEstado())
                     <div @if ($ctl['enCurso'] || $rep['enCurso']) wire:poll.5s @endif class="text-xs">
-                        <h2 class="mb-2 text-lg font-semibold text-gray-900">Control de facturación</h2>
+                        <h2 class="mb-2 text-lg font-semibold text-gray-900">Control de facturación <span class="text-sm font-normal text-gray-500">· mes {{ $this->etiquetaMes($mesSuma) }}</span></h2>
                         <div class="flex flex-wrap items-center gap-3">
                             <x-subir-fichero wire:model="controlExcel" accept=".xlsx" :fichero="$controlExcel" texto="Excel de SAGE (ResumenCliente)"
                                 title="El ResumenCliente_….xlsx que exportas de SAGE: deja en OneDrive el «control facturacion AAAA MM.xlsx» del mes de las facturas" />
