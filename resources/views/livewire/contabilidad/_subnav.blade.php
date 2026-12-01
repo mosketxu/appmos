@@ -11,6 +11,7 @@
         ['contabilidad.procesosmensuales', 'contabilidad.procesos-mensuales', 'Proc.Mensuales', config('contabilidad.procesosmensuales_url')],
         ['contabilidad.procesos', 'contabilidad.procesos', 'FaciliQ', null],
         ['contabilidad.facturacionpdf', 'contabilidad.facturacion-pdf', 'Acciones PDF', null],
+        ['contabilidad.facturacionpdf', 'contabilidad.suma', 'Suma', null],
         ['contabilidad.durcal', 'contabilidad.durcal', 'Durcal', null],
         ['contabilidad.bancos', 'contabilidad.bancos', 'Bancos', config('contabilidad.bancos_url')],
         ['contabilidad.facturasocr', 'contabilidad.facturas-ocr', 'Facturas OCR', null],

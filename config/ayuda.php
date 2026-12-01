@@ -206,12 +206,23 @@ HTML],
 </ul>
 HTML],
 
-    'contabilidad.facturacion-pdf' => ['titulo' => 'Acciones PDF (Suma / Genérico)', 'html' => <<<'HTML'
-<p>Separa los PDF de facturas, los renombra y los <b>envía por correo</b> a cada cliente.</p>
+    'contabilidad.facturacion-pdf' => ['titulo' => 'Acciones PDF', 'html' => <<<'HTML'
+<p>Facturas de <b>cualquier proveedor</b>: sube uno o muchos ficheros (PDF o fotos, también escaneados) y Appmos parte los PDF que traen varias facturas, gira las páginas torcidas y pone delante proveedor y número. No envía correo.</p>
+<ul>
+<li>Revisa la tabla de páginas (proveedor, número, giro) antes de generar.</li>
+<li>Al terminar puedes descargar el .zip, guardar en una carpeta o pasar las facturas a Facturas OCR.</li>
+</ul>
+<h4>Ojo</h4>
+<ul><li>Las facturas de venta de Suma y de Balerga tienen su propia pestaña.</li></ul>
+HTML],
+
+    'contabilidad.suma' => ['titulo' => 'Suma', 'html' => <<<'HTML'
+<p>Facturas de <b>Suma Apoyo Empresarial</b>: separa el PDF-listado del mes, las renombra y las <b>envía por correo</b> a cada cliente.</p>
 <ul>
 <li>Sube el PDF maestro; revisa las páginas y los destinatarios (se pueden editar y se guardan).</li>
 <li>El envío real va en <b>dos pasos</b> y hay un botón de <b>prueba</b> para mandártelo solo a ti primero.</li>
 <li>Al terminar se guardan copias en las carpetas de cada cliente.</li>
+<li>Más abajo, el <b>control de facturación</b> y el reparto Marta/Susana.</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>Es correo real a terceros: usa siempre el fichero oficial y confirma antes del envío.</li></ul>

@@ -15,28 +15,19 @@
         </template>
     </div>
 
-    @livewire('menu', ['entidad' => new \App\Models\Entidad, 'ruta' => $solo !== '' ? 'contabilidad.balerga' : 'contabilidad.facturacion-pdf'])
-    @include('livewire.contabilidad._subnav', ['activa' => $solo !== '' ? 'contabilidad.balerga' : 'contabilidad.facturacion-pdf'])
+    @livewire('menu', ['entidad' => new \App\Models\Entidad, 'ruta' => $solo !== '' ? 'contabilidad.'.strtolower($solo) : 'contabilidad.facturacion-pdf'])
+    @include('livewire.contabilidad._subnav', ['activa' => $solo !== '' ? 'contabilidad.'.strtolower($solo) : 'contabilidad.facturacion-pdf'])
 
     <div class="px-4 pt-4">@include('livewire.contabilidad._pcs')</div>
 
     <div class="p-4 space-y-6">
 
-    {{-- 2026-09-29: un proceso cada vez, elegido con los botones junto al título. 1-dic-2026: Balerga tiene pantalla propia ($solo) --}}
+    {{-- 1-dic-2026: Suma y Balerga tienen pantalla propia ($solo); Acciones PDF queda solo con el Genérico --}}
     <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <h1 class="text-2xl font-semibold text-gray-900">{{ $solo !== '' ? 'Balerga' : 'Acciones PDF' }}</h1>
-        @if ($solo === '')
-        <div class="inline-flex overflow-hidden border border-indigo-600 rounded-md">
-            @foreach (['Suma' => 'Suma', 'Generico' => 'Genérico'] as $clave => $texto)
-                <button type="button" wire:click="$set('proceso', '{{ $clave }}')"
-                        style="{{ $proceso === $clave ? 'background:#4f46e5; color:#fff' : 'background:#fff; color:#4338ca' }}"
-                        class="px-4 py-1.5 text-sm font-semibold {{ $loop->first ? '' : 'border-l border-indigo-600' }}">{{ $texto }}</button>
-            @endforeach
-        </div>
-        @endif
+        <h1 class="text-2xl font-semibold text-gray-900">{{ $solo !== '' ? $solo : 'Acciones PDF' }}</h1>
     </div>
     {{-- Ficheros base de SAGE de Balerga Digital: siempre justo debajo del título (regla de Appmos) --}}
-    @if ($solo !== '')
+    @if ($solo === 'Balerga')
         @include('livewire._ficheros_base', ['eid' => $balergaEid, 'clave' => 'balerga'])
     @endif
     @if ($solo === '')
@@ -355,7 +346,7 @@
             <div class="col-izq">
                 @if ($solo !== '')
                     <h2 class="text-lg font-semibold text-gray-900">Tratamiento de facturas
-                        <x-neteges-info>Factura de renta de plaza: un PDF-listado y un correo por inquilino. Dos fases separadas: primero <b>Separar PDFs</b> (parte el PDF-listado en facturas individuales, no toca el correo) y, ya con el resultado a la vista, <b>Enviar correos</b> (con confirmación). Al terminar el envío sale sola la remesa para el banco.</x-neteges-info>
+                        <x-neteges-info>@if ($solo === 'Balerga')Factura de renta de plaza: un PDF-listado y un correo por inquilino. @endif Dos fases separadas: primero <b>Separar PDFs</b> (parte el PDF-listado en facturas individuales, no toca el correo) y, ya con el resultado a la vista, <b>Enviar correos</b> (con confirmación).@if ($solo === 'Balerga') Al terminar el envío sale sola la remesa para el banco.@endif</x-neteges-info>
                     </h2>
                     <div class="mb-3"></div>
                 @else

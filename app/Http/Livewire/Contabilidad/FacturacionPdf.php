@@ -212,7 +212,7 @@ class FacturacionPdf extends Component
         return $this->clientes();
     }
 
-    /** «Balerga» = pantalla propia /contabilidad/balerga (1-dic-2026): solo ese proceso, sin pestañas Suma/Genérico. Vacío = Acciones PDF (Suma y Genérico). */
+    /** «Suma» / «Balerga» = pantalla propia (/contabilidad/suma, /contabilidad/balerga; 1-dic-2026): solo ese proceso. Vacío = Acciones PDF, que queda solo con el Genérico. */
     public string $solo = '';
 
     /** Entidad Balerga Digital (para el recuadro de ficheros base de su pantalla); 0 si no se encuentra. */
@@ -220,8 +220,8 @@ class FacturacionPdf extends Component
 
     public function mount(string $solo = ''): void
     {
-        $this->solo = $solo === 'Balerga' ? 'Balerga' : '';
-        if ($this->solo !== '') {
+        $this->solo = in_array($solo, ['Suma', 'Balerga'], true) ? $solo : '';
+        if ($this->solo === 'Balerga') {
             try {
                 $this->balergaEid = (int) (\App\Models\Entidad::where('nif', InformesBalerga::NIF)->value('id') ?? 0);
             } catch (\Throwable $e) {
@@ -237,7 +237,7 @@ class FacturacionPdf extends Component
         $this->genericoCliente = (string) session('facturacion-pdf.generico-cliente', '');
         $this->cargarFormatoGenerico();
         $proceso = (string) session('facturacion-pdf.proceso', 'Suma');
-        $this->proceso = $this->solo !== '' ? $this->solo : (in_array($proceso, ['Suma', 'Generico'], true) ? $proceso : 'Suma');
+        $this->proceso = $this->solo !== '' ? $this->solo : 'Generico';
         $this->retomarTareas();
     }
 
@@ -268,10 +268,7 @@ class FacturacionPdf extends Component
 
             return;
         }
-        if (! in_array($valor, ['Suma', 'Generico'], true)) {
-            $this->proceso = 'Suma';
-        }
-        session(['facturacion-pdf.proceso' => $this->proceso]);
+        $this->proceso = 'Generico';   // Acciones PDF solo tiene el Genérico
     }
 
     /** Opciones del combo de cliente del Genérico: "Nombre (NIF)" => [nombre, nif], solo entidades permitidas y no de baja. */
