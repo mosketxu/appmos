@@ -378,8 +378,8 @@
                                     <p class="mb-2 text-xs text-gray-500">Base en € (con signo); se les suma IVA 21 % y la retención de cada persona. Meses vacío = todos los meses, o «2026-11, 2026-12».</p>
                                     <div class="overflow-x-auto">
                                     <table class="w-full text-xs border-separate" style="border-spacing:.25rem .5rem">
-                                        <thead><tr class="text-left text-gray-500"><th>Concepto</th>@foreach ($persReparto as $p)<th style="min-width:6rem">{{ $p->nombre }}</th>@endforeach
-                                            <th style="min-width:7rem">
+                                        <thead><tr class="text-left text-gray-500"><th style="min-width:18rem">Concepto</th>@foreach ($persReparto as $p)<th style="min-width:4.5rem">{{ $p->nombre }}</th>@endforeach
+                                            <th style="min-width:6rem">
                                                 @php($equipoLibre = \App\Models\Suma::whereNotIn('id', \App\Models\RepartoPersona::whereNotNull('suma_id')->pluck('suma_id'))->orderBy('nombre')->get(['id', 'nombre']))
                                                 <select wire:model.live="personaAjuste" class="w-full px-1 py-1 text-xs font-normal text-indigo-700 border-gray-300 rounded" title="Añadir una persona del equipo como columna">
                                                     <option value="">＋ persona</option>
@@ -390,7 +390,7 @@
                                         <tbody>
                                             @foreach ($ajustesReparto as $i => $a)
                                                 <tr wire:key="ajrep-{{ $i }}">
-                                                    <td><input type="text" wire:model="ajustesReparto.{{ $i }}.concepto" class="w-full px-2 py-1 text-xs border-gray-300 rounded" style="min-width:10rem"></td>
+                                                    <td><input type="text" wire:model="ajustesReparto.{{ $i }}.concepto" class="w-full px-2 py-1 text-xs border-gray-300 rounded" style="min-width:18rem"></td>
                                                     @foreach ($persReparto as $p)
                                                         <td><input type="text" inputmode="decimal" wire:model="ajustesReparto.{{ $i }}.importes.{{ $p->clave }}" class="w-full px-2 py-1 text-xs text-right border-gray-300 rounded"></td>
                                                     @endforeach
