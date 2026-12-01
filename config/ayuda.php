@@ -207,13 +207,14 @@ HTML],
 HTML],
 
     'contabilidad.facturacion-pdf' => ['titulo' => 'Acciones PDF', 'html' => <<<'HTML'
-<p>Facturas de <b>cualquier proveedor</b>: sube uno o muchos ficheros (PDF o fotos, también escaneados) y Appmos parte los PDF que traen varias facturas, gira las páginas torcidas y pone delante proveedor y número. No envía correo.</p>
-<ul>
-<li>Revisa la tabla de páginas (proveedor, número, giro) antes de generar.</li>
-<li>Al terminar puedes descargar el .zip, guardar en una carpeta o pasar las facturas a Facturas OCR.</li>
-</ul>
-<h4>Ojo</h4>
-<ul><li>Las facturas de venta de Suma y de Balerga tienen su propia pestaña.</li></ul>
+<p><b>Convierte los PDF (o fotos) de facturas recibidas de proveedores en un PDF por factura, con el proveedor y el número en el nombre</b>, listo para archivar o pasar a Facturas OCR. No envía nada a los proveedores.</p>
+<ol>
+<li><b>Cliente</b> (a quien van las facturas): elígelo de Entidades. Es opcional pero recomendado: así nunca se confunde al cliente con el proveedor.</li>
+<li><b>Ficheros:</b> arrastra uno o muchos (PDF, jpg o png; también escaneados, se leen con OCR) o elige una carpeta. Si el PDF trae varias facturas, las separa; si una página está torcida, la gira.</li>
+<li><b>Revisa la tabla:</b> una fila por página, con su proveedor, número y giro. Corrige lo que esté mal y agrupa las páginas de una misma factura.</li>
+<li><b>Genera:</b> sale un PDF por factura con el nombre «proveedor + número».</li>
+<li><b>Destino:</b> escribirlos en la carpeta de origen (Chrome/Edge piden permiso), descargar el .zip, enviarlo por correo o pasar las facturas a Facturas OCR.</li>
+</ol>
 HTML],
 
     'contabilidad.suma' => ['titulo' => 'Suma', 'html' => <<<'HTML'

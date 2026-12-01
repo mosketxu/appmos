@@ -30,17 +30,6 @@
     @if ($solo === 'Balerga')
         @include('livewire._ficheros_base', ['eid' => $balergaEid, 'clave' => 'balerga'])
     @endif
-    @if ($solo === '')
-    <p class="text-sm text-gray-500">
-        @if ($proceso === 'Generico')
-            Facturas de cualquier proveedor: uno o muchos ficheros (PDF o fotos), también escaneados.
-            Parte los PDF que traen varias facturas, gira las páginas torcidas y pone delante proveedor y número. Sin correo.
-        @else
-            Dos fases separadas: primero <strong>Separar PDFs</strong> (parte el PDF-listado en facturas individuales,
-            no toca el correo), y luego, ya con el resultado a la vista, <strong>Enviar correos</strong> (con confirmación).
-        @endif
-    </p>
-    @endif
 
     {{-- Tarjeta "ancha" (2026-09-29): ocupa toda la fila, con lo suyo a la izquierda y a la derecha
          la salida de su última ejecución (Suma/Balerga) o la página seleccionada en grande (Genérico).
@@ -721,8 +710,7 @@
              x-data="genericoCarpeta()" style="--izq:clamp(40rem, 62%, 66rem)">
         <div class="fila-tarjeta">
         <div class="col-izq">
-            <h2 class="text-lg font-semibold text-gray-900">Genérico</h2>
-            <p class="mt-1 mb-3 text-xs text-gray-500">
+            <p class="mb-3 text-xs text-gray-500">
                 Uno o muchos ficheros (PDF o fotos jpg/png…; también escaneados: se leen con OCR).
                 Sale un PDF por factura, con proveedor y número en el nombre.
             </p>
