@@ -311,9 +311,9 @@
                                 </tbody>
                             </table>
                             <div class="max-w-md p-3 text-sm text-indigo-900 border border-indigo-200 rounded-md bg-indigo-50">
-                                <p><b>Paso 1:</b> revisa las contrapartidas del banco/bancos (en «Revisar contrapartidas de», más abajo).</p>
-                                <p class="mt-1"><b>Paso 2:</b> genera el plugin de cada banco con «✔ Generar bancos&lt;cuenta&gt;». Si quieres todos los plugins en uno solo, marca los bancos en «Juntar ficheros de bancos» y pulsa «Juntar y descargar» (o «Generar todos y juntar»).</p>
-                                <p class="mt-1 text-xs text-indigo-700">El botón «Generar bancos» de aquí abajo crea los ficheros con las contrapartidas que propone el programa; tras revisarlas, «✔ Generar» los vuelve a escribir con tus cambios.</p>
+                                <p><b>Paso 1:</b> pulsa <b>«▶ Generar bancos»</b>: lee los extractos y crea un fichero por banco con las contrapartidas que propone el programa.</p>
+                                <p class="mt-1"><b>Paso 2:</b> revisa las contrapartidas de cada banco (en «Revisar contrapartidas de», más abajo: el desplegable ofrece los ficheros del paso 1).</p>
+                                <p class="mt-1"><b>Paso 3:</b> genera el plugin de cada banco con «✔ Generar bancos&lt;cuenta&gt;». Si quieres todos los plugins en uno solo, marca los bancos en «Juntar ficheros de bancos» y pulsa «Juntar y descargar» (o «Generar todos y juntar»).</p>
                             </div>
                             </div>
                         @if ($previos)
