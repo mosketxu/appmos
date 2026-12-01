@@ -1478,7 +1478,22 @@ class FacturacionPdf extends Component
             ? DB::table('reparto_ajustes')->orderBy('id')->get()->map(fn ($a) => ['concepto' => $a->concepto, 'importes' => json_decode($a->importes, true) ?: [],
                 'meses' => (string) $a->meses, 'activo' => (bool) $a->activo])->all()
             : [];
+        // Columnas (personas) de la tabla: las que ya llevan algún importe + las añadidas a mano en esta sesión
+        $conImporte = collect($this->ajustesReparto)->flatMap(fn ($a) => collect($a['importes'])->filter(fn ($v) => $v !== null && $v !== '' && (float) $v != 0)->keys())->all();
+        $this->columnasAjuste = array_values(array_unique(array_merge($this->columnasAjuste, $conImporte)));
         $this->ajustesAbiertos = true;
+    }
+
+    /** Claves de las personas que son columna en las líneas fuera del reparto. */
+    public array $columnasAjuste = [];
+
+    /** Quita una columna (y los importes de esa persona en las líneas, hasta que se guarde). No borra a la persona. */
+    public function quitarColumnaAjuste(string $clave): void
+    {
+        $this->columnasAjuste = array_values(array_diff($this->columnasAjuste, [$clave]));
+        foreach ($this->ajustesReparto as $i => $a) {
+            unset($this->ajustesReparto[$i]['importes'][$clave]);
+        }
     }
 
     /** Pliega/despliega la zona de líneas fuera del reparto sin perder lo que se esté editando. */
@@ -1499,7 +1514,7 @@ class FacturacionPdf extends Component
     public function anadirPersonaAjuste(): void
     {
         if ($this->personaAjuste !== '' && ($suma = \App\Models\Suma::find((int) $this->personaAjuste))) {
-            \App\Models\RepartoPersona::deSuma($suma);
+            $this->columnasAjuste = array_values(array_unique(array_merge($this->columnasAjuste, [\App\Models\RepartoPersona::deSuma($suma)->clave])));
         }
         $this->personaAjuste = '';
     }

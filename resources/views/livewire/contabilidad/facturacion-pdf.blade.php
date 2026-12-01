@@ -369,7 +369,7 @@
                         @if ($rep['enlace'])<p class="mt-2" style="color:#047857">✓ {{ $rep['nombre'] }} · {{ $rep['ultima']->r['fecha'] ?? '' }} · <a href="{{ $rep['enlace'] }}" download class="text-indigo-700 underline">⬇ Descargar reparto</a></p>@endif
                         {{-- Líneas «fuera» del reparto (fondo común, compensaciones…), 1-dic-2026 --}}
                         <div class="mt-3">
-                            @php($persReparto = \Illuminate\Support\Facades\Schema::hasTable('reparto_personas') ? \App\Models\RepartoPersona::orderBy('id')->get(['clave', 'nombre']) : collect())
+                            @php($persReparto = \Illuminate\Support\Facades\Schema::hasTable('reparto_personas') ? \App\Models\RepartoPersona::whereIn('clave', $columnasAjuste)->orderBy('id')->get(['clave', 'nombre', 'iniciales']) : collect())
                             <button type="button" wire:click="plegarAjustesReparto" class="flex items-center gap-1 text-sm font-medium text-gray-700" aria-expanded="{{ $ajustesAbiertos ? 'true' : 'false' }}">
                                 <span>{{ $ajustesAbiertos ? '▾' : '▸' }}</span> Líneas fuera del reparto (fondo común, compensaciones…)
                             </button>
@@ -378,14 +378,22 @@
                                     <p class="mb-2 text-xs text-gray-500">Base en € (con signo); se les suma IVA 21 % y la retención de cada persona. Meses vacío = todos los meses, o «2026-11, 2026-12».</p>
                                     <div class="overflow-x-auto">
                                     <table class="w-full text-xs border-separate" style="border-spacing:.25rem .5rem">
-                                        <thead><tr class="text-left text-gray-500"><th style="min-width:18rem">Concepto</th>@foreach ($persReparto as $p)<th style="min-width:4.5rem">{{ $p->nombre }}</th>@endforeach
-                                            <th style="min-width:6rem">
-                                                @php($equipoLibre = \App\Models\Suma::whereNotIn('id', \App\Models\RepartoPersona::whereNotNull('suma_id')->pluck('suma_id'))->orderBy('nombre')->get(['id', 'nombre']))
-                                                <select wire:model.live="personaAjuste" class="w-full px-1 py-1 text-xs font-normal text-indigo-700 border-gray-300 rounded" title="Añadir una persona del equipo como columna">
-                                                    <option value="">＋ persona</option>
-                                                    @foreach ($equipoLibre as $q)<option value="{{ $q->id }}">{{ $q->nombre }}</option>@endforeach
-                                                </select>
+                                        <thead><tr class="text-left text-gray-500">
+                                            <th style="min-width:18rem">
+                                                <span class="flex items-center gap-2">Concepto
+                                                    @php($equipoLibre = ! \Illuminate\Support\Facades\Schema::hasTable('sumas') ? collect() : \App\Models\Suma::orderBy('nombre')->get(['id', 'nombre'])->filter(fn ($q) => ! in_array(optional(\App\Models\RepartoPersona::where('suma_id', $q->id)->first())->clave, $columnasAjuste, true)))
+                                                    <select wire:model.live="personaAjuste" class="px-1 py-0.5 text-xs font-normal text-indigo-700 border-gray-300 rounded" title="Añadir una persona del equipo como columna">
+                                                        <option value="">＋ persona</option>
+                                                        @foreach ($equipoLibre as $q)<option value="{{ $q->id }}">{{ $q->nombre }}</option>@endforeach
+                                                    </select>
+                                                </span>
                                             </th>
+                                            @foreach ($persReparto as $p)
+                                                <th style="min-width:4.5rem" class="text-center">
+                                                    <span title="{{ $p->nombre }}" class="cursor-help">{{ $p->iniciales }}</span>
+                                                    <button type="button" wire:click="quitarColumnaAjuste('{{ $p->clave }}')" title="Quitar la columna de {{ $p->nombre }}" class="ml-1 text-red-700">✕</button>
+                                                </th>
+                                            @endforeach
                                             <th style="min-width:8rem">Meses</th><th>Activa</th><th></th></tr></thead>
                                         <tbody>
                                             @foreach ($ajustesReparto as $i => $a)
@@ -394,7 +402,6 @@
                                                     @foreach ($persReparto as $p)
                                                         <td><input type="text" inputmode="decimal" wire:model="ajustesReparto.{{ $i }}.importes.{{ $p->clave }}" class="w-full px-2 py-1 text-xs text-right border-gray-300 rounded"></td>
                                                     @endforeach
-                                                    <td></td>
                                                     <td><input type="text" wire:model="ajustesReparto.{{ $i }}.meses" placeholder="todos" class="w-full px-2 py-1 text-xs border-gray-300 rounded"></td>
                                                     <td class="text-center"><input type="checkbox" wire:model="ajustesReparto.{{ $i }}.activo"></td>
                                                     <td><button type="button" wire:click="quitarAjusteReparto({{ $i }})" title="Quitar la línea" class="px-1 text-red-700">✕</button></td>
