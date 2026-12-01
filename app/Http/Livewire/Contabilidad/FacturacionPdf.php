@@ -1480,7 +1480,9 @@ class FacturacionPdf extends Component
             : [];
         // Columnas (personas) de la tabla: las que ya llevan algún importe + las añadidas a mano en esta sesión
         $conImporte = collect($this->ajustesReparto)->flatMap(fn ($a) => collect($a['importes'])->filter(fn ($v) => $v !== null && $v !== '' && (float) $v != 0)->keys())->all();
-        $this->columnasAjuste = array_values(array_unique(array_merge($this->columnasAjuste, $conImporte)));
+        // la primera vez salen todas las personas de reparto (se pueden quitar); después, las que ya había + las con importe
+        $base = $this->columnasAjuste ?: (\Illuminate\Support\Facades\Schema::hasTable('reparto_personas') ? \App\Models\RepartoPersona::orderBy('id')->pluck('clave')->all() : []);
+        $this->columnasAjuste = array_values(array_unique(array_merge($base, $conImporte)));
         $this->ajustesAbiertos = true;
     }
 

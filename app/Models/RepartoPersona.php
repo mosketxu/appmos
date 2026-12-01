@@ -26,7 +26,7 @@ class RepartoPersona extends Model
     /** La persona del reparto de un miembro del equipo de Suma (la crea la primera vez). */
     public static function deSuma(Suma $suma): self
     {
-        return static::where('suma_id', $suma->id)->first() ?? tap(static::nueva($suma->nombre), fn ($p) => $p->update(['suma_id' => $suma->id]));
+        return static::where('suma_id', $suma->id)->first() ?? tap(static::nueva($suma->nombre, $suma->user?->iniciales), fn ($p) => $p->update(['suma_id' => $suma->id]));
     }
 
     /** Crea una persona con clave única derivada del nombre. */

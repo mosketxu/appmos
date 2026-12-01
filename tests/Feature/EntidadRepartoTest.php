@@ -57,7 +57,7 @@ class EntidadRepartoTest extends TestCase
         $x = Suma::create(['nombre' => 'Carme Tarres', 'tfno' => '', 'email' => 'c@sumaempresa.com']);
         Livewire::test(\App\Http\Livewire\Contabilidad\FacturacionPdf::class)->set('personaAjuste', (string) $x->id)->assertSet('personaAjuste', '');
         $this->assertSame('carme_tarres', RepartoPersona::where('suma_id', $x->id)->value('clave'));
-        Livewire::test(\App\Http\Livewire\Contabilidad\FacturacionPdf::class)->set('personaAjuste', (string) $x->id)->assertSet('columnasAjuste', ['marta', 'susana', 'carme_tarres'])
-            ->call('quitarColumnaAjuste', 'carme_tarres')->assertSet('columnasAjuste', ['marta', 'susana']);
+        Livewire::test(\App\Http\Livewire\Contabilidad\FacturacionPdf::class)->set('personaAjuste', (string) $x->id)->assertSet('columnasAjuste', ['marta', 'susana', 'julia', 'carme_tarres'])
+            ->call('quitarColumnaAjuste', 'carme_tarres')->assertSet('columnasAjuste', ['marta', 'susana', 'julia']);
     }
 }
