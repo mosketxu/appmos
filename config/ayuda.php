@@ -233,7 +233,7 @@ HTML],
 <li>Elige la empresa (los ficheros base de SAGE están en el recuadro de arriba) y sube el extracto o los extractos; comprueba la cuenta de banco de cada uno.</li>
 <li><b>Paso 1:</b> «Generar bancos» crea un fichero por banco con las contrapartidas que propone el programa.</li>
 <li><b>Paso 2:</b> revisa las contrapartidas de cada banco en «Revisar contrapartidas de»; puedes cambiarlas (la pantalla te avisa si algo no cuadra, pero decides tú).</li>
-<li><b>Paso 3:</b> «Generar bancos&lt;cuenta&gt;» deja el plugin de ese banco, que importas en SAGE; para todos en uno, «Juntar ficheros de bancos».</li>
+<li><b>Paso 3:</b> en «Generar el plugin para SAGE», «Generar bancos &lt;cuenta&gt;» descarga el plugin de ese banco, que importas en SAGE; con «Unir bancos en un solo plugin» sale uno solo con todos.</li>
 <li>Si ya hay plugins de una pasada anterior, puedes <b>archivarlos</b> (se guardan, no se borran) y verlos luego en «Ver pasadas anteriores».</li>
 </ul>
 <h4>Ojo</h4>

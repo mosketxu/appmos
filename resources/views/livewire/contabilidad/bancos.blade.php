@@ -224,7 +224,7 @@
                             <div class="max-w-md p-3 text-sm text-indigo-900 border border-indigo-200 rounded-md bg-indigo-50">
                                 <p><b>Paso 1:</b> pulsa <b>«▶ Generar bancos»</b>: lee los extractos y crea un fichero por banco con las contrapartidas que propone el programa.</p>
                                 <p class="mt-1"><b>Paso 2:</b> revisa las contrapartidas de cada banco (en «Revisar contrapartidas de», más abajo: el desplegable ofrece los ficheros del paso 1).</p>
-                                <p class="mt-1"><b>Paso 3:</b> genera el plugin de cada banco con «✔ Generar bancos&lt;cuenta&gt;». Si quieres todos los plugins en uno solo, marca los bancos en «Juntar ficheros de bancos» y pulsa «Juntar y descargar» (o «Generar todos y juntar»).</p>
+                                <p class="mt-1"><b>Paso 3:</b> en «Generar el plugin para SAGE» pulsa «Generar bancos &lt;cuenta&gt;» (uno por banco). Si quieres todos en un solo plugin, marca «Unir bancos en un solo plugin».</p>
                             </div>
                             </div>
                         @if ($previos)
@@ -298,6 +298,7 @@
                  id="revision-bancos" x-on:bancos-revisar.window="$nextTick(() => $el.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
                  wire:key="revision-{{ $cliente }}-{{ $revisar }}-{{ $revisionN }}"
                  x-data="{
+                     abierto: true,
                      // Las ediciones de cada fichero se recuerdan al saltar de uno a otro (en esta página): «Generar todos y juntar» las aplica todas.
                      init() {
                          const clave = @js($cliente.'|'.$revisar);
@@ -313,6 +314,8 @@
                          this.$watch('nuevas', () => { window.bancosNuevas[@js($cliente)] = Object.assign({}, window.bancosNuevas[@js($cliente)] || {}, this.nuevas); });
                      },
                      guardarBorrador(clave) {
+                         window.bancosErrores = window.bancosErrores || {};
+                         window.bancosErrores[clave] = this.lineas.some(l => l.error);
                          const b = {};
                          this.lineas.forEach(l => {
                              if (l.tocada || l.concepto_maestro || l.vale) b[l.numero] = { contrapartida: l.contrapartida, concepto_maestro: l.concepto_maestro, vale: l.vale, tocada: !! l.tocada, concepto: l.concepto };
@@ -343,7 +346,9 @@
                      },
                  }">
                 <div class="flex flex-wrap items-center gap-3 p-4 border-b border-gray-200 bg-gray-50">
-                    <h2 class="text-sm font-semibold text-gray-700">Revisar contrapartidas de</h2>
+                    <h2 class="text-sm font-semibold text-gray-700">
+                        <button type="button" x-on:click="abierto = ! abierto" class="font-semibold"><span x-text="abierto ? '▾' : '▸'"></span> Revisar contrapartidas de</button>
+                    </h2>
                     @foreach ($ficherosBancos as $g)
                         <button type="button" wire:click="$set('revisar', @js($g))"
                                 class="px-2 py-1 text-xs border rounded-md {{ $g === $revisar ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-700 border-gray-300 hover:border-indigo-400' }}">{{ $g }}</button>
@@ -366,7 +371,7 @@
                     <span class="px-2 py-0.5 text-xs rounded" style="background:#fef08a;color:#854d0e">amarillo = varias cuentas posibles en el histórico</span>
                     <x-neteges-info>Al generar un fichero de bancos se abre aquí solo. También puedes elegir uno ya generado.</x-neteges-info>
                 </div>
-                <div class="p-4 space-y-3">
+                <div class="p-4 space-y-3" x-show="abierto">
                     @if ($avisoRevisar !== '')
                         <p class="text-xs text-red-600 whitespace-pre-wrap">{{ $avisoRevisar }}</p>
                     @endif
@@ -429,17 +434,50 @@
                                 </tbody>
                             </table>
                         </div>
-                        <div class="flex flex-wrap items-center gap-3">
-                            <x-button.primary x-on:click="if (lineas.some(l => l.error)) { alert('Hay cuentas con un número de cifras incorrecto (en rojo). Corrígelas o bórralas antes de generar.'); return; } $wire.generarBancos(lineas.map(l => ({ numero: l.numero, contrapartida: l.contrapartida, concepto_maestro: l.concepto_maestro, vale: l.vale })), nuevas)"
-                                              wire:loading.attr="disabled" wire:target="generarBancos">
-                                <span wire:loading.remove wire:target="generarBancos">✔ Generar {{ $revisar }}</span>
-                                <span wire:loading wire:target="generarBancos">⏳ Generando…</span>
-                            </x-button.primary>
-                            <span class="text-xs text-gray-500">Se puede generar aunque queden líneas vacías, y repetir las veces que haga falta.</span>
-                        </div>
                     @endif
                 </div>
             </div>
+
+            @if ($ficherosBancos)
+                @php
+                    $codigoBanco = fn ($g) => preg_replace(['/^bancos[_ ]*/i', '/\.xlsx$/i'], '', $g);
+                    $todosCodigos = implode(' + ', array_map($codigoBanco, $ficherosBancos));
+                @endphp
+                <div class="p-4 bg-white border rounded-lg shadow" x-data="{ unir: false, ficheros: @js(array_values($ficherosBancos)) }">
+                    <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                        <h2 class="text-sm font-semibold text-gray-700">Generar el plugin para SAGE</h2>
+                        @if (count($ficherosBancos) >= 2)
+                            <label class="inline-flex items-center gap-1 text-sm text-gray-700">
+                                <input type="checkbox" x-model="unir" class="border-gray-300 rounded"> Unir bancos en un solo plugin
+                            </label>
+                        @endif
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 mt-3">
+                        <template x-if="! unir">
+                            <div class="flex flex-wrap items-center gap-2">
+                                @foreach ($ficherosBancos as $g)
+                                    <x-button.primary x-on:click="window.generarBancosSeleccion($wire, [@js($g)], false)"
+                                                      wire:loading.attr="disabled" wire:target="generarSeleccion">
+                                        ⚡ Generar bancos {{ $codigoBanco($g) }}
+                                    </x-button.primary>
+                                @endforeach
+                            </div>
+                        </template>
+                        <template x-if="unir">
+                            <x-button.primary x-on:click="window.generarBancosSeleccion($wire, ficheros, true)"
+                                              wire:loading.attr="disabled" wire:target="generarSeleccion">
+                                ⚡ Generar bancos {{ $todosCodigos }}
+                            </x-button.primary>
+                        </template>
+                        <span wire:loading wire:target="generarSeleccion" class="text-sm text-amber-800">⏳ Generando…</span>
+                    </div>
+                    <p class="mt-2 text-xs text-gray-500">
+                        Aplica lo que hayas cambiado en la revisión de cada banco (también los que ya no tienes abiertos) y descarga el plugin.
+                        Se puede generar aunque queden líneas vacías, y repetir las veces que haga falta.
+                        Con «Unir bancos» sale un solo <b>bancos_junto_&lt;fecha&gt;.xlsx</b> con las líneas de todos (cada una con su cuenta de banco) y el Numero de 1 en adelante; los ficheros de cada banco no se tocan.
+                    </p>
+                </div>
+            @endif
 
             @php $borrables = array_values(array_filter($generados, fn ($g) => preg_match('/^bancos.+\.xlsx$/i', $g))); @endphp
             @if ($borrables)
@@ -466,38 +504,8 @@
                 </div>
             @endif
 
-            @if (count($ficherosBancos) >= 2)
-                <div class="p-4 bg-white border rounded-lg shadow" x-data="{ marcados: [] }">
-                    <h2 class="mb-1 text-sm font-semibold text-gray-700">Juntar ficheros de bancos para subirlos a SAGE de una vez</h2>
-                    <p class="mb-2 text-xs text-gray-500">
-                        Marca los que quieras juntar: sale un solo bancos_junto_&lt;fecha&gt;.xlsx con la misma estructura, las líneas de todos
-                        (cada una con su cuenta de banco) y el Numero de 1 en adelante. Los ficheros de cada banco no se tocan: se pueden
-                        seguir revisando y subiendo por separado.
-                    </p>
-                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2">
-                        @foreach ($ficherosBancos as $g)
-                            <label class="inline-flex items-center gap-1 text-sm">
-                                <input type="checkbox" value="{{ $g }}" x-model="marcados" class="border-gray-300 rounded"> {{ $g }}
-                            </label>
-                        @endforeach
-                    </div>
-                    <x-button.secondary x-on:click="$wire.juntarBancos(marcados)" x-bind:disabled="marcados.length < 2"
-                                        wire:loading.attr="disabled" wire:target="juntarBancos">
-                        <span wire:loading.remove wire:target="juntarBancos">⧉ Juntar y descargar</span>
-                        <span wire:loading wire:target="juntarBancos">⏳ Juntando…</span>
-                    </x-button.secondary>
-                    <x-button.primary x-on:click="$wire.generarTodosYJuntar(window.bancosPayload($wire.cliente))"
-                                      wire:loading.attr="disabled" wire:target="generarTodosYJuntar" class="ml-2">
-                        <span wire:loading.remove wire:target="generarTodosYJuntar">⚡ Generar todos y juntar</span>
-                        <span wire:loading wire:target="generarTodosYJuntar">⏳ Generando…</span>
-                    </x-button.primary>
-                    <p class="mt-1 text-xs text-gray-500">«Generar todos y juntar» aplica lo que hayas cambiado en la revisión de <b>cada</b> fichero (también los que ya no tienes abiertos),
-                        escribe los ficheros y descarga el juntado de todos de una vez.</p>
-                </div>
-            @endif
-
             @if ($cuentasNuevas)
-                <div class="overflow-hidden bg-white border rounded-lg shadow" x-data="{ abierto: true }">
+                <div class="overflow-hidden bg-white border rounded-lg shadow" x-data="{ abierto: false }">
                     <div class="flex flex-wrap items-center gap-3 px-4 py-2 border-b bg-gray-50">
                         <button type="button" x-on:click="abierto = ! abierto" class="text-sm font-semibold text-gray-700">
                             <span x-text="abierto ? '▾' : '▸'"></span> Cuentas creadas aquí o en Facturas OCR, aún no en SAGE
@@ -557,7 +565,7 @@
 
             <div id="maestro" class="overflow-hidden bg-white border rounded-lg shadow"
                  x-data="{
-                     abierto: true, q: '', filtro: 'todos',
+                     abierto: false, q: '', filtro: 'todos',
                      codigos: @js(array_map('strval', array_keys($planCuentas))),
                      // '' si la cuenta existe o va vacía; el nombre para crearla si es nueva; null si se cancela
                      nombreNueva(cuenta, concepto) {
@@ -716,7 +724,7 @@
             </div>
         @endif
 
-        <div class="overflow-hidden bg-white border rounded-lg shadow" x-data="{ abierto: true }">
+        <div class="overflow-hidden bg-white border rounded-lg shadow" x-data="{ abierto: false }">
             <div class="flex flex-wrap items-center gap-3 p-4 border-b border-gray-200 bg-gray-50">
                 <button type="button" x-on:click="abierto = ! abierto" class="text-sm font-semibold text-gray-700">
                     <span x-text="abierto ? '▾' : '▸'"></span> Palabras a quitar / genéricas / abreviaturas
@@ -1002,8 +1010,19 @@
         };
         if (! window.__bancosLimpiar) {
             window.__bancosLimpiar = true;
-            window.addEventListener('bancos-limpiar-borradores', () => { window.bancosBorradores = {}; window.bancosNuevas = {}; });
+            window.addEventListener('bancos-limpiar-borradores', (e) => {
+                const d = e.detail || {};
+                const f = d.ficheros || (d[0] && d[0].ficheros);
+                if (! f) { window.bancosBorradores = {}; window.bancosNuevas = {}; return; }   // sin lista: se limpia todo
+                Object.keys(window.bancosBorradores || {}).forEach(k => { if (f.includes(k.split('|')[1])) delete window.bancosBorradores[k]; });
+            });
         }
+        /* «Generar bancos…»: aplica las ediciones de la revisión de los bancos pedidos y descarga el plugin (uno por banco o todos unidos). */
+        window.generarBancosSeleccion = function ($wire, ficheros, unir) {
+            const hayError = Object.entries(window.bancosErrores || {}).some(([k, v]) => v && k.split('|')[0] === $wire.cliente && ficheros.includes(k.split('|')[1]));
+            if (hayError) { alert('Hay cuentas con un número de cifras incorrecto (en rojo) en la revisión. Corrígelas o bórralas antes de generar.'); return; }
+            $wire.generarSeleccion(ficheros, unir, window.bancosPayload($wire.cliente));
+        };
         window.longitudCuentas = function () {
             let codigos = [];
             try { codigos = JSON.parse(document.getElementById('plan-codigos').dataset.codigos || '[]'); } catch (e) {}
@@ -1034,6 +1053,6 @@
             return opciones[(parseInt(r, 10) || 1) - 1] || opciones[0];
         };
     </script>
-    <x-contabilidad.procesando target="conciliar, responderPrevios, descartarSalida, descartarTodos, generarBancos, juntarBancos, generarTodosYJuntar, procesarSubidas, guardarMapeo, anadirExtractos"
+    <x-contabilidad.procesando target="conciliar, responderPrevios, descartarSalida, descartarTodos, generarBancos, juntarBancos, generarTodosYJuntar, generarSeleccion, procesarSubidas, guardarMapeo, anadirExtractos"
                                nota="Puede tardar un minuto por extracto. No cierres la página." />
 </div>

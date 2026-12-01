@@ -1079,16 +1079,27 @@ class Bancos extends Component
      */
     public function generarTodosYJuntar(array $datos = [])
     {
+        return $this->generarSeleccion($this->ficherosBancosGenerados(), true, $datos);
+    }
+
+    /**
+     * «Generar bancos…»: aplica las ediciones de la revisión a los ficheros pedidos y descarga el plugin:
+     * $unir = false → uno por banco (se espera un solo fichero); $unir = true → junta los pedidos en un bancos_junto_<fecha>.xlsx.
+     * $datos = ['borradores' => [fichero => [{numero, contrapartida, concepto_maestro, vale}]], 'nuevas' => [cuenta => nombre]]
+     */
+    public function generarSeleccion(array $ficheros, bool $unir, array $datos = [])
+    {
         if (! config('contabilidad.bancos_ejecucion')) {
-            $this->avisarNoAutorizado('Bancos · generar todos y juntar');
+            $this->avisarNoAutorizado('Bancos · generar');
             return null;
         }
         if (! $this->clienteValido()) {
             return null;
         }
-        $ficheros = $this->ficherosBancosGenerados();
-        if (count($ficheros) < 2) {
-            $this->dispatch('proceso-terminado', mensaje: '⚠️ Hacen falta al menos dos ficheros de bancos generados para juntarlos.');
+        $validos = $this->ficherosBancosGenerados();
+        $ficheros = array_values(array_intersect($ficheros, $validos));
+        if (! $ficheros || ($unir && count($ficheros) < 2)) {
+            $this->dispatch('proceso-terminado', mensaje: $unir ? '⚠️ Hacen falta al menos dos ficheros de bancos generados para unirlos.' : '⚠️ No hay fichero de bancos que generar.');
             return null;
         }
         $borradores = (array) ($datos['borradores'] ?? []);
@@ -1102,7 +1113,7 @@ class Bancos extends Component
                 'vale' => in_array($l['vale'] ?? '', ['+', '-'], true) ? $l['vale'] : '',
             ], (array) ($borradores[$f] ?? []));
             if (! $lineas) {
-                continue;   // sin cambios en este fichero: se junta tal como está
+                continue;   // sin cambios en este fichero: se entrega tal como está
             }
             $json = tempnam(sys_get_temp_dir(), 'bancos');
             file_put_contents($json, json_encode(['lineas' => $lineas, 'nuevas' => $nuevas], JSON_UNESCAPED_UNICODE));
@@ -1111,14 +1122,20 @@ class Bancos extends Component
             $this->ejecutarScript([$this->pythonBin(), 'bancos_maestro.py', $this->cliente, 'aplicar', $f, $json], 120, $etiqueta);
             @unlink($json);
         }
-        $etiqueta = "Bancos · {$this->cliente} · juntar ".implode(' + ', $ficheros);
-        $this->salida .= "\n\n===== {$etiqueta} =====\n";
-        $archivos = $this->ejecutarScript(array_merge([$this->pythonBin(), 'bancos_maestro.py', $this->cliente, 'juntar'], $ficheros), 120, $etiqueta);
-        $this->anexarResultados($archivos);
+        if ($unir) {
+            $etiqueta = "Bancos · {$this->cliente} · juntar ".implode(' + ', $ficheros);
+            $this->salida .= "\n\n===== {$etiqueta} =====\n";
+            $archivos = $this->ejecutarScript(array_merge([$this->pythonBin(), 'bancos_maestro.py', $this->cliente, 'juntar'], $ficheros), 120, $etiqueta);
+            $this->anexarResultados($archivos);
+            $descarga = $archivos ? 'Output/'.basename($archivos[0]) : null;
+        } else {
+            $this->anexarResultados([$this->baseDir().'/'.$this->cliente.'/Output/'.$ficheros[0]]);
+            $descarga = 'Output/'.$ficheros[0];
+        }
         $this->cargarMaestro();
         $this->cargarRevision();
-        $this->dispatch('bancos-limpiar-borradores');
-        return $archivos ? $this->descargar('Output/'.basename($archivos[0])) : null;
+        $this->dispatch('bancos-limpiar-borradores', ficheros: $ficheros);
+        return $descarga ? $this->descargar($descarga) : null;
     }
 
     /** Respuesta al aviso de ficheros de pasadas anteriores: 'borrar' (los deshace y sigue), 'mantener' (sigue) o 'cancelar'. */

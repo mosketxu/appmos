@@ -73,4 +73,23 @@ PY);
         $this->assertCount(2, glob($this->dir.'/Acme/Output/anteriores/*/bancos*.xlsx'));
         $this->assertFileExists($this->dir.'/Acme/Base/Base Acme.xlsx');
     }
+
+    public function test_el_cuadro_generar_ofrece_un_boton_por_banco_y_unir(): void
+    {
+        $this->actingAs($this->adminUser());
+        mkdir($this->dir.'/Acme/Output', 0775, true);
+        file_put_contents($this->dir.'/Acme/Output/bancos572000.xlsx', 'x');
+        file_put_contents($this->dir.'/Acme/Output/bancos572003.xlsx', 'y');
+
+        Livewire::test(Bancos::class)
+            ->set('cliente', 'Acme')
+            ->assertSee('Generar el plugin para SAGE')
+            ->assertSee('Generar bancos 572000')
+            ->assertSee('Generar bancos 572003')
+            ->assertSee('Unir bancos en un solo plugin')
+            ->assertSee('Generar bancos 572000 + 572003')
+            ->call('generarSeleccion', ['bancos572000.xlsx'], true, [])   // unir con uno solo: no hace nada
+            ->call('generarSeleccion', ['../x.xlsx'], false, []);         // fichero que no es de Output: se ignora
+        $this->assertFileExists($this->dir.'/Acme/Output/bancos572000.xlsx');
+    }
 }
