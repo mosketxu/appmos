@@ -978,8 +978,17 @@ class Bancos extends Component
         $this->origenCuenta = array_values($this->origenCuenta);
     }
 
-    public function updatedCuentasExtracto(): void
+    /** Extracto cuya fila está añadiendo «Otra cuenta de banco» (opción del desplegable). */
+    public ?int $otraPara = null;
+
+    public function updatedCuentasExtracto($valor = null, $clave = null): void
     {
+        if ($valor === '__otra__') {
+            $this->cuentasExtracto[(int) $clave] = '';
+            $this->otraPara = (int) $clave;
+        } elseif ($this->otraPara !== null && (int) $clave === $this->otraPara) {
+            $this->otraPara = null;
+        }
         $this->origenCuenta = array_map(fn ($o, $i) => ($this->cuentasExtracto[$i] ?? '') === '' ? '' : $o, $this->origenCuenta, array_keys($this->origenCuenta));
     }
 
@@ -1374,6 +1383,23 @@ class Bancos extends Component
         }
         $this->otraCuenta = '';
         $this->editarOtrasCuentas('anadir', $cuenta);
+    }
+
+    /** «Otra cuenta de banco» desde la fila de un extracto: la da de alta en la base y se la asigna a ese extracto. */
+    public function anadirOtraCuentaPara(int $i): void
+    {
+        $cuenta = trim($this->otraCuenta);
+        $this->anadirOtraCuenta();
+        if ($this->getErrorBag()->has('otraCuenta')) {
+            return;
+        }
+        if (array_key_exists($cuenta, $this->cuentasBanco())) {
+            $this->cuentasExtracto[$i] = $cuenta;
+            $this->origenCuenta[$i] = 'porque la has añadido tú';
+            $this->otraPara = null;
+        } else {
+            $this->addError('otraCuenta', 'No he podido dar de alta la cuenta '.$cuenta.' en la base; mira el detalle de la ejecución.');
+        }
     }
 
     public function quitarOtraCuenta(string $cuenta): void

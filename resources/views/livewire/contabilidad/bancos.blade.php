@@ -30,134 +30,29 @@
 
     @if ($cliente !== '')
         @php
-            $filasBase = [
-                ['clave' => 'plan', 'icono' => '📘', 'titulo' => 'Plan de cuentas', 'datos' => $estadoBase['plan'] ?? null],
-                ['clave' => 'proveedores', 'icono' => '🏭', 'titulo' => 'Proveedores', 'datos' => $estadoBase['proveedores'] ?? null],
-                ['clave' => 'mayor', 'icono' => '🏦', 'titulo' => 'Mayor', 'datos' => $estadoBase['mayor'] ?? null],
-            ];
-            $otrasCuentas = $estadoBase['otras_cuentas'] ?? [];
+            $eb = $estadoBase ?? [];
+            $fechaF = fn ($r) => ! empty($r['fecha']) ? \Illuminate\Support\Carbon::parse($r['fecha'])->format('d/m H:i') : null;
+            $fPlan = $fechaF($eb['plan']['recibido'] ?? null);
+            $fProv = $fechaF($eb['proveedores']['recibido'] ?? null);
+            $fMayor = $fechaF($eb['mayor']['recibido'] ?? null);
+            $totalProv = array_sum(array_column($eb['cuentas'] ?? [], 'provisionales'));
         @endphp
-        <div class="overflow-hidden bg-white border rounded-lg shadow"
-             x-data="{ abierto: (() => { try { return localStorage.getItem('bancos-base-abierto') !== '0' } catch (e) { return true } })() }"
-             x-init="$watch('abierto', v => { try { localStorage.setItem('bancos-base-abierto', v ? '1' : '0') } catch (e) {} })">
-            <div class="p-4 bg-gray-50" :class="abierto ? 'border-b border-gray-200' : ''">
-                <h2 class="mb-1 text-sm font-semibold text-gray-700">
-                    <button type="button" x-on:click="abierto = ! abierto" class="font-semibold">
-                        <span x-text="abierto ? '▾' : '▸'"></span> Base de bancos (lo acumulado de los ficheros base)
-                    </button>
-                </h2>
-                <p class="text-xs text-gray-500" x-show="abierto">
-                    Lo que Bancos ha acumulado del plan, los proveedores y el mayor que subes arriba, en «Ficheros base de SAGE de esta empresa».
-                    Del mayor solo se guardan las cuentas de banco (las 572… y las que marques aquí).
-                    <b>Los extractos del banco no van aquí</b>, van abajo en «Extracto a procesar».
-                </p>
-            </div>
-
-            <div class="divide-y" x-show="abierto">
-                @foreach ($filasBase as $fb)
-                    <div wire:key="fila-base-{{ $cliente }}-{{ $fb['clave'] }}" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
-                        <div class="w-64 text-sm font-medium text-gray-800">{{ $fb['icono'] }} {{ $fb['titulo'] }}</div>
-                        {{-- Ancho fijo (igual que en «Otras cuentas de banco»): los botones ⬆ quedan en columna con «Añadir» --}}
-                        <div class="text-xs text-gray-600" style="width:34rem; max-width:100%">
-                            @if ($fb['clave'] === 'plan' && $fb['datos'])
-                                <b>{{ $fb['datos']['cuentas'] }}</b> cuentas
-                            @elseif ($fb['clave'] === 'proveedores' && ! empty($fb['datos']['cuentas']))
-                                <b>{{ $fb['datos']['cuentas'] }}</b> proveedores
-                            @elseif ($fb['clave'] === 'mayor' && $cuentas)
-                                @foreach ($cuentas as $codigo => $nombreCuenta)
-                                    @php $dc = $estadoBase['cuentas'][$codigo] ?? null; @endphp
-                                    <div>
-                                        <b>{{ $codigo }}</b>{{ $nombreCuenta !== '' ? ' · '.$nombreCuenta : '' }}:
-                                        @if ($dc)
-                                            {{ $dc['apuntes'] }} apuntes
-                                            @if ($dc['desde'] !== '') del {{ $dc['desde'] }} al {{ $dc['hasta'] }} @endif
-                                            @if ($dc['provisionales'])
-                                                <span class="text-amber-700" title="Movimientos que Appmos ya ha pasado a bancos{{ $codigo }}.xlsx y todavía no han vuelto en un mayor de SAGE">· {{ $dc['provisionales'] }} provisionales de Appmos</span>
-                                            @endif
-                                        @endif
-                                    </div>
-                                @endforeach
-                            @else
-                                <span class="text-gray-400">(todavía nada)</span>
-                            @endif
-                            @if (! empty($fb['datos']['recibido']))
-                                <span class="text-gray-400">último: {{ $fb['datos']['recibido']['fichero'] }}
-                                    ({{ \Illuminate\Support\Carbon::parse($fb['datos']['recibido']['fecha'])->format('d/m/Y H:i') }})</span>
-                            @endif
-                        </div>
-                    </div>
+        <div class="flex flex-wrap items-center px-1 text-xs text-gray-500 gap-x-3 gap-y-1">
+            <span class="font-medium text-gray-600">Base de {{ $cliente }}:</span>
+            <span>plan {!! $fPlan ? '('.$fPlan.')' : '<b class="text-amber-700">⚠️ falta</b>' !!}</span>
+            <span>proveedores {!! $fProv ? '('.$fProv.')' : '<b class="text-amber-700">⚠️ falta</b>' !!}</span>
+            <span>mayor {!! $fMayor ? '('.$fMayor.')' : '<b class="text-amber-700">⚠️ falta</b>' !!}:
+                @foreach ($eb['cuentas'] ?? [] as $codigo => $dc)
+                    @if (($dc['hasta'] ?? '') !== '')<span title="{{ $dc['apuntes'] }} apuntes">{{ $codigo }} hasta {{ $dc['hasta'] }}</span>@if (! $loop->last) · @endif @endif
                 @endforeach
-                <div class="flex flex-wrap items-center px-4 py-2 text-xs text-gray-600 gap-x-4 gap-y-1">
-                    <span class="w-64 text-sm font-medium text-gray-800">＋ Otras cuentas de banco</span>
-                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1" style="width:34rem; max-width:100%">
-                    <span class="text-gray-400">Además de las 572…, que siempre lo son:</span>
-                    @forelse ($otrasCuentas as $oc)
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 border rounded-full">
-                            <b>{{ $oc }}</b>{{ ($planCuentas[$oc] ?? '') !== '' ? ' · '.$planCuentas[$oc] : '' }}
-                            <button type="button" wire:click="quitarOtraCuenta(@js($oc))"
-                                    wire:confirm="¿Quitar la {{ $oc }} de las cuentas de banco? Se borra su pestaña de la base (se recupera volviendo a añadirla)."
-                                    class="text-gray-400 hover:text-red-600" title="Quitar">&times;</button>
-                        </span>
-                    @empty
-                        <span class="text-gray-400">ninguna</span>
-                    @endforelse
-                    <input type="text" wire:model="otraCuenta" wire:keydown.enter="anadirOtraCuenta" placeholder="p.ej. 551002"
-                           class="w-32 py-0.5 text-xs border-gray-300 rounded-md shadow-sm">
-                    </div>
-                    <x-button.secondary wire:click="anadirOtraCuenta" wire:loading.attr="disabled" wire:target="anadirOtraCuenta">Añadir</x-button.secondary>
-                    @error('otraCuenta')
-                        <span class="text-red-600">{{ $message }}</span>
-                    @enderror
-                </div>
-            </div>
-
-            <div class="px-4 py-2 border-t bg-gray-50" x-show="abierto">
-                <div wire:loading.flex wire:target="procesarSubidas, anadirOtraCuenta, quitarOtraCuenta" class="items-center gap-2 mb-1 text-xs font-semibold text-amber-800">⏳ Actualizando la base…</div>
-                @error('subidas')
-                    <p class="mb-1 text-xs text-red-600">{{ $message }}</p>
-                @enderror
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                    @if ($hayBase)
-                        <button type="button" wire:click="descargar(@js('Base/Base '.$cliente.'.xlsx'))" class="text-blue-700 underline hover:text-blue-900">⬇ Excel con todo lo acumulado</button>
-                        <span class="text-gray-400">(Base {{ $cliente }}.xlsx: Maestro, Variables, una pestaña por cuenta y el plan; solo para consultarlo)</span>
-                        <a href="#maestro" class="text-blue-700 underline hover:text-blue-900">Ver el Maestro ↓</a>
-                    @endif
-                    @if ($recibidos)
-                        <details class="w-full">
-                            <summary class="text-gray-500 cursor-pointer">Historial de ficheros subidos ({{ count($recibidos) }} últimos)</summary>
-                            @foreach ($recibidos as $f)
-                                <div class="text-gray-700">{{ $f }}</div>
-                            @endforeach
-                        </details>
-                    @endif
-                </div>
-            </div>
+            </span>
+            @if ($totalProv)
+                <span class="text-amber-700" title="Movimientos que Appmos ya ha pasado a ficheros de bancos y todavía no han vuelto en un mayor de SAGE (por eso no se repiten)">· {{ $totalProv }} provisionales</span>
+            @endif
+            @if ($hayBase)
+                <button type="button" wire:click="descargar(@js('Base/Base '.$cliente.'.xlsx'))" class="text-blue-700 underline hover:text-blue-900" title="Maestro, Variables, una pestaña por cuenta y el plan; solo para consultarlo">⬇ Excel acumulado</button>
+            @endif
         </div>
-
-        @if ($hayBase && $planCuentas)
-            <div class="overflow-hidden bg-white border rounded-lg shadow" x-data="{ abierto: false, q: '' }">
-                <div class="flex flex-wrap items-center gap-3 px-4 py-2 bg-gray-50">
-                    <button type="button" x-on:click="abierto = ! abierto" class="text-sm font-semibold text-gray-700">
-                        <span x-text="abierto ? '▾' : '▸'"></span> Plan de cuentas de {{ $cliente }}
-                        <span class="font-normal text-gray-400">({{ count($planCuentas) }} cuentas)</span>
-                    </button>
-                    <input x-show="abierto" x-cloak type="search" x-model="q" placeholder="Buscar código o nombre…"
-                           class="py-1 text-sm border-gray-300 rounded-md shadow-sm w-72">
-                </div>
-                <div x-show="abierto" x-cloak class="overflow-auto border-t" style="max-height:24rem">
-                    <table class="min-w-full text-xs">
-                        <tbody>
-                            @foreach ($planCuentas as $codigo => $nombreCuenta)
-                                <tr class="border-t" x-show="q === '' || @js(mb_strtoupper($codigo.' '.$nombreCuenta)).includes(q.toUpperCase())">
-                                    <td class="px-4 py-0.5 font-mono w-24">{{ $codigo }}</td>
-                                    <td class="px-2 py-0.5">{{ $nombreCuenta }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        @endif
 
         @endif
 
@@ -290,7 +185,23 @@
                                                     @foreach ($cuentas as $codigo => $nombreCuenta)
                                                         <option value="{{ $codigo }}">{{ $codigo }}{{ $nombreCuenta !== '' ? ' · '.$nombreCuenta : '' }}</option>
                                                     @endforeach
+                                                    <option value="__otra__">＋ Otra cuenta de banco (no 572…)…</option>
                                                 </select>
+                                                @if ($otraPara === $i)
+                                                    @php $otrasCuentas = $estadoBase['otras_cuentas'] ?? []; @endphp
+                                                    <div class="p-2 mt-1 text-xs border border-gray-300 rounded-md bg-gray-50">
+                                                        <div class="text-gray-600">Cuenta de banco que no empieza por 572 (p. ej. una de caja o de socios que uses como banco):</div>
+                                                        <div class="flex flex-wrap items-center mt-1 gap-x-2 gap-y-1">
+                                                            <input type="text" wire:model="otraCuenta" wire:keydown.enter="anadirOtraCuentaPara({{ $i }})" placeholder="p.ej. 551002" class="w-32 py-0.5 text-xs border-gray-300 rounded-md shadow-sm">
+                                                            <x-button.secondary wire:click="anadirOtraCuentaPara({{ $i }})" wire:loading.attr="disabled" wire:target="anadirOtraCuentaPara">Añadir y usar</x-button.secondary>
+                                                            @foreach ($otrasCuentas as $oc)
+                                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-white border rounded-full"><b>{{ $oc }}</b>
+                                                                    <button type="button" wire:click="quitarOtraCuenta(@js($oc))" wire:confirm="¿Quitar la {{ $oc }} de las cuentas de banco? Se borra su pestaña de la base (se recupera volviendo a añadirla)." class="text-gray-400 hover:text-red-600" title="Quitar">&times;</button></span>
+                                                            @endforeach
+                                                        </div>
+                                                        @error('otraCuenta') <div class="mt-1 text-red-600">{{ $message }}</div> @enderror
+                                                    </div>
+                                                @endif
                                                 @if (($cuentasExtracto[$i] ?? '') === '')
                                                     <div class="mt-0.5 text-xs text-amber-700">No he encontrado la cuenta: elígela tú.</div>
                                                 @elseif (($origenCuenta[$i] ?? '') !== '')
