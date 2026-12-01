@@ -11,8 +11,8 @@
         $resultado = $tarea && $tarea->resultado ? json_decode($tarea->resultado, true) : null;
     @endphp
 
-    <div class="p-4 space-y-3">
-        <h1 class="text-2xl font-semibold text-gray-900">WhatsApp <span class="text-sm font-normal text-gray-500">conversaciones con clientes guardadas en Appmos</span></h1>
+    <div class="p-4 space-y-4">
+        <h1 class="text-2xl font-semibold text-gray-900">WhatsApp</h1>
 
         <div style="display:flex; flex-wrap:wrap; gap:.6rem; align-items:center">
             <label class="text-sm font-medium text-gray-700" for="wa-chat">Cliente</label>

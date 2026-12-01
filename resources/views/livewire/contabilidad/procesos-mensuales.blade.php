@@ -14,7 +14,7 @@
         $simbolo = ['ok' => '✓', 'na' => '–', 'proc' => 'P'];
     @endphp
 
-    <div class="p-3 space-y-2">
+    <div class="p-4 space-y-4">
         <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-2xl font-semibold text-gray-900">Procesos mensuales</h1>
             <div class="flex items-center gap-1">
@@ -27,12 +27,6 @@
             @endif
             <input type="text" wire:model.live.debounce.300ms="buscar" placeholder="Buscar empresa…" class="py-1 text-sm border-gray-300 rounded-md">
         </div>
-        <p class="text-xs text-gray-500">
-            <b>Clic en el nombre del proceso</b> para ver su detalle y trabajarlo (Revisión del mayor, Certificados…).
-            Un check por proceso y mes (clic: ✓ hecho → – no toca → vacío). En los procesos <b>por empresa</b> la celda resume cuántas van (hechas/total);
-            con ▸ se despliegan las empresas que gestionas. 💻 = se ejecuta en <b>local</b> (desde un PC); 🌐💻 = se puede lanzar en la web o en local. Aquí se anota.
-            Los meses siguen hacia la derecha.
-        </p>
 
         @if ($nuevo)
             <div class="grid gap-2 p-3 bg-white border border-indigo-200 rounded-lg md:grid-cols-4">

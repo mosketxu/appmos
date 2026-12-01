@@ -18,14 +18,13 @@
     @livewire('menu', ['entidad' => new \App\Models\Entidad, 'ruta' => $solo !== '' ? 'contabilidad.'.strtolower($solo) : 'contabilidad.facturacion-pdf'])
     @include('livewire.contabilidad._subnav', ['activa' => $solo !== '' ? 'contabilidad.'.strtolower($solo) : 'contabilidad.facturacion-pdf'])
 
-    <div class="px-4 pt-4">@include('livewire.contabilidad._pcs')</div>
-
-    <div class="p-4 space-y-6">
+    <div class="p-4 space-y-4">
 
     {{-- 1-dic-2026: Suma y Balerga tienen pantalla propia ($solo); Acciones PDF queda solo con el Genérico --}}
     <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
         <h1 class="text-2xl font-semibold text-gray-900">{{ $solo !== '' ? $solo : 'Acciones PDF' }}</h1>
     </div>
+    @include('livewire.contabilidad._pcs')
     {{-- Ficheros base de SAGE de Balerga Digital: siempre justo debajo del título (regla de Appmos) --}}
     @if ($solo === 'Balerga')
         @include('livewire._ficheros_base', ['eid' => $balergaEid, 'clave' => 'balerga'])

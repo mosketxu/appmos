@@ -18,7 +18,7 @@
     @livewire('menu', ['entidad' => new \App\Models\Entidad, 'ruta' => 'contabilidad.durcal'])
     @include('livewire.contabilidad._subnav')
 
-    <div class="p-4 space-y-6">
+    <div class="p-4 space-y-4">
 
     <h1 class="flex flex-wrap items-center text-2xl font-semibold text-gray-900 gap-x-3">
         <span>Durcal — activación de sueldos del mes:</span>
@@ -28,18 +28,6 @@
             @endforeach
         </select>
     </h1>
-
-    <p class="text-sm text-gray-500">
-        Activa sueldos + SS.EMPRESA de los empleados marcados "ACTIVAR" en
-        <code class="px-1 bg-gray-100 rounded">Datos\personal.xlsx</code> repartidos por proyecto, rellena la
-        tabla de resultado en el propio fichero de nómina, y da de alta las filas de amortización a 36 meses en
-        <code class="px-1 bg-gray-100 rounded">Amortizacion Alpify {{ \App\Support\Anio::paraMes($mes) }}.xlsm</code>. Escribe siempre sobre los
-        ficheros reales de
-        <code class="px-1 bg-gray-100 rounded">OneDrive\_Clientes\{{ \App\Support\Anio::paraMes($mes) }}\Durcal {{ \App\Support\Anio::paraMes($mes) }}\Laboral</code>, desde el PC de trabajo —
-        antes de ejecutar se ve lo que el PC encuentra (nómina del mes, Amortizacion cerrado).
-        El Amortizacion tiene que estar <b>cerrado</b>: se escribe con el propio Excel para no perder la escala de
-        tiempo, las tablas dinámicas ni la macro.
-    </p>
 
     @include('livewire.contabilidad._pcs')
 

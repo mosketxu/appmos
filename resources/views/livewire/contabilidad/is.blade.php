@@ -26,7 +26,7 @@
         $res = $revision['resumen'] ?? null;
     @endphp
 
-    <div class="p-4 space-y-6">
+    <div class="p-4 space-y-4">
 
     <h1 class="flex flex-wrap items-center text-2xl font-semibold text-gray-900 gap-x-3 gap-y-2">
         <span>Impuesto sobre Sociedades (modelo 200) —</span>

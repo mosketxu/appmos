@@ -242,13 +242,15 @@ HTML],
 HTML],
 
     'contabilidad.durcal' => ['titulo' => 'Durcal', 'html' => <<<'HTML'
-<p>El proceso de <b>Durcal Software</b>: capitaliza (activa) sueldos y Seguridad Social por proyecto desde las nóminas y da de alta la amortización (3 años). Se ejecuta en un PC fijo.</p>
+<p><b>Activa (capitaliza) los sueldos y la Seguridad Social de empresa de los empleados marcados «ACTIVAR»</b>, repartidos por proyecto, y da de alta la amortización a 36 meses. Se ejecuta en un PC fijo, sobre los ficheros reales de OneDrive.</p>
 <ul>
-<li>Sube el fichero de nóminas del mes y lanza el proceso. Primero va en <b>modo prueba</b> (fichero aparte); revisa y solo entonces se hace sobre el Excel de amortización real.</li>
-<li>El estado y los resultados salen en la pantalla.</li>
+<li>Elige el <b>mes</b> junto al título. Antes de ejecutar se ve lo que el PC encuentra: la nómina del mes y el estado del Amortizacion.</li>
+<li>Los empleados a activar salen de <code>Datos\personal.xlsx</code> (columna «ACTIVAR») y su porcentaje por proyecto de la hoja de datos de Durcal: si hay cambios de plantilla, se actualizan allí.</li>
+<li>Rellena la tabla de resultado en el propio fichero de nómina y da de alta las filas en <code>Amortizacion Alpify AAAA.xlsm</code> (carpeta <code>OneDrive\_Clientes\AAAA\Durcal AAAA\Laboral</code>).</li>
+<li>Va primero en <b>modo prueba</b> (fichero aparte); revisa y solo entonces se hace sobre el Excel real.</li>
 </ul>
 <h4>Ojo</h4>
-<ul><li>Los empleados a activar y su porcentaje por proyecto salen de la hoja de datos de Durcal: si hay cambios de plantilla, se actualizan allí.</li></ul>
+<ul><li>El Amortizacion tiene que estar <b>cerrado</b>: se escribe con el propio Excel para no perder la escala de tiempo, las tablas dinámicas ni la macro.</li></ul>
 HTML],
 
     'contabilidad.bancos' => ['titulo' => 'Bancos → SAGE', 'html' => <<<'HTML'
@@ -292,18 +294,21 @@ HTML],
 HTML],
 
     'contabilidad.whatsapp' => ['titulo' => 'WhatsApp', 'html' => <<<'HTML'
-<p>Los <b>chats exportados de WhatsApp</b> de clientes.</p>
+<p><b>Conversaciones de WhatsApp de clientes, exportadas y guardadas en Appmos</b>, para consultarlas y buscar en ellas.</p>
 <ul>
 <li>Exporta el chat (.zip) y déjalo en la carpeta del cliente de OneDrive que indica la pantalla.</li>
-<li>Pulsa <b>«Importar ahora»</b>: sube solo lo nuevo.</li>
+<li>Elige el <b>cliente</b> y pulsa <b>«Importar ahora»</b>: sube solo lo nuevo.</li>
+<li>Usa el buscador para encontrar algo en la conversación; «＋ Nuevo cliente» añade otro chat.</li>
 </ul>
 HTML],
 
     'contabilidad.procesos-mensuales' => ['titulo' => 'Procesos mensuales', 'html' => <<<'HTML'
-<p>Agrupa los <b>procesos que se repiten cada mes</b> y su seguimiento.</p>
+<p><b>Checklist de los procesos que se repiten cada mes</b>: un check por proceso y mes (y por empresa en los que lo son), con acceso a la pantalla de cada uno.</p>
 <ul>
-<li><b>Seguimiento mensual</b>: checklist de todos los procesos por mes (y por empresa en los que lo son); pulsa un proceso para ver su detalle y abrir su pantalla.</li>
-<li><b>Revisión del mayor</b>, <b>Certificados</b>, <b>Vencimientos</b>, <b>Prefacturación mensual</b>: cada uno con su pestaña.</li>
+<li><b>Clic en el nombre del proceso</b> para ver su detalle y trabajarlo (Revisión del mayor, Certificados, Vencimientos, Prefacturación mensual, Informes…).</li>
+<li><b>Check de cada mes:</b> clic para pasar de ✓ hecho → – no toca → vacío. Los meses siguen hacia la derecha.</li>
+<li>En los procesos <b>por empresa</b> la celda resume cuántas van (hechas/total); con ▸ se despliegan las empresas que gestionas.</li>
+<li>💻 = se ejecuta en <b>local</b> (desde un PC); 🌐💻 = se puede lanzar en la web o en local. Aquí solo se anota.</li>
 <li>Los datos son los del servidor (en tu PC redirige a la web).</li>
 </ul>
 HTML],
