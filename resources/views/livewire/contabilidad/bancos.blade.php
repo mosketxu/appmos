@@ -573,8 +573,8 @@
                          if (c === '' || this.codigos.includes(c)) return '';
                          const n = window.longitudCuentas();
                          if (! /^\d+$/.test(c) || c.length !== n) { alert('Las cuentas de esta empresa tienen ' + n + ' cifras.'); return null; }
-                         const n = prompt('La cuenta ' + c + ' no está en el plan de cuentas.\nSi es nueva (p.ej. un proveedor dado de alta en Facturas OCR y aún no en SAGE), escribe su nombre para crearla:', concepto);
-                         return n && n.trim() ? n.trim() : null;
+                         const nom = prompt('La cuenta ' + c + ' no está en el plan de cuentas.\nSi es nueva (p.ej. un proveedor dado de alta en Facturas OCR y aún no en SAGE), escribe su nombre para crearla:', concepto);
+                         return nom && nom.trim() ? nom.trim() : null;
                      },
                      ver(texto, origen, pendiente, dudoso) {
                          if (this.filtro === 'manual' && origen !== 'Manual') return false;
