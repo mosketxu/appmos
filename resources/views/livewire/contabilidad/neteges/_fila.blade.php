@@ -76,7 +76,7 @@
                 <b>Proveedores SAGE</b>: el listado de proveedores tal como sale de SAGE (vale el último).<br>{{ $info['proveedores'] ?? 'sin subir' }}
                 @break
             @case('misclientes')
-                <b>Mis clientes</b>: el tuyo; vale el último. Manda sobre Clientes SAGE; por encima solo «Cuenta a mano» del Excel de Ventas y la cuenta que trae el fichero de ventas.<br>
+                <b>Listado histórico clientes pre-appmos</b> (antes «Mis clientes»): el listado que llevabas tú antes de Appmos; vale el último. Manda sobre Clientes SAGE; por encima solo «Cuenta a mano» del Excel de Ventas y la cuenta que trae el fichero de ventas.<br>
                 {{ $info['mis clientes'] ?? 'sin subir' }}
                 @if ($ev['avisos_mis_clientes'] ?? 0)<br><b class="text-red-700">⚠️ {{ $ev['avisos_mis_clientes'] }} cuentas distintas de las del fichero de ventas</b> (Excel de Ventas, pestaña Clientes, columna «Cómo»).@endif
                 @break

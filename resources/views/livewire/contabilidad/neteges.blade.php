@@ -68,14 +68,7 @@
             <details open class="bg-white border rounded-lg shadow" wire:key="datos">
                 <summary class="px-4 py-2 text-sm font-semibold text-gray-700 cursor-pointer">Datos informativos</summary>
                 <div class="pb-2 border-t">
-                    <div class="px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase">Comunes <span class="font-normal normal-case">(plan, clientes, proveedores y mayor: en «Ficheros base» de arriba)</span></div>
-                    @foreach ([
-                        ['clave' => 'misclientes', 'titulo' => '✍️ Mis clientes', 'accept' => $xls],
-                    ] as $fb)
-                        @include('livewire.contabilidad.neteges._fila')
-                    @endforeach
-
-                    <div class="flex items-center px-3 pt-3 pb-1 gap-x-2">
+                                        <div class="flex items-center px-3 pt-3 pb-1 gap-x-2">
                         <span class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Ficheros de Neteges</span>
                         <button type="button" wire:click="buscarEnCorreo" wire:loading.attr="disabled" wire:target="buscarEnCorreo"
                                 class="text-xs text-blue-700 underline hover:text-blue-900" title="Busca en tu Outlook los Excel que manda Neteges y los guarda">
@@ -119,6 +112,13 @@
                             <span class="text-xs text-red-600">{{ $message }}</span>
                         @enderror
                     </div>
+
+                    <div class="px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase">Histórico</div>
+                    @foreach ([
+                        ['clave' => 'misclientes', 'titulo' => '✍️ Listado histórico clientes pre-appmos', 'accept' => $xls],
+                    ] as $fb)
+                        @include('livewire.contabilidad.neteges._fila')
+                    @endforeach
 
                     @if ($recibidos)
                         <div class="px-3 pt-2 text-xs text-gray-500">
