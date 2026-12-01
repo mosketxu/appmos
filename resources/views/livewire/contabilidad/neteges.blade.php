@@ -27,7 +27,7 @@
     @if ($centralNuevos)
         <div style="padding:.5rem .75rem; border:2px solid #6366f1; background:#eef2ff; border-radius:.5rem; display:flex; gap:.75rem; align-items:center; flex-wrap:wrap">
             <span class="text-sm" style="color:#312e81">📥 Hay ficheros base de la empresa más nuevos que los de Neteges:
-                @foreach ($centralNuevos as $fila => $n) <b>{{ ['plan' => 'plan', 'mayor' => 'mayor', 'clientessage' => 'clientes', 'proveedoressage' => 'proveedores'][$fila] }}</b> ({{ \Illuminate\Support\Str::limit($n['nombre'], 30) }}, {{ $n['fecha'] }}{{ $n['origen'] ? ', subido en '.$n['origen'] : '' }}){{ ! $loop->last ? ' · ' : '' }} @endforeach</span>
+                @foreach ($centralNuevos as $fila => $n) <b>{{ ['plan' => 'plan', 'mayor' => 'mayor', 'clientessage' => 'clientes', 'proveedoressage' => 'proveedores'][$fila] }}</b> ({{ \Illuminate\Support\Str::limit($n['nombre'], 30) }}, {{ $n['fecha'] }}{{ $n['origen'] ? ', '.$n['origen'] : '' }}){{ ! $loop->last ? ' · ' : '' }} @endforeach</span>
             <button type="button" wire:click="traerDelCentral" wire:loading.attr="disabled" wire:target="traerDelCentral" class="px-3 py-1 text-sm font-semibold text-white bg-indigo-600 rounded">
                 <span wire:loading.remove wire:target="traerDelCentral">⬇ Traer los nuevos</span><span wire:loading wire:target="traerDelCentral">Trabajando…</span>
             </button>
@@ -68,13 +68,9 @@
             <details open class="bg-white border rounded-lg shadow" wire:key="datos">
                 <summary class="px-4 py-2 text-sm font-semibold text-gray-700 cursor-pointer">Datos informativos</summary>
                 <div class="pb-2 border-t">
-                    <div class="px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase">Comunes</div>
+                    <div class="px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase">Comunes <span class="font-normal normal-case">(plan, clientes, proveedores y mayor: en «Ficheros base» de arriba)</span></div>
                     @foreach ([
-                        ['clave' => 'plan', 'titulo' => '📘 Plan de cuentas', 'accept' => '.xlsx,.xls'],
-                        ['clave' => 'clientessage', 'titulo' => '👥 Clientes SAGE', 'accept' => $xls],
-                        ['clave' => 'proveedoressage', 'titulo' => '🏭 Proveedores SAGE', 'accept' => $xls],
                         ['clave' => 'misclientes', 'titulo' => '✍️ Mis clientes', 'accept' => $xls],
-                        ['clave' => 'mayor', 'titulo' => '📒 Mayor', 'accept' => '.xlsx,.xls'],
                     ] as $fb)
                         @include('livewire.contabilidad.neteges._fila')
                     @endforeach

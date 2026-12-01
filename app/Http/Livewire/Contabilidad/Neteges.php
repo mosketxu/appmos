@@ -9,6 +9,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -392,6 +393,15 @@ class Neteges extends Component
         }
 
         return $out;
+    }
+
+    /** 1-dic-2026: al subir un fichero base en el recuadro de arriba, Neteges lo coge solo (sin banner ni botón). */
+    #[On('ficheros-base-cambiados')]
+    public function alCambiarFicherosBase(): void
+    {
+        if ($this->centralNuevos()) {
+            $this->traerDelCentral();
+        }
     }
 
     /** «Traer los nuevos»: pasa por Neteges (como una subida) los ficheros base de la empresa que Neteges aún no ha usado. */
