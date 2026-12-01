@@ -1114,6 +1114,7 @@ class Bancos extends Component
             return;
         }
         $this->salida = '';
+        $this->resultados = [];
         $hechos = [];
         foreach ($this->extractos as $i => $f) {
             $nombre = str_replace(['/', '\\'], '_', $f->getClientOriginalName());
@@ -1128,7 +1129,7 @@ class Bancos extends Component
             $this->cuenta = $this->cuentasExtracto[$i];
             $this->aprenderCuentaExtracto($nombre, $this->cuenta);
             $hechos[] = $i;
-            if (! $this->procesar($destino)) {
+            if (! $this->procesar($destino, true, $f->getClientOriginalName())) {
                 break; // formato desconocido: se abre la pantalla de columnas y el resto queda en la lista
             }
         }
@@ -1143,14 +1144,16 @@ class Bancos extends Component
     }
 
     /** bancos_conciliacion.py con un extracto ya guardado en Input; si no sabe leerlo, pide asignar las columnas. */
-    protected function procesar(string $destino): bool
+    protected function procesar(string $destino, bool $acumular = false, string $extracto = ''): bool
     {
         $etiqueta = "Bancos · {$this->cliente} · bancos{$this->cuenta}";
-        $this->resultados = [];
+        if (! $acumular) {
+            $this->resultados = [];   // en «Generar bancos» con varios extractos se acumulan: un fichero por extracto
+        }
         $this->salida .= "\n\n===== {$etiqueta} =====\n";
         $inicio = strlen($this->salida);
         $archivos = $this->ejecutarScript([$this->pythonBin(), 'bancos_conciliacion.py', $this->cliente, '--partida', $this->cuenta, $destino], 180, $etiqueta);
-        $this->anexarResultados($archivos);
+        $this->anexarResultados($archivos, ['extracto' => $extracto, 'cuenta' => $this->cuenta, 'cuenta_nombre' => $this->cuentasBanco()[$this->cuenta] ?? '']);
         foreach ($archivos as $a) {
             if (preg_match('/^bancos.*\.xlsx$/i', basename($a))) {
                 $this->revisar = basename($a); // se abre directamente para revisar
@@ -1373,7 +1376,7 @@ class Bancos extends Component
     }
 
     /** Añade rutas RESULT_FILE a $resultados, sin duplicar (mismo mecanismo que Contabilidad\Procesos). */
-    protected function anexarResultados(array $rutas): void
+    protected function anexarResultados(array $rutas, array $extra = []): void
     {
         $yaEstan = array_column($this->resultados, 'ruta');
         foreach ($rutas as $ruta) {
@@ -1384,7 +1387,7 @@ class Bancos extends Component
             $yaEstan[] = $win;
             $raiz = $this->baseDir().'/'.$this->cliente.'/';
             $relativa = str_starts_with($ruta, $raiz) ? substr($ruta, strlen($raiz)) : basename($ruta);
-            $this->resultados[] = ['ruta' => $win, 'url' => $this->fileUrl($ruta), 'relativa' => $relativa];
+            $this->resultados[] = ['ruta' => $win, 'url' => $this->fileUrl($ruta), 'relativa' => $relativa] + $extra;
         }
     }
 

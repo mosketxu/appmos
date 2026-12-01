@@ -339,9 +339,12 @@
 
         @if (! empty($resultados))
             <div class="p-4 border rounded-lg shadow bg-green-50 border-green-200">
-                <h2 class="mb-1 text-sm font-semibold text-green-800">Resultado de la última ejecución</h2>
+                <h2 class="mb-1 text-sm font-semibold text-green-800">Resultado de la última ejecución @if (count($resultados) > 1) · {{ count($resultados) }} plugins (uno por extracto; descarga solo el que quieras) @endif</h2>
                 @foreach ($resultados as $r)
                     <div class="flex flex-wrap items-center gap-x-3">
+                        @if (! empty($r['extracto']))
+                            <span class="text-xs text-gray-600">{{ $r['extracto'] }} → contra {{ $r['cuenta'] ?? '' }}{{ ! empty($r['cuenta_nombre']) ? ' · '.$r['cuenta_nombre'] : '' }}:</span>
+                        @endif
                         <button type="button" wire:click="descargar(@js($r['relativa']))" class="text-sm text-blue-700 underline hover:text-blue-900">⬇ Descargar {{ basename(str_replace('\\', '/', $r['ruta'])) }}</button>
                         @if (preg_match('/^[A-Z]:\\\\/', $r['ruta']))
                             {{-- Ruta de Windows para copiar: solo tiene sentido en un PC, no en la web --}}
