@@ -381,7 +381,7 @@
                     <th class="px-2 py-1">Proceso</th>
                     <th class="px-2 py-1">Acción</th>
                     @foreach ($this->checklistMeses as $k => $n)
-                        <th class="px-1 py-1 text-center {{ $k === $mesSel ? 'bg-indigo-100 text-indigo-800' : '' }}" style="width:34px">{{ $n }}</th>
+                        <th class="px-1 py-1 text-center {{ $k === $mesSel ? 'bg-indigo-100 text-indigo-800' : 'bg-gray-50' }}" style="width:40px;min-width:40px;max-width:40px;position:sticky;right:{{ (count($this->checklistMeses) - 1 - $loop->index) * 40 }}px;z-index:1">{{ $n }}</th>
                     @endforeach
                 </tr>
             </thead>
@@ -855,7 +855,7 @@
                         @foreach ($this->checklistMeses as $k => $n)
                             @php $m = $marcas[$k][$id] ?? null; @endphp
                             @if ($grupo)
-                                <td class="px-1 py-1 text-center {{ $k === $mesSel ? 'bg-indigo-50' : '' }}">
+                                <td class="px-1 py-1 text-center {{ $k === $mesSel ? 'bg-indigo-50' : 'bg-white' }}" style="width:40px;min-width:40px;max-width:40px;position:sticky;right:{{ (count($this->checklistMeses) - 1 - $loop->index) * 40 }}px">
                                     <span class="inline-flex" style="gap:1px">
                                         @foreach ($miembros as $mb)
                                             @php $mm2 = $marcas[$k][$mb['id']] ?? null; @endphp
@@ -868,7 +868,7 @@
                                 </td>
                                 @continue
                             @endif
-                            <td class="px-1 py-1 text-center {{ $k === $mesSel ? 'bg-indigo-50' : '' }}">
+                            <td class="px-1 py-1 text-center {{ $k === $mesSel ? 'bg-indigo-50' : 'bg-white' }}" style="width:40px;min-width:40px;max-width:40px;position:sticky;right:{{ (count($this->checklistMeses) - 1 - $loop->index) * 40 }}px">
                                 <button type="button" wire:click="{{ $auto === 'fiscal-dias' ? "abrirFiscalDias('{$k}')" : "alternarChecklist('{$id}', '{$k}')" }}"
                                     title="{{ $m ? ((['ok' => 'Hecho', 'na' => 'No toca', 'proc' => 'Procesado, sin enviar'][$m['estado']] ?? $m['estado']) . ($m['cuando'] ? ' · ' . $m['cuando'] : '') . ' · ' . $m['como']) : 'Sin hacer' }}"
                                     class="inline-flex items-center justify-center w-5 h-5 text-xs border rounded {{ ['ok' => 'bg-green-500 border-green-600 text-white', 'na' => 'bg-gray-200 border-gray-300 text-gray-500', 'proc' => 'bg-yellow-300 border-yellow-500 text-yellow-900'][$m['estado'] ?? ''] ?? 'bg-white border-gray-300' }}">
