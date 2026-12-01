@@ -658,7 +658,7 @@
                          async guardar(url, nombre) {
                              if (! window.showSaveFilePicker) { window.location.href = url; return; }
                              try {
-                                 const h = await window.showSaveFilePicker({ suggestedName: nombre, types: [{ description: 'Remesa SEPA (Cuaderno 19.14)', accept: { 'text/plain': ['.txt'] } }] });
+                                 const h = await window.showSaveFilePicker({ suggestedName: nombre, types: [{ description: 'Remesa SEPA XML', accept: { 'application/xml': ['.xml'] } }] });
                                  const w = await h.createWritable();
                                  await w.write(await (await fetch(url)).blob());
                                  await w.close();
@@ -667,7 +667,7 @@
                      }">
                     <div class="flex flex-wrap items-center gap-3">
                         <h2 class="text-lg font-semibold text-gray-900">Remesa para el Banco Sabadell</h2>
-                        <x-neteges-info>Fichero de adeudos SEPA (Cuaderno 19.14, .txt) con un recibo por inquilino domiciliado y el importe de su factura del último lote. Sale solo al terminar «Enviar correos (REAL)»; aquí puedes rehacerla (por ejemplo, con otra fecha de cobro). Los datos fijos de cada inquilino (IBAN, mandato, concepto) están en OneDrive\_Suma\Facturas\Domiciliaciones\Balerga. Una copia queda archivada en Domiciliaciones\Balerga\año\mes.</x-neteges-info>
+                        <x-neteges-info>Fichero de adeudos SEPA CORE en formato SEPA XML (pain.008; el banco no admite el .txt del Cuaderno 19 a quien no es microempresa) con un recibo por inquilino domiciliado y el importe de su factura del último lote. Sale solo al terminar «Enviar correos (REAL)»; aquí puedes rehacerla (por ejemplo, con otra fecha de cobro). Los datos fijos de cada inquilino (IBAN, mandato, concepto) están en OneDrive\_Suma\Facturas\Domiciliaciones\Balerga. Una copia queda archivada en Domiciliaciones\Balerga\año\mes.</x-neteges-info>
                     </div>
                     <div class="flex flex-wrap items-center gap-3 mt-2 text-sm">
                         <label class="flex items-center gap-2">Fecha de cobro
