@@ -33,7 +33,7 @@
                     <p class="font-semibold text-red-700">⚠️ No se pudo generar el informe:</p>
                 @endif
                 <pre class="mt-2 overflow-auto text-xs whitespace-pre-wrap {{ $informe['ok'] ? 'text-gray-700' : 'text-red-800' }}">{{ $informe['texto'] }}</pre>
-                <p class="mt-1 text-xs text-gray-500">Generado el {{ $informe['fecha'] }}. Es un borrador: revísalo antes de enviarlo a Albena.</p>
+                <p class="mt-1 text-xs text-gray-500">Generado el {{ $informe['fecha'] }}.</p>
             </div>
         @endif
     </div>

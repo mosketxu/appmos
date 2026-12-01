@@ -6,4 +6,4 @@
     <li><b>📈 Pérdidas y ganancias</b> del periodo: opcional, mejor en cierre de trimestre.</li>
     <li><b>🧾 Balance de situación</b> a fin de mes: opcional.</li>
 </ol>
-<p class="mt-2">Mínimo: mayor + sumas y saldos. Se guardan en los ficheros base de la empresa (con historial); al pulsar «Generar informe» se avisa si falta alguno o parece anterior al cierre del mes. El informe es un borrador en inglés (Summary, Rents, Expenses, Community, P&amp;L) para revisar antes de enviarlo; no se envía nada a nadie.</p>
+<p class="mt-2">Mínimo: mayor + sumas y saldos. Se guardan en los ficheros base de la empresa (con historial); al pulsar «Generar informe» se avisa si falta alguno o parece anterior al cierre del mes. El informe sale en inglés (Summary, Rents, Expenses, Community, P&amp;L); no se envía nada a nadie.</p>
