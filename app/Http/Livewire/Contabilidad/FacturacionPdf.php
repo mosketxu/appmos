@@ -1672,6 +1672,14 @@ class FacturacionPdf extends Component
         ColaTareas::liberar($id);
     }
 
+    /** «· mes 12/2026» según la carpeta del último lote (…/Salida/2026-12) que se ve en la salida o en los destinatarios; vacío si no se ve. */
+    public function mesLote(string $cliente): string
+    {
+        $texto = ($this->salidaCliente[$cliente] ?? '').' '.($this->destinatarios[$cliente]['lote']['dir'] ?? '');
+
+        return preg_match('#Salida[/\\\\](\d{4})-(\d{2})#', $texto, $m) ? '· mes '.$m[2].'/'.$m[1] : '';
+    }
+
     public function render()
     {
         return view('livewire.contabilidad.facturacion-pdf');

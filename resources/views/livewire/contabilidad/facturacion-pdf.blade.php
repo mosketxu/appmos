@@ -333,7 +333,7 @@
             <div class="fila-tarjeta">
             <div class="col-izq">
                 @if ($solo !== '')
-                    <h2 class="text-lg font-semibold text-gray-900">Tratamiento de facturas
+                    <h2 class="text-lg font-semibold text-gray-900">Tratamiento de facturas <span class="text-sm font-normal text-gray-500">{{ $this->mesLote($id) }}</span>
                         <x-neteges-info>@if ($solo === 'Balerga')Factura de renta de plaza: un PDF-listado y un correo por inquilino. @endif Dos fases separadas: primero <b>Separar PDFs</b> (parte el PDF-listado en facturas individuales, no toca el correo) y, ya con el resultado a la vista, <b>Enviar correos</b> (con confirmación).@if ($solo === 'Balerga') Al terminar el envío sale sola la remesa para el banco.@endif</x-neteges-info>
                     </h2>
                     <div class="mb-3"></div>
@@ -341,91 +341,6 @@
                 <h2 class="text-lg font-semibold text-gray-900">{{ $c['label'] }}</h2>
                 @if (($c['ayuda'] ?? '') !== '')<p class="mt-1 mb-3 text-xs text-gray-500">{{ $c['ayuda'] }}</p>@else<div class="mb-3"></div>@endif
                 @endif
-                @if ($id === 'Suma')
-                    @php($ctl = $this->controlEstado())
-                    @php($rep = $this->repartoEstado())
-                    <div @if ($ctl['enCurso'] || $rep['enCurso']) wire:poll.5s @endif class="p-3 mb-3 text-xs border border-gray-200 rounded-md bg-gray-50">
-                        <div class="mb-2 font-medium text-gray-700">Control de facturación</div>
-                        <div class="flex flex-wrap items-center gap-3">
-                            <x-subir-fichero wire:model="controlExcel" accept=".xlsx" :fichero="$controlExcel" texto="Excel de SAGE (ResumenCliente)"
-                                title="El ResumenCliente_….xlsx que exportas de SAGE: deja en OneDrive el «control facturacion AAAA MM.xlsx» del mes de las facturas" />
-                            <button type="button" wire:click="generarControl" wire:loading.attr="disabled" wire:target="controlExcel,generarControl" @disabled($ctl['enCurso'] || ! $controlExcel)
-                                class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">📑 Generar control</button>
-                            <button type="button" wire:click="regenerarReparto" wire:loading.attr="disabled" wire:target="regenerarReparto" @disabled($rep['enCurso'])
-                                title="Rehace el Excel de reparto Marta/Susana del último control, con el reparto actual de Entidades (por si ha habido cambios)"
-                                class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">🔄 Regenerar reparto</button>
-                            @error('controlExcel') <span class="text-red-700">{{ $message }}</span> @enderror
-                            @if ($rep['enCurso']) <span class="text-gray-600">⏳ Regenerando reparto…</span> @endif
-                            @if ($ctl['enCurso']) <span class="text-gray-600">⏳ Un PC está en ello…</span> @endif
-                        </div>
-                        @if ($controlAviso)<p class="mt-2 text-indigo-700">{{ $controlAviso }}</p>@endif
-                        @if ($rep['error'])<p class="mt-2" style="color:#b91c1c">⚠️ No se pudo regenerar el reparto: {{ $rep['error'] }}</p>@endif
-                        @if ($rep['enlace'])<p class="mt-2" style="color:#047857">✓ {{ $rep['nombre'] }} · {{ $rep['ultima']->r['fecha'] ?? '' }} · <a href="{{ $rep['enlace'] }}" download class="text-indigo-700 underline">⬇ Descargar reparto</a></p>@endif
-                        {{-- Líneas «fuera» del reparto (fondo común, compensaciones…), 1-dic-2026 --}}
-                        <div class="mt-3">
-                            @php($persReparto = \Illuminate\Support\Facades\Schema::hasTable('reparto_personas') ? \App\Models\RepartoPersona::whereIn('clave', $columnasAjuste)->orderBy('id')->get(['clave', 'nombre', 'iniciales']) : collect())
-                            <button type="button" wire:click="plegarAjustesReparto" class="flex items-center gap-1 text-sm font-medium text-gray-700" aria-expanded="{{ $ajustesAbiertos ? 'true' : 'false' }}">
-                                <span>{{ $ajustesAbiertos ? '▾' : '▸' }}</span> Líneas fuera del reparto (fondo común, compensaciones…)
-                            </button>
-                            @if ($ajustesAbiertos)
-                                <div class="p-3 mt-2 bg-white border border-yellow-300 rounded-md">
-                                    <p class="mb-2 text-xs text-gray-500">Base en € (con signo); se les suma IVA 21 % y la retención de cada persona. Meses vacío = todos los meses, o «2026-11, 2026-12».</p>
-                                    <div class="overflow-x-auto">
-                                    <table class="w-full text-xs border-separate" style="border-spacing:.25rem .5rem">
-                                        <thead><tr class="text-left text-gray-500">
-                                            <th style="min-width:18rem">
-                                                <span class="flex items-center gap-2">Concepto
-                                                    @php($equipoLibre = ! \Illuminate\Support\Facades\Schema::hasTable('sumas') ? collect() : \App\Models\Suma::orderBy('nombre')->get(['id', 'nombre'])->filter(fn ($q) => ! in_array(optional(\App\Models\RepartoPersona::where('suma_id', $q->id)->first())->clave, $columnasAjuste, true)))
-                                                    <select wire:model.live="personaAjuste" class="px-1 py-0.5 text-xs font-normal text-indigo-700 border-gray-300 rounded" title="Añadir una persona del equipo como columna">
-                                                        <option value="">＋ persona</option>
-                                                        @foreach ($equipoLibre as $q)<option value="{{ $q->id }}">{{ $q->nombre }}</option>@endforeach
-                                                    </select>
-                                                </span>
-                                            </th>
-                                            @foreach ($persReparto as $p)
-                                                <th style="min-width:4.5rem" class="text-center">
-                                                    <span title="{{ $p->nombre }}" class="cursor-help">{{ $p->iniciales }}</span>
-                                                    <button type="button" wire:click="quitarColumnaAjuste('{{ $p->clave }}')" title="Quitar la columna de {{ $p->nombre }}" class="ml-1 text-red-700">✕</button>
-                                                </th>
-                                            @endforeach
-                                            <th style="min-width:8rem">Meses</th><th>Activa</th><th></th></tr></thead>
-                                        <tbody>
-                                            @foreach ($ajustesReparto as $i => $a)
-                                                <tr wire:key="ajrep-{{ $i }}">
-                                                    <td><input type="text" wire:model="ajustesReparto.{{ $i }}.concepto" class="w-full px-2 py-1 text-xs border-gray-300 rounded" style="min-width:18rem"></td>
-                                                    @foreach ($persReparto as $p)
-                                                        <td><input type="text" inputmode="decimal" wire:model="ajustesReparto.{{ $i }}.importes.{{ $p->clave }}" class="w-full px-2 py-1 text-xs text-right border-gray-300 rounded"></td>
-                                                    @endforeach
-                                                    <td><input type="text" wire:model="ajustesReparto.{{ $i }}.meses" placeholder="todos" class="w-full px-2 py-1 text-xs border-gray-300 rounded"></td>
-                                                    <td class="text-center"><input type="checkbox" wire:model="ajustesReparto.{{ $i }}.activo"></td>
-                                                    <td><button type="button" wire:click="quitarAjusteReparto({{ $i }})" title="Quitar la línea" class="px-1 text-red-700">✕</button></td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                    </div>
-                                    <div class="flex flex-wrap items-center gap-4 mt-3">
-                                        <button type="button" wire:click="anadirAjusteReparto" class="text-indigo-700 underline">+ Añadir línea</button>
-                                        <button type="button" wire:click="guardarAjustesReparto" class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">💾 Guardar líneas</button>
-                                        @if ($ajustesAviso)<span class="text-indigo-700">{{ $ajustesAviso }}</span>@endif
-                                    </div>
-                                </div>
-                            @endif
-                        </div>
-                        @if ($ctl['ultima'] && ! $ctl['enCurso'])
-                            @if ($ctl['ultima']->estado === 'ok')
-                                <p class="mt-2" style="color:#047857">✓ {{ $ctl['ultima']->r['fichero'] ?? '' }} en <i>{{ $ctl['ultima']->r['carpeta'] ?? '' }}</i> · {{ $ctl['ultima']->r['resumen'] ?? '' }}
-                                    <span class="text-gray-500">· {{ $ctl['ultima']->r['fecha'] ?? '' }}{{ ! empty($ctl['ultima']->r['pc']) ? ' · '.$ctl['ultima']->r['pc'] : '' }}</span>
-                                    @if ($ctl['enlace']) · <a href="{{ $ctl['enlace'] }}" download class="text-indigo-700 underline">⬇ Descargar</a>@endif</p>
-                                @if (! empty($ctl['ultima']->r['apartado']))<p class="text-gray-500">El anterior del mismo mes quedó como «{{ $ctl['ultima']->r['apartado'] }}».</p>@endif
-                                @foreach (array_slice($ctl['ultima']->r['avisos'] ?? [], 0, 15) as $av)<p style="color:#b45309">⚠️ {{ $av }}</p>@endforeach
-                            @else
-                                <p class="mt-2" style="color:#b91c1c">⚠️ No se pudo generar{{ ! empty($ctl['ultima']->r['error']) ? ': '.$ctl['ultima']->r['error'] : ' (mira el aviso de tareas)' }}</p>
-                            @endif
-                        @endif
-                    </div>
-                @endif
-
                 @if ($e['fase'] === 'vacio')
                     {{-- Fase 0: elegir/subir el PDF --}}
                     <label class="block mb-2 text-xs font-medium text-gray-600">PDF-listado del mes</label>
@@ -522,7 +437,7 @@
             </div>{{-- /col-izq --}}
             <div class="col-der" style="position:static">
                 {{-- Destinatarios de este cliente: lista editable (cambios en lote), con filtro y enlace al Excel real --}}
-                <div class="p-3 bg-white border rounded-lg">
+                <div class="p-3">
                     <div class="flex flex-wrap items-center gap-2 mb-2">
                         <h3 class="text-sm font-semibold text-gray-800">Destinatarios</h3>
                         <x-button.primary
@@ -645,6 +560,92 @@
             </div>
             </div>{{-- /fila-tarjeta --}}
             </div>
+            @if ($id === 'Suma')
+                <div wire:key="control-facturacion" class="p-4 mt-4 bg-white border rounded-lg shadow tarjeta-ancha">
+                    @php($ctl = $this->controlEstado())
+                    @php($rep = $this->repartoEstado())
+                    <div @if ($ctl['enCurso'] || $rep['enCurso']) wire:poll.5s @endif class="text-xs">
+                        <h2 class="mb-2 text-lg font-semibold text-gray-900">Control de facturación</h2>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <x-subir-fichero wire:model="controlExcel" accept=".xlsx" :fichero="$controlExcel" texto="Excel de SAGE (ResumenCliente)"
+                                title="El ResumenCliente_….xlsx que exportas de SAGE: deja en OneDrive el «control facturacion AAAA MM.xlsx» del mes de las facturas" />
+                            <button type="button" wire:click="generarControl" wire:loading.attr="disabled" wire:target="controlExcel,generarControl" @disabled($ctl['enCurso'] || ! $controlExcel)
+                                class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">📑 Generar control</button>
+                            <button type="button" wire:click="regenerarReparto" wire:loading.attr="disabled" wire:target="regenerarReparto" @disabled($rep['enCurso'])
+                                title="Rehace el Excel de reparto Marta/Susana del último control, con el reparto actual de Entidades (por si ha habido cambios)"
+                                class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">🔄 Regenerar reparto</button>
+                            @error('controlExcel') <span class="text-red-700">{{ $message }}</span> @enderror
+                            @if ($rep['enCurso']) <span class="text-gray-600">⏳ Regenerando reparto…</span> @endif
+                            @if ($ctl['enCurso']) <span class="text-gray-600">⏳ Un PC está en ello…</span> @endif
+                        </div>
+                        @if ($controlAviso)<p class="mt-2 text-indigo-700">{{ $controlAviso }}</p>@endif
+                        @if ($rep['error'])<p class="mt-2" style="color:#b91c1c">⚠️ No se pudo regenerar el reparto: {{ $rep['error'] }}</p>@endif
+                        @if ($rep['enlace'])<p class="mt-2" style="color:#047857">✓ {{ $rep['nombre'] }} · {{ $rep['ultima']->r['fecha'] ?? '' }} · <a href="{{ $rep['enlace'] }}" download class="text-indigo-700 underline">⬇ Descargar reparto</a></p>@endif
+                        {{-- Líneas «fuera» del reparto (fondo común, compensaciones…), 1-dic-2026 --}}
+                        <div class="mt-3">
+                            @php($persReparto = \Illuminate\Support\Facades\Schema::hasTable('reparto_personas') ? \App\Models\RepartoPersona::whereIn('clave', $columnasAjuste)->orderBy('id')->get(['clave', 'nombre', 'iniciales']) : collect())
+                            <button type="button" wire:click="plegarAjustesReparto" class="flex items-center gap-1 text-sm font-medium text-gray-700" aria-expanded="{{ $ajustesAbiertos ? 'true' : 'false' }}">
+                                <span>{{ $ajustesAbiertos ? '▾' : '▸' }}</span> Líneas fuera del reparto (fondo común, compensaciones…)
+                            </button>
+                            @if ($ajustesAbiertos)
+                                <div class="p-3 mt-2 bg-white border border-yellow-300 rounded-md">
+                                    <p class="mb-2 text-xs text-gray-500">Base en € (con signo); se les suma IVA 21 % y la retención de cada persona. Meses vacío = todos los meses, o «2026-11, 2026-12».</p>
+                                    <div class="overflow-x-auto">
+                                    <table class="w-full text-xs border-separate" style="border-spacing:.25rem .5rem">
+                                        <thead><tr class="text-left text-gray-500">
+                                            <th style="min-width:18rem">
+                                                <span class="flex items-center gap-2">Concepto
+                                                    @php($equipoLibre = ! \Illuminate\Support\Facades\Schema::hasTable('sumas') ? collect() : \App\Models\Suma::orderBy('nombre')->get(['id', 'nombre'])->filter(fn ($q) => ! in_array(optional(\App\Models\RepartoPersona::where('suma_id', $q->id)->first())->clave, $columnasAjuste, true)))
+                                                    <select wire:model.live="personaAjuste" class="px-1 py-0.5 text-xs font-normal text-indigo-700 border-gray-300 rounded" title="Añadir una persona del equipo como columna">
+                                                        <option value="">＋ persona</option>
+                                                        @foreach ($equipoLibre as $q)<option value="{{ $q->id }}">{{ $q->nombre }}</option>@endforeach
+                                                    </select>
+                                                </span>
+                                            </th>
+                                            @foreach ($persReparto as $p)
+                                                <th style="min-width:4.5rem" class="text-center">
+                                                    <span title="{{ $p->nombre }}" class="cursor-help">{{ $p->iniciales }}</span>
+                                                    <button type="button" wire:click="quitarColumnaAjuste('{{ $p->clave }}')" title="Quitar la columna de {{ $p->nombre }}" class="ml-1 text-red-700">✕</button>
+                                                </th>
+                                            @endforeach
+                                            <th style="min-width:8rem">Meses</th><th>Activa</th><th></th></tr></thead>
+                                        <tbody>
+                                            @foreach ($ajustesReparto as $i => $a)
+                                                <tr wire:key="ajrep-{{ $i }}">
+                                                    <td><input type="text" wire:model="ajustesReparto.{{ $i }}.concepto" class="w-full px-2 py-1 text-xs border-gray-300 rounded" style="min-width:18rem"></td>
+                                                    @foreach ($persReparto as $p)
+                                                        <td><input type="text" inputmode="decimal" wire:model="ajustesReparto.{{ $i }}.importes.{{ $p->clave }}" class="w-full px-2 py-1 text-xs text-right border-gray-300 rounded"></td>
+                                                    @endforeach
+                                                    <td><input type="text" wire:model="ajustesReparto.{{ $i }}.meses" placeholder="todos" class="w-full px-2 py-1 text-xs border-gray-300 rounded"></td>
+                                                    <td class="text-center"><input type="checkbox" wire:model="ajustesReparto.{{ $i }}.activo"></td>
+                                                    <td><button type="button" wire:click="quitarAjusteReparto({{ $i }})" title="Quitar la línea" class="px-1 text-red-700">✕</button></td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-4 mt-3">
+                                        <button type="button" wire:click="anadirAjusteReparto" class="text-indigo-700 underline">+ Añadir línea</button>
+                                        <button type="button" wire:click="guardarAjustesReparto" class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">💾 Guardar líneas</button>
+                                        @if ($ajustesAviso)<span class="text-indigo-700">{{ $ajustesAviso }}</span>@endif
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                        @if ($ctl['ultima'] && ! $ctl['enCurso'])
+                            @if ($ctl['ultima']->estado === 'ok')
+                                <p class="mt-2" style="color:#047857">✓ {{ $ctl['ultima']->r['fichero'] ?? '' }} en <i>{{ $ctl['ultima']->r['carpeta'] ?? '' }}</i> · {{ $ctl['ultima']->r['resumen'] ?? '' }}
+                                    <span class="text-gray-500">· {{ $ctl['ultima']->r['fecha'] ?? '' }}{{ ! empty($ctl['ultima']->r['pc']) ? ' · '.$ctl['ultima']->r['pc'] : '' }}</span>
+                                    @if ($ctl['enlace']) · <a href="{{ $ctl['enlace'] }}" download class="text-indigo-700 underline">⬇ Descargar</a>@endif</p>
+                                @if (! empty($ctl['ultima']->r['apartado']))<p class="text-gray-500">El anterior del mismo mes quedó como «{{ $ctl['ultima']->r['apartado'] }}».</p>@endif
+                                @foreach (array_slice($ctl['ultima']->r['avisos'] ?? [], 0, 15) as $av)<p style="color:#b45309">⚠️ {{ $av }}</p>@endforeach
+                            @else
+                                <p class="mt-2" style="color:#b91c1c">⚠️ No se pudo generar{{ ! empty($ctl['ultima']->r['error']) ? ': '.$ctl['ultima']->r['error'] : ' (mira el aviso de tareas)' }}</p>
+                            @endif
+                        @endif
+                    </div>
+                </div>
+            @endif
             @if ($id === 'Balerga')
                 @php($rem = $this->remesaEstado())
                 <div wire:key="remesa-balerga" class="p-4 mt-4 bg-white border rounded-lg shadow tarjeta-ancha"
