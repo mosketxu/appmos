@@ -162,7 +162,7 @@ HTML],
 <p>Prepara la declaración <b>Intrastat</b> (Fashion IQ) del Excel «Outbound Fashion IQ PPI &amp; PS - MM.2026».</p>
 <ul>
 <li>Elige cliente y periodo, sube el Excel y pulsa «▶ Procesar»: se hace en el servidor y sustituye lo que hubiera de ese mes.</li>
-<li>Sale el <b>CSV para la Sede</b> (⬇ descargar), el número de partidas y los avisos. Desde FaciliQ se puede lanzar igual y se marca el check del mes.</li>
+<li>Sale el <b>CSV para la Sede</b> (⬇ descargar), el número de partidas y los avisos. Desde Fashion IQ se puede lanzar igual y se marca el check del mes.</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>Lee los avisos antes de presentarlo: unidades y códigos mal puestos dieron un requerimiento de Aduana.</li></ul>

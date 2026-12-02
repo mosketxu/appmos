@@ -1,5 +1,5 @@
 {{-- Sub-navegación de la pestaña Contabilidad, con aspecto de pestañas de hoja de Excel:
-     FaciliQ / Facturación PDF / Durcal / Bancos / Facturas OCR / IS / Neteges / Proc.Mensuales (con el Seguimiento dentro).
+     Fashion IQ / Facturación PDF / Durcal / Bancos / Facturas OCR / IS / Neteges / Proc.Mensuales (con el Seguimiento dentro).
      Son pantallas independientes (rutas y componentes Livewire distintos).
      $activa (opcional): ruta de la pestaña activa, para que siga marcada cuando
      Livewire re-renderiza (en esas peticiones request()->routeIs() ya no vale).
@@ -9,7 +9,7 @@
     // [permiso, ruta, texto, url de la web si se usa desde allí]
     $pestanas = [
         ['contabilidad.procesosmensuales', 'contabilidad.procesos-mensuales', 'Proc.Mensuales', config('contabilidad.procesosmensuales_url')],
-        ['contabilidad.procesos', 'contabilidad.procesos', 'FaciliQ', null],
+        ['contabilidad.procesos', 'contabilidad.procesos', 'Fashion IQ', null],
         ['contabilidad.facturacionpdf', 'contabilidad.facturacion-pdf', 'Acciones PDF', null],
         ['contabilidad.facturacionpdf', 'contabilidad.suma', 'Suma', null],
         ['contabilidad.durcal', 'contabilidad.durcal', 'Durcal', null],
