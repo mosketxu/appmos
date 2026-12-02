@@ -74,6 +74,26 @@ class FacturasOcrEntrada
         return $out;
     }
 
+    /**
+     * id => NO_VALIDA | TAMPON de las demás rechazadas (las que no son ISP / ADC / A MANO), 2-dic-2026 (orden de Alex): las que se rechazan porque
+     * no son facturas (proforma, DUA, pre-invoice, albarán, presupuesto…) van a «_No Validas\AAAA-MM» del tampón; el resto, a la raíz del tampón.
+     */
+    public static function idsOtrasRechazadas(string $cliente): array
+    {
+        $estado = json_decode((string) @file_get_contents(FacturasOcr::rutaDatos(self::baseDir().'/'.basename($cliente)).'/facturas.json'), true) ?: [];
+        $aMano = self::idsAMano($cliente);
+        $out = [];
+        foreach ($estado['facturas'] ?? [] as $f) {
+            if (($f['estado'] ?? '') !== 'rechazada' || isset($aMano[$f['id'] ?? ''])) {
+                continue;
+            }
+            $texto = ($f['motivo_rechazo'] ?? '').' '.($f['nombre_original'] ?? '');
+            $out[$f['id']] = preg_match('/pro[\s_-]?forma|pre[\s_-]?invoice|\bDUA\b|no (es|hay) (una )?factura|albar[aá]n|presupuesto/ui', $texto) ? 'NO_VALIDA' : 'TAMPON';
+        }
+
+        return $out;
+    }
+
     /** id => nombre del proveedor leído (para nombrar el PDF devuelto al tampón: «<Proveedor> <original>_<fecha>_A MANO»). */
     public static function proveedoresAMano(string $cliente): array
     {
