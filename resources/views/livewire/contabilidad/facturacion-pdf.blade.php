@@ -23,9 +23,9 @@
     {{-- 1-dic-2026: Suma y Balerga tienen pantalla propia ($solo); Acciones PDF queda solo con el Genérico --}}
     <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
         <h1 class="text-2xl font-semibold text-gray-900">{{ $solo !== '' ? $solo : 'Acciones PDF' }}</h1>
-        @if ($solo === 'Suma')
+        @if ($solo !== '')
             <label class="flex items-center gap-2 text-base font-normal text-gray-700">Mes de las facturas
-                <input type="month" wire:model.live="mesSuma" class="py-1 text-base border-gray-300 rounded-md shadow-sm" title="Las facturas, el control de facturación y el reparto tienen que ser de este mes; si no, se avisa antes de seguir">
+                <input type="month" wire:model.live="mesSuma" class="py-1 text-base border-gray-300 rounded-md shadow-sm" title="{{ $solo === 'Suma' ? 'Las facturas, el control de facturación y el reparto tienen que ser de este mes' : 'Las facturas y la remesa tienen que ser de este mes' }}; si no, se avisa antes de seguir">
             </label>
         @endif
     </div>

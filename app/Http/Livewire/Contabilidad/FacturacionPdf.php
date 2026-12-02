@@ -230,8 +230,8 @@ class FacturacionPdf extends Component
     public function mount(string $solo = ''): void
     {
         $this->solo = in_array($solo, ['Suma', 'Balerga'], true) ? $solo : '';
-        if ($this->solo === 'Suma') {
-            $m = (string) session('facturacion-pdf.mes-suma', '');
+        if ($this->solo !== '') {
+            $m = (string) session('facturacion-pdf.mes-'.strtolower($this->solo), '');
             $this->mesSuma = preg_match('/^\d{4}-\d{2}$/', $m) ? $m : now()->format('Y-m');
         }
         if ($this->solo === 'Balerga') {
@@ -1700,7 +1700,7 @@ class FacturacionPdf extends Component
         if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $this->mesSuma)) {
             $this->mesSuma = now()->format('Y-m');
         }
-        session(['facturacion-pdf.mes-suma' => $this->mesSuma]);
+        session(['facturacion-pdf.mes-'.strtolower($this->solo) => $this->mesSuma]);
         $this->mesConfirmado = [];
         $this->alarmaMes = [];
     }
@@ -1721,7 +1721,7 @@ class FacturacionPdf extends Component
     protected function avisarMesDistinto(string $cliente): bool
     {
         $lote = (string) ($this->estado[$cliente]['mesLote'] ?? '');
-        if ($this->solo !== 'Suma' || $lote === '' || $lote === $this->mesSuma) {
+        if ($this->solo === '' || $lote === '' || $lote === $this->mesSuma) {
             return false;
         }
         $this->alarmaMes = ['titulo' => 'Las facturas no son del mes elegido', 'lote' => $lote, 'lineas' => [
@@ -1751,15 +1751,15 @@ class FacturacionPdf extends Component
     /** «Enviar igualmente»: se da por bueno el mes distinto y se sigue con el envío. */
     public function enviarMesIgualmente(): void
     {
-        $this->mesConfirmado['Suma'] = true;
+        $this->mesConfirmado[$this->solo] = true;
         $this->alarmaMes = [];
-        $this->enviarCorreos('Suma');
+        $this->enviarCorreos($this->solo);
     }
 
     /** «· mes 12/2026» según la carpeta del último lote (…/Salida/2026-12) que se ve en la salida o en los destinatarios; vacío si no se ve. */
     public function mesLote(string $cliente): string
     {
-        if ($this->solo === 'Suma' && $this->mesSuma !== '') {
+        if ($this->solo !== '' && $this->mesSuma !== '') {
             return '· mes '.$this->etiquetaMes($this->mesSuma);
         }
         $texto = ($this->salidaCliente[$cliente] ?? '').' '.($this->destinatarios[$cliente]['lote']['dir'] ?? '');
