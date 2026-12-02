@@ -6,7 +6,7 @@
     @else
     <div class="flex flex-wrap items-center gap-3 mt-3">
         <label class="flex items-center gap-2">Mes que se informa
-            <input type="month" wire:model.live="periodo" class="border-gray-300 rounded-md">
+            <input type="month" wire:model.live="periodo" class="py-1 text-base font-normal border-gray-300 rounded-md shadow-sm">
         </label>
         @if (empty($embebido))<x-neteges-info>@include('livewire.contabilidad._informes-balerga-info')</x-neteges-info>@endif
         <x-button.primary wire:click="procesar" wire:loading.attr="disabled" wire:target="procesar" :disabled="! $valido || ($informe['enCurso'] ?? false)">

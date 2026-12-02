@@ -22,11 +22,8 @@
 
     <h1 class="flex flex-wrap items-center text-2xl font-semibold text-gray-900 gap-x-3">
         <span>Durcal — activación de sueldos del mes:</span>
-        <select wire:model="mes" class="text-base font-normal border-gray-300 rounded-md shadow-sm">
-            @foreach (range(1, 12) as $m)
-                <option value="{{ $m }}">{{ str_pad($m, 2, '0', STR_PAD_LEFT) }}</option>
-            @endforeach
-        </select>
+        <input type="month" value="{{ \App\Support\Anio::paraMes($mes) }}-{{ str_pad($mes, 2, '0', STR_PAD_LEFT) }}" class="py-1 text-base font-normal border-gray-300 rounded-md shadow-sm" title="Mes de la nómina (el año lo decide el mes)"
+            x-data @change="if ($event.target.value) $wire.$set('mes', parseInt($event.target.value.split('-')[1]))">
     </h1>
 
     @include('livewire.contabilidad._pcs')

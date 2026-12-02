@@ -1,7 +1,7 @@
 <div class="space-y-2">
     <div class="flex flex-wrap items-center gap-2">
         <button type="button" wire:click="mes(-1)" class="px-2 py-0.5 bg-white border border-gray-300 rounded hover:bg-gray-50">◀</button>
-        <input type="month" wire:model.live="periodo" class="py-1 text-base border-gray-300 rounded-md">
+        <input type="month" wire:model.live="periodo" class="py-1 text-base font-normal border-gray-300 rounded-md shadow-sm">
         <button type="button" wire:click="mes(1)" class="px-2 py-0.5 bg-white border border-gray-300 rounded hover:bg-gray-50">▶</button>
         <select wire:model.live="estadoFiltro" class="py-1 text-base border-gray-300 rounded-md">
             <option value="">Todas</option>

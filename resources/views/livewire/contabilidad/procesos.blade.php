@@ -26,16 +26,8 @@
 
     <h1 class="flex flex-wrap items-center text-2xl font-semibold text-gray-900 gap-x-3">
         <span>Procesos de Fashion IQ del mes:</span>
-        <select wire:model.live="mes" class="text-base font-normal border-gray-300 rounded-md shadow-sm">
-            @foreach (range(1, 12) as $m)
-                <option value="{{ $m }}">{{ str_pad($m, 2, '0', STR_PAD_LEFT) }}</option>
-            @endforeach
-        </select>
-        <select wire:model.live="anio" class="text-base font-normal border-gray-300 rounded-md shadow-sm" title="Año de trabajo">
-            @foreach (\App\Support\Anio::lista() as $a)
-                <option value="{{ $a }}">{{ $a }}</option>
-            @endforeach
-        </select>
+        <input type="month" value="{{ $anio }}-{{ str_pad($mes, 2, '0', STR_PAD_LEFT) }}" class="py-1 text-base font-normal border-gray-300 rounded-md shadow-sm" title="Mes y año de trabajo"
+            x-data @change="if ($event.target.value) { const [a, m] = $event.target.value.split('-'); $wire.$set('anio', parseInt(a), false); $wire.$set('mes', parseInt(m)); }">
         <button type="button" wire:click="abrirHistorial" class="px-2 py-1 text-sm font-normal text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50" title="Lo que ha salido de cada proceso ejecutado, con filtro por fechas">📋 Resultados anteriores</button>
         {{-- 17-oct-2026: quitados los saltos «Rentas Variables · Cash in store · Pagos fin de mes»: los tres son filas del checklist --}}
     </h1>
