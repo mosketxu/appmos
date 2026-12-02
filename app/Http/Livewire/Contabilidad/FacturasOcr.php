@@ -1659,15 +1659,24 @@ class FacturasOcr extends Component
         // Igual si se está validando otra del mismo proveedor: lo que se le haya corregido (contrapartida,
         // cód. transacción, clave de operación...) vale ya para esta.
         $cta = (string) ($f['datos']['cuenta'] ?? '');
-        $mismoEnCola = $cta !== '' && collect($this->estado()['facturas'])
-            ->contains(fn ($o) => $o['estado'] === 'validando' && (string) ($o['datos']['cuenta'] ?? '') === $cta);
+        // 2-dic-2026: antes, «mismo proveedor en cola» lanzaba un Python síncrono que esperaba a que la cola terminara la validación
+        // anterior (3-4 s entre factura y factura). Ahora lo corregido en la que se acaba de validar se copia al instante.
+        $hermana = $cta !== '' ? collect($this->estado()['facturas'])
+            ->last(fn ($o) => $o['estado'] === 'validando' && (string) ($o['datos']['cuenta'] ?? '') === $cta) : null;
         if ($f['estado'] === 'pendiente' && empty($f['editada']) && $this->ejecutaAqui()
-            && (($f['confianza']['proveedor'] ?? '') !== 'ok' || ! empty($f['datos']['proveedor_nuevo']) || $mismoEnCola)) {
+            && (($f['confianza']['proveedor'] ?? '') !== 'ok' || ! empty($f['datos']['proveedor_nuevo']))) {
             $salida = $this->salida;
             if ($this->ejecutar(array_merge(['reproponer', $id], $this->parametros(), ['--analitica', $this->analitica ? '1' : '0']), 120, 'Volver a proponer', false)) {
                 $f = $this->factura($id) ?? $f;
             }
             $this->salida = $salida;
+        }
+        if ($hermana && $f['estado'] === 'pendiente' && empty($f['editada'])) {
+            foreach (['contrapartida', 'codigo_transaccion', 'clave_operacion'] as $k) {
+                if (($hermana['datos'][$k] ?? '') !== '' && ($hermana['datos'][$k] ?? null) !== null) {
+                    $f['datos'][$k] = $hermana['datos'][$k];
+                }
+            }
         }
         // Si desde la última factura se creó un proveedor o una cuenta (al validar, en otra pestaña...), los combos vuelven a pedir sus listas
         clearstatcache();
