@@ -124,7 +124,9 @@ class Saldos extends Component
 
             return null;
         }
-        $libro = Motor::excel($cuentas, 'Saldos '.$e->entidad);
+        $nif = (string) Entidad::withoutGlobalScopes()->whereKey($e->id)->value('nif');
+        $libro = Motor::excel($cuentas, array_values(array_filter([$e->entidad, $nif !== '' ? 'NIF: '.$nif : null, ($r['ejercicio'] ?? 0) ? 'Ejercicio: '.$r['ejercicio'] : null,
+            'Solo líneas sin puntear'.(($r['hasta'] ?? null) ? ' · apuntes hasta el '.date('d/m/Y', strtotime($r['hasta'])) : '')])));
         $nombre = 'Saldos_'.preg_replace('/[^A-Za-z0-9]+/', '_', \Illuminate\Support\Str::ascii($e->alias ?: $e->entidad)).($this->grupo ? '_'.$this->grupo : '').'_'.($r['hasta'] ?? date('Y-m-d')).'.xlsx';
 
         return response()->streamDownload(fn () => (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($libro))->save('php://output'), $nombre);

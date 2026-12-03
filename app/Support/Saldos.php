@@ -37,7 +37,7 @@ class Saldos
                 $cuentas[$c]['abierto'] += $neto;
                 $cuentas[$c]['pendiente'] += $f[$lado];
                 $cuentas[$c]['sin'] += $f[$otro];
-                $cuentas[$c]['lineas'][] = ['fecha' => $f['fecha'], 'asiento' => $f['asiento'], 'factura' => $f['factura'], 'comentario' => $f['comentario'],
+                $cuentas[$c]['lineas'][] = ['fecha' => $f['fecha'], 'asiento' => $f['asiento'], 'contra' => $f['contra'], 'factura' => $f['factura'], 'comentario' => $f['comentario'],
                     'vcto' => $f['vcto'], 'pendiente' => $f[$lado], 'sin' => $f[$otro]];
             }
         }
@@ -64,70 +64,133 @@ class Saldos
         return abs($c['saldo']) >= 0.005 || abs($c['descuadre']) >= 0.005;
     }
 
-    /** Excel: una hoja resumen y una de detalle por grupo, con las líneas sin puntear y el total de cada cuenta. */
-    public static function excel(array $cuentas, string $titulo): \PhpOffice\PhpSpreadsheet\Spreadsheet
+    /**
+     * Excel con la idea de las «Fichas de mayor» de SAGE: una hoja por grupo con cada cuenta en su bloque (cabecera, líneas sin puntear, subtotal) y el
+     * total del grupo, más un resumen. Debe, Haber y Saldo (Debe − Haber) como en SAGE.
+     *
+     * @param array<int, string> $info líneas de cabecera (empresa, NIF, ejercicio…)
+     */
+    public static function excel(array $cuentas, array $info = []): \PhpOffice\PhpSpreadsheet\Spreadsheet
     {
         $libro = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
         $texto = \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING;
-        $cabecera = function ($h, array $t) {
-            $h->fromArray($t, null, 'A1');
-            $h->getStyle('1:1')->getFont()->setBold(true);
-            $h->freezePane('A2');
-        };
-        $acabar = function ($h, int $ultima, array $anchos, string $importes) {
+        $importe = '#,##0.00;[Red]-#,##0.00';
+        $negrita = fn ($h, string $rango) => $h->getStyle($rango)->getFont()->setBold(true);
+        $fondo = fn ($h, string $rango, string $rgb) => $h->getStyle($rango)->getFill()->setFillType('solid')->getStartColor()->setRGB($rgb);
+        // Título, datos de la empresa y fila de columnas (se repite al imprimir); devuelve la fila de las columnas
+        $cabecera = function ($h, string $titulo, array $columnas, array $anchos) use ($info, $negrita, $fondo, $texto) {
+            $h->setCellValue('A1', $titulo);
+            $negrita($h, 'A1');
+            $h->getStyle('A1')->getFont()->setSize(14);
+            $n = 1;
+            foreach ($info as $t) {
+                $h->setCellValueExplicit('A'.++$n, $t, $texto);
+            }
+            $n += 2;
+            $h->fromArray($columnas, null, "A{$n}");
+            $ultima = array_key_last($anchos);
+            $negrita($h, "A{$n}:{$ultima}{$n}");
+            $fondo($h, "A{$n}:{$ultima}{$n}", 'D1D5DB');
             foreach ($anchos as $col => $w) {
                 $h->getColumnDimension($col)->setWidth($w);
             }
-            if ($ultima > 1) {
-                $h->getStyle(str_replace(':', '2:', $importes).$ultima)->getNumberFormat()->setFormatCode('#,##0.00;-#,##0.00');
-                $h->setAutoFilter('A1:'.array_key_last($anchos).$ultima);
-            }
+            $h->freezePane('A'.($n + 1));
+            $h->getPageSetup()->setOrientation('landscape')->setPaperSize(9)->setFitToWidth(1)->setFitToHeight(0)->setRowsToRepeatAtTopByStartAndEnd($n, $n);
+            $h->getPageMargins()->setLeft(0.3)->setRight(0.3);
+
+            return $n;
         };
+
         $r = $libro->getActiveSheet()->setTitle('Resumen');
-        $cabecera($r, ['Cuenta', 'Nombre', 'Grupo', 'Saldo contable', 'Pendiente de pagar / cobrar', 'Pagado / cobrado sin factura', 'Líneas sin puntear', 'Descuadre del punteo']);
-        $n = 1;
-        foreach ($cuentas as $c) {
-            $n++;
-            $r->fromArray([null, null, self::GRUPOS[$c['grupo']]['titulo'], $c['saldo'], $c['pendiente'], $c['sin'], count($c['lineas']), $c['descuadre'] ?: null], null, "A{$n}", true);
-            $r->setCellValueExplicit("A{$n}", $c['cuenta'], $texto);
-            $r->setCellValueExplicit("B{$n}", $c['nombre'], $texto);
-        }
-        $acabar($r, $n, ['A' => 12, 'B' => 42, 'C' => 20, 'D' => 16, 'E' => 26, 'F' => 28, 'G' => 18, 'H' => 22], 'D:F');
-        $r->getStyle("H2:H{$n}")->getNumberFormat()->setFormatCode('#,##0.00;-#,##0.00');
+        $cab = $cabecera($r, 'SALDOS PENDIENTES · RESUMEN', ['Cuenta', 'Nombre', 'Debe sin puntear', 'Haber sin puntear', 'Saldo sin puntear', 'Saldo contable', 'Descuadre punteo'],
+            ['A' => 12, 'B' => 44, 'C' => 18, 'D' => 18, 'E' => 18, 'F' => 18, 'G' => 18]);
+        $n = $cab;
+        $detalle = [];
         foreach (self::GRUPOS as $g => $def) {
             $del = array_filter($cuentas, fn ($c) => $c['grupo'] === (string) $g);
             if (! $del) {
                 continue;
             }
-            $h = $libro->createSheet()->setTitle($def['titulo']);
-            $cabecera($h, ['Cuenta', 'Nombre', 'Fecha', 'Asiento', 'Nº factura', 'Concepto', 'Vencimiento', $def['pendiente'], $def['sin'], 'Saldo acumulado']);
-            $n = 1;
+            $ini = ++$n;
             foreach ($del as $c) {
+                $debe = array_sum(array_column($c['lineas'], $def['lado'] === 'haber' ? 'sin' : 'pendiente'));
+                $haber = array_sum(array_column($c['lineas'], $def['lado'] === 'haber' ? 'pendiente' : 'sin'));
+                $contable = $def['lado'] === 'haber' ? -$c['saldo'] : $c['saldo'];
+                $r->fromArray([null, null, round($debe, 2), round($haber, 2), "=C{$n}-D{$n}", round($contable, 2) + 0.0,
+                    $c['descuadre'] ? "=F{$n}-E{$n}" : null], null, "A{$n}", true);
+                $r->setCellValueExplicit("A{$n}", $c['cuenta'], $texto);
+                $r->setCellValueExplicit("B{$n}", $c['nombre'], $texto);
+                $n++;
+            }
+            $r->setCellValue("B{$n}", 'Total '.$def['titulo']);
+            foreach (['C', 'D', 'E', 'F', 'G'] as $col) {
+                $r->setCellValue($col.$n, "=SUBTOTAL(9,{$col}{$ini}:{$col}".($n - 1).')');
+            }
+            $negrita($r, "A{$n}:G{$n}");
+            $fondo($r, "A{$n}:G{$n}", 'E5E7EB');
+            $n++;
+            $detalle[$g] = $del;
+        }
+        $r->getStyle('C'.($cab + 1).":G{$n}")->getNumberFormat()->setFormatCode($importe);
+
+        foreach ($detalle as $g => $del) {
+            $def = self::GRUPOS[$g];
+            $h = $libro->createSheet()->setTitle($def['titulo']);
+            $cab = $cabecera($h, 'SALDOS PENDIENTES · '.mb_strtoupper($def['titulo']), ['Cuenta', 'Fecha', 'Asiento', 'Contrapartida', 'Nº factura', 'Comentario', 'Vencimiento', 'Debe', 'Haber', 'Saldo'],
+                ['A' => 12, 'B' => 11, 'C' => 9, 'D' => 13, 'E' => 18, 'F' => 48, 'G' => 12, 'H' => 16, 'I' => 16, 'J' => 16]);
+            $n = $cab + 1;
+            $primera = $n + 1;
+            foreach ($del as $c) {
+                $n++;
+                $h->setCellValueExplicit("A{$n}", $c['cuenta'], $texto);
+                $h->setCellValueExplicit("C{$n}", $c['nombre'], $texto);
+                $negrita($h, "A{$n}:J{$n}");
+                $fondo($h, "A{$n}:J{$n}", 'F3F4F6');
+                $ini = ++$n;
                 $acum = 0.0;
                 foreach ($c['lineas'] as $l) {
-                    $n++;
-                    $acum += $l['pendiente'] - $l['sin'];
-                    $h->fromArray([null, null, null, null, null, null, null, $l['pendiente'] ?: null, $l['sin'] ?: null, round($acum, 2)], null, "A{$n}", true);
-                    foreach (['A' => $c['cuenta'], 'B' => $c['nombre'], 'D' => $l['asiento'], 'E' => $l['factura'], 'F' => $l['comentario']] as $col => $v) {
+                    $debe = $def['lado'] === 'haber' ? $l['sin'] : $l['pendiente'];
+                    $haber = $def['lado'] === 'haber' ? $l['pendiente'] : $l['sin'];
+                    $acum = round($acum + $debe - $haber, 2) + 0.0;
+                    $h->fromArray([null, null, null, null, null, null, null, $debe ?: null, $haber ?: null, $acum], null, "A{$n}", true);
+                    foreach (['C' => $l['asiento'], 'D' => $l['contra'] ?? '', 'E' => $l['factura'], 'F' => $l['comentario']] as $col => $v) {
                         $h->setCellValueExplicit($col.$n, (string) $v, $texto);
                     }
-                    foreach (['C' => $l['fecha'], 'G' => $l['vcto']] as $col => $v) {
+                    foreach (['B' => $l['fecha'], 'G' => $l['vcto']] as $col => $v) {
                         if ($v) {
                             $h->setCellValue($col.$n, \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel(new \DateTime($v)));
                             $h->getStyle($col.$n)->getNumberFormat()->setFormatCode('dd/mm/yyyy');
                         }
                     }
+                    $n++;
                 }
-                $n++;
-                $h->setCellValueExplicit("A{$n}", $c['cuenta'], $texto);
-                $h->setCellValueExplicit("B{$n}", 'TOTAL '.$c['nombre'].($c['descuadre'] ? ' · OJO: saldo contable '.number_format($c['saldo'], 2, ',', '.').' (punteo descuadrado)' : ''), $texto);
-                $h->fromArray([$c['pendiente'], $c['sin'], $c['abierto']], null, "H{$n}", true);
-                $h->getStyle("A{$n}:J{$n}")->getFont()->setBold(true);
-                $h->getStyle("A{$n}:J{$n}")->getFill()->setFillType('solid')->getStartColor()->setRGB('F3F4F6');
+                if (! $c['lineas']) {
+                    $h->setCellValue("F{$n}", 'Sin líneas sin puntear');
+                    $n++;
+                }
+                $h->setCellValue("B{$n}", 'Suma pendiente '.$c['cuenta']);
+                $h->setCellValue("H{$n}", "=SUBTOTAL(9,H{$ini}:H".($n - 1).')');
+                $h->setCellValue("I{$n}", "=SUBTOTAL(9,I{$ini}:I".($n - 1).')');
+                $h->setCellValue("J{$n}", "=H{$n}-I{$n}");
+                if ($c['descuadre']) {
+                    $contable = $def['lado'] === 'haber' ? -$c['saldo'] : $c['saldo'];
+                    $h->setCellValue("E{$n}", 'OJO: punteo descuadrado, saldo contable '.number_format($contable, 2, ',', '.'));
+                    $h->getStyle("E{$n}")->getFont()->getColor()->setRGB('B45309');
+                }
+                $negrita($h, "A{$n}:J{$n}");
+                $h->getStyle("H{$n}:J{$n}")->getBorders()->getTop()->setBorderStyle('thin');
+                $n++;   // línea en blanco entre cuentas
             }
-            $acabar($h, $n, ['A' => 12, 'B' => 38, 'C' => 11, 'D' => 9, 'E' => 18, 'F' => 46, 'G' => 12, 'H' => 20, 'I' => 20, 'J' => 16], 'H:J');
+            $n++;
+            $h->setCellValue("B{$n}", 'TOTAL '.mb_strtoupper($def['titulo']));
+            $h->setCellValue("H{$n}", "=SUBTOTAL(9,H{$primera}:H".($n - 2).')');
+            $h->setCellValue("I{$n}", "=SUBTOTAL(9,I{$primera}:I".($n - 2).')');
+            $h->setCellValue("J{$n}", "=H{$n}-I{$n}");
+            $negrita($h, "A{$n}:J{$n}");
+            $fondo($h, "A{$n}:J{$n}", 'D1D5DB');
+            $h->getStyle('H'.($cab + 1).":J{$n}")->getNumberFormat()->setFormatCode($importe);
         }
-        $libro->getProperties()->setTitle($titulo);
+        $libro->getProperties()->setTitle('Saldos pendientes');
         $libro->setActiveSheetIndex(0);
 
         return $libro;

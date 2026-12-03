@@ -294,7 +294,7 @@ HTML],
 <ul>
 <li>Elige el cliente, sube arriba el <b>mayor</b> de SAGE (en columnas) si no está al día y pulsa <b>Sacar el listado</b>.</li>
 <li>Salen las cuentas con saldo y, al hacer clic, solo sus líneas <b>sin puntear</b>: pendiente de pagar o cobrar, y pagos o cobros sin factura.</li>
-<li><b>Exportar a Excel</b> saca lo que estás viendo (grupo, búsqueda y casilla de saldo 0).</li>
+<li><b>Exportar a Excel</b> saca lo que estás viendo (grupo, búsqueda y casilla de saldo 0): como las fichas de mayor, cada cuenta en su bloque con subtotal, total por grupo y un resumen. En el Excel el saldo es Debe − Haber, como en SAGE (lo que se debe sale en negativo).</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>«Punteo descuadrado»: el saldo contable de la cuenta no coincide con lo que suman las líneas sin puntear; hay algo mal punteado en SAGE.</li></ul>

@@ -31,10 +31,16 @@ class SaldosTest extends TestCase
         $this->assertEquals(300, $c['430001']['pendiente']);
 
         $out = $ruta.'.out.xlsx';
-        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx(Saldos::excel($c->values()->all(), 'Prueba')))->save($out);
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx(Saldos::excel($c->values()->all(), ['Empresa de prueba', 'Ejercicio: 2026'])))->save($out);
         $r = \PhpOffice\PhpSpreadsheet\IOFactory::load($out);
         $this->assertSame(['Resumen', 'Proveedores (400)', 'Acreedores (410)', 'Clientes (430)'], $r->getSheetNames());
-        $this->assertEquals(30, $r->getSheetByName('Acreedores (410)')->getCell('J4')->getValue());
+        $h = $r->getSheetByName('Acreedores (410)');
+        // fila 5 columnas; 7 cabecera de la cuenta; 8-9 líneas; 10 subtotal; 12 total del grupo
+        $this->assertSame('410001', $h->getCell('A7')->getValue());
+        $this->assertEquals(-30, $h->getCell('J9')->getValue());
+        $this->assertEquals(-30, $h->getCell('J10')->getCalculatedValue());
+        $this->assertStringStartsWith('TOTAL', $h->getCell('B12')->getValue());
+        $this->assertEquals(-30, $h->getCell('J12')->getCalculatedValue());
         unlink($ruta);
         unlink($out);
     }

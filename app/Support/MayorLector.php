@@ -80,7 +80,7 @@ class MayorLector
     public static function porPrefijo(string $ruta, array $prefijos): array
     {
         $quiero = ['Código cuenta' => 'cuenta', 'Cuenta' => 'nombre', 'Fecha asiento' => 'fecha', 'Número de asiento' => 'asiento', 'Comentario' => 'comentario',
-            'Debe' => 'debe', 'Haber' => 'haber', 'Su factura nº.' => 'factura', 'Número de factura' => 'nfactura', 'Fecha vcto.' => 'vcto', 'Punteo 1' => 'punteo', 'Ejercicio' => 'ejercicio'];
+            'Contrapartida' => 'contra', 'Debe' => 'debe', 'Haber' => 'haber', 'Su factura nº.' => 'factura', 'Número de factura' => 'nfactura', 'Fecha vcto.' => 'vcto', 'Punteo 1' => 'punteo', 'Ejercicio' => 'ejercicio'];
         $zip = new \ZipArchive;
         abort_unless($zip->open($ruta) === true, 422, 'No puedo abrir el mayor');
         $hoja = collect(['xl/worksheets/sheet.xml', 'xl/worksheets/sheet1.xml'])->first(fn ($n) => $zip->locateName($n) !== false);
@@ -121,7 +121,7 @@ class MayorLector
             if (! \Illuminate\Support\Str::startsWith($d['cuenta'], $prefijos)) {
                 continue;
             }
-            $filas[] = ['cuenta' => $d['cuenta'], 'nombre' => $d['nombre'], 'fecha' => $f, 'asiento' => $d['asiento'],
+            $filas[] = ['cuenta' => $d['cuenta'], 'nombre' => $d['nombre'], 'fecha' => $f, 'asiento' => $d['asiento'], 'contra' => $d['contra'],
                 'comentario' => trim(preg_replace('/\s+/', ' ', $d['comentario'])), 'debe' => round((float) $d['debe'], 2), 'haber' => round((float) $d['haber'], 2),
                 'factura' => $d['factura'] !== '' ? $d['factura'] : $d['nfactura'], 'vcto' => self::fecha($d['vcto']),
                 'punteada' => ! in_array($d['punteo'], ['', '0'], true), 'ejercicio' => (int) $d['ejercicio']];
