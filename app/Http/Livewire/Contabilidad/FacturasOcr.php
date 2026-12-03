@@ -233,6 +233,52 @@ class FacturasOcr extends Component
         if ($tipo !== '') {
             $this->form['clave_operacion'] = 'I';
         }
+        $this->ponerLineasTipo();
+    }
+
+    /** Casilla «% IVA» de una ADC / ISP: lleva el código de SAGE (921, 910, 821, 810) y se calcula sin el 9 ni el 8. */
+    public const CODIGOS_IVA_AUTOLIQUIDADO = [810, 821, 910, 921];
+
+    public static function pctReal(?float $p): ?float
+    {
+        return $p !== null && in_array($p, array_map('floatval', self::CODIGOS_IVA_AUTOLIQUIDADO), true) ? fmod($p, 100) : $p;
+    }
+
+    /**
+     * Ajusta las líneas al Tipo: en ADC / ISP «% IVA» = 921 / 821 (910 / 810 si era al 10 %), cuota autoliquidada y, con una sola línea,
+     * base = total; al volver a Nacional se quita el código y el total se reparte en base + IVA. Igual que poner_codigo_iva() de Python.
+     */
+    protected function ponerLineasTipo(): void
+    {
+        $tipo = (string) ($this->form['tipo_op'] ?? '');
+        $lineas = array_values($this->form['lineas'] ?? []);
+        $con = array_keys(array_filter($lineas, fn ($l) => $this->num($l['base'] ?? '') !== null));
+        $codigo = fn ($l) => in_array((int) $this->num($l['pct'] ?? ''), self::CODIGOS_IVA_AUTOLIQUIDADO, true);
+        if ($tipo === '' && ! array_filter($lineas, $codigo)) {
+            return;   // nacional sin códigos: los importes no se tocan
+        }
+        $total = $this->num($this->form['total'] ?? '');
+        $ret = $this->num($this->form['cuota_retencion'] ?? '') ?? 0.0;
+        $una = count($con) <= 1;
+        if ($una && $total === null) {
+            return;
+        }
+        $fmt = fn (float $v) => number_format($v, 2, '.', '');
+        foreach ($una ? [$con[0] ?? 0] : $con as $i) {
+            $diez = self::pctReal($this->num($lineas[$i]['pct'] ?? '')) === 10.0;
+            $r = $diez ? 10 : 21;
+            if ($tipo !== '') {
+                $base = $una ? round($total + $ret, 2) : $this->num($lineas[$i]['base']);
+                $lineas[$i] = ['base' => $fmt($base), 'pct' => (string) (($tipo === 'ADC' ? 900 : 800) + $r), 'cuota' => $fmt(round($base * $r / 100, 2))];
+            } else {
+                $base = $una ? round(($total + $ret) / (1 + $r / 100), 2) : $this->num($lineas[$i]['base']);
+                $lineas[$i] = ['base' => $fmt($base), 'pct' => (string) $r, 'cuota' => $fmt($una ? $total + $ret - $base : $base * $r / 100)];
+            }
+        }
+        $this->form['lineas'] = $lineas;
+        if ($tipo !== '' && (string) ($this->form['codigo_transaccion'] ?? '') === '38') {
+            $this->form['codigo_transaccion'] = '';   // el 38 es «sin IVA»: no vale en una ADC / ISP
+        }
     }
 
     /** Canales (analítica) que ofrece el desplegable: cliente.json → "canales", o los ya usados en los patrones del cliente. */
@@ -669,6 +715,7 @@ class FacturasOcr extends Component
         $this->sucio = true;
         if ($clave === 'tipo_op') {
             $this->form['clave_operacion'] = $valor === '' ? '' : 'I';   // la P de algunas ADC la elige Alex después
+            $this->ponerLineasTipo();
         }
         // CIF: español sin «ES», intracomunitario con su prefijo; si no es válido se avisa debajo del campo
         if ($clave === 'cif') {
@@ -933,6 +980,7 @@ class FacturasOcr extends Component
         if ($i > 0 && abs($resto) < 0.005) {
             return false;   // las de arriba ya suman el total: no hay nada que repartir
         }
+        $pct = self::pctReal($pct);
         $base = round($isp ? $resto : $resto / (1 + $pct / 100), 2);
         $cuota = $isp ? round($base * $pct / 100, 2) : round($resto - $base, 2);
         $this->form['lineas'][$i]['base'] = number_format($base, 2, '.', '');
@@ -956,12 +1004,14 @@ class FacturasOcr extends Component
             return;
         }
         $i = $con[0];
-        $pct = $this->esIsp() ? 0.0 : $this->num($this->form['lineas'][$i]['pct']);   // ISP: el total es la base
+        $isp = $this->esIsp();
+        $real = self::pctReal($this->num($this->form['lineas'][$i]['pct']));
+        $pct = $isp ? 0.0 : $real;   // ISP: el total es la base
         $ret = $this->num($this->form['cuota_retencion'] ?? '') ?? 0.0;
         $bruto = $total + $ret;   // base + IVA = total + retención
         $base = round($bruto / (1 + $pct / 100), 2);
         $this->form['lineas'][$i]['base'] = number_format($base, 2, '.', '');
-        $this->form['lineas'][$i]['cuota'] = number_format(round($bruto - $base, 2), 2, '.', '');
+        $this->form['lineas'][$i]['cuota'] = number_format(round($isp ? $base * $real / 100 : $bruto - $base, 2), 2, '.', '');
     }
 
     /** Al final de cada petición: lo tocado en la factura abierta queda guardado (se puede cerrar Appmos). */
@@ -1744,6 +1794,11 @@ class FacturasOcr extends Component
         }
         $this->form = $d;
         if (($f['estado'] ?? '') === 'pendiente') {
+            // ADC / ISP leída antes de usar los códigos (o con el Tipo copiado de su «hermana»): se ponen ahora
+            if (($d['tipo_op'] ?? '') !== '' && ($d['codigo_transaccion'] ?? '') !== '38'
+                && array_filter($d['lineas'], fn ($l) => $l['base'] !== '' && ! in_array((int) $l['pct'], self::CODIGOS_IVA_AUTOLIQUIDADO, true))) {
+                $this->ponerLineasTipo();
+            }
             // Con 38, SIEMPRE IVA 0 y base = total, aunque la factura traiga el IVA desglosado y cuadre (Alex, 16-oct-2026)
             $this->aplicarTransaccion38();
         }
@@ -2483,7 +2538,7 @@ class FacturasOcr extends Component
     public function cuota(int $i): void
     {
         $b = $this->num($this->form['lineas'][$i]['base'] ?? '');
-        $t = $this->num($this->form['lineas'][$i]['pct'] ?? '');
+        $t = self::pctReal($this->num($this->form['lineas'][$i]['pct'] ?? ''));
         if ($b !== null && $t !== null) {
             $this->form['lineas'][$i]['cuota'] = number_format(round($b * $t / 100, 2), 2, '.', '');
         }
@@ -2503,6 +2558,9 @@ class FacturasOcr extends Component
 
     protected function esIsp(): bool
     {
+        if ($this->pluginsIsp() && ! $this->esEmitida() && array_key_exists('tipo_op', $this->form)) {
+            return (string) $this->form['tipo_op'] !== '';
+        }
         $cod = (string) ($this->terceros()[$this->form['cuenta'] ?? '']['codigo_iva'] ?? '');
         return in_array($cod, ['910', '921', '810', '821'], true);
     }
@@ -2529,7 +2587,7 @@ class FacturasOcr extends Component
         $mal = [];
         foreach ($this->form['lineas'] ?? [] as $k => $l) {
             $b = $this->num($l['base'] ?? '');
-            $t = $this->num($l['pct'] ?? '');
+            $t = self::pctReal($this->num($l['pct'] ?? ''));
             $c = $this->num($l['cuota'] ?? '');
             if ($b !== null && $t !== null && $c !== null && abs(round($b * $t / 100, 2) - $c) > 0.02) {
                 $mal[$k] = 'Línea '.($k + 1).': '.number_format($b, 2, ',', '.').' × '.rtrim(rtrim(number_format($t, 2, ',', ''), '0'), ',')

@@ -785,12 +785,12 @@
                         </div>
                     </div>
                     <table class="focr-imp">
-                        <tr><th></th><th>Base</th><th>% IVA</th><th>Cuota</th><th></th></tr>
+                        <tr><th></th><th>Base</th><th>% IVA @if ($pluginsIsp)<datalist id="focr-iva-auto"><option value="921"><option value="910"><option value="821"><option value="810"></datalist>@endif</th><th>Cuota</th><th></th></tr>
                         @foreach ([0, 1, 2] as $i)
                             <tr>
                                 <td>{{ $i + 1 }}</td>
                                 <td><input type="text" wire:model.blur="form.lineas.{{ $i }}.base" class="focr-in {{ isset($lineasMal[$i]) ? 'mal' : '' }}"></td>
-                                <td><input type="text" wire:model.blur="form.lineas.{{ $i }}.pct" class="focr-in {{ isset($lineasMal[$i]) ? 'mal' : '' }}"></td>
+                                <td><input type="text" wire:model.blur="form.lineas.{{ $i }}.pct" @if (($form['tipo_op'] ?? '') !== '') list="focr-iva-auto" title="Código de IVA: 921 / 821 (21 %) o 910 / 810 (10 %)" @endif class="focr-in {{ isset($lineasMal[$i]) ? 'mal' : '' }}"></td>
                                 <td><input type="text" wire:model.blur="form.lineas.{{ $i }}.cuota" class="focr-in {{ isset($lineasMal[$i]) ? 'mal' : '' }}"></td>
                                 <td title="La cuota se calcula sola al cambiar la base o el %"></td>
                             </tr>

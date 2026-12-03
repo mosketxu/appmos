@@ -73,7 +73,11 @@
                             foreach ($ls as $l) {
                                 $asiento[] = [$d['contrapartida'] ?? '', 'Gasto (base'.((float) ($l['pct'] ?? 0) ? ' al '.$l['pct'].' %' : ', sin IVA').')', (float) $l['base'], null];
                                 if ((float) ($l['cuota'] ?? 0) != 0) {
-                                    $asiento[] = ['472…', 'IVA soportado '.$l['pct'].' %', (float) $l['cuota'], null];
+                                    $pc = \App\Http\Livewire\Contabilidad\FacturasOcr::pctReal((float) ($l['pct'] ?? 0));
+                                    $asiento[] = ['472…', 'IVA soportado '.$pc.' %', (float) $l['cuota'], null];
+                                    if (! empty($d['tipo_op'])) {
+                                        $asiento[] = ['477…', 'IVA repercutido '.$pc.' % ('.$d['tipo_op'].', autoliquidado)', null, (float) $l['cuota']];
+                                    }
                                 }
                             }
                             if (! empty($d['cuota_retencion'])) {
