@@ -292,7 +292,9 @@ HTML],
     'contabilidad.saldos' => ['titulo' => 'Saldos', 'html' => <<<'HTML'
 <p>Lo que queda <b>pendiente</b> en las cuentas <b>400</b> (proveedores), <b>410</b> (acreedores) y <b>430</b> (clientes) de un cliente.</p>
 <ul>
-<li>Elige el cliente, sube arriba el <b>mayor</b> de SAGE (en columnas) si no está al día y pulsa <b>Sacar el listado</b>.</li>
+<li>Elige el cliente, sube arriba el <b>mayor</b> de SAGE (en columnas) si no está al día y pulsa uno de los tres botones.</li>
+<li><b>Todos los saldos</b>: 400, 410 y 430. <b>Facturas pendientes de pago</b>: facturas sin puntear de proveedores y acreedores. <b>Facturas pendientes de recibir</b>: sus pagos sin factura.</li>
+<li>Si una factura y su pago están los dos sin puntear, salen uno en cada listado: se arregla punteándolos en SAGE.</li>
 <li>Salen las cuentas con saldo y, al hacer clic, solo sus líneas <b>sin puntear</b>: pendiente de pagar o cobrar, y pagos o cobros sin factura.</li>
 <li><b>Exportar a Excel</b> saca lo que estás viendo (grupo, búsqueda y casilla de saldo 0): como las fichas de mayor, cada cuenta en su bloque con subtotal, total por grupo y un resumen. En el Excel el saldo es Debe − Haber, como en SAGE (lo que se debe sale en negativo).</li>
 </ul>

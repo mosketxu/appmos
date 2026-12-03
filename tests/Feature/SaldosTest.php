@@ -41,6 +41,16 @@ class SaldosTest extends TestCase
         $this->assertEquals(-30, $h->getCell('J10')->getCalculatedValue());
         $this->assertStringStartsWith('TOTAL', $h->getCell('B12')->getValue());
         $this->assertEquals(-30, $h->getCell('J12')->getCalculatedValue());
+        $pago = Saldos::soloLista($c->values()->all(), 'pago');
+        $falta = Saldos::soloLista($c->values()->all(), 'factura');
+        $this->assertSame([['410001', 50.0, 1]], array_map(fn ($x) => [$x['cuenta'], $x['importe'], count($x['lineas'])], $pago));
+        $this->assertSame([['410001', 20.0, 1]], array_map(fn ($x) => [$x['cuenta'], $x['importe'], count($x['lineas'])], $falta));
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx(Saldos::excelLista($falta, 'factura', ['Empresa de prueba'])))->save($out);
+        $x = \PhpOffice\PhpSpreadsheet\IOFactory::load($out);
+        $this->assertSame(['Resumen', 'Acreedores (410)'], $x->getSheetNames());
+        // fila 4 columnas; 6 cabecera de la cuenta; 7 línea; 8 subtotal; 10 total del grupo
+        $this->assertEquals(20, $x->getSheetByName('Acreedores (410)')->getCell('H8')->getCalculatedValue());
+        $this->assertEquals(20, $x->getSheetByName('Acreedores (410)')->getCell('H10')->getCalculatedValue());
         unlink($ruta);
         unlink($out);
     }

@@ -18,6 +18,8 @@ class Saldos extends Component
 {
     public ?int $entidadId = null;
     public string $grupo = '';
+    /** Listado que se ve: clave de Saldos::LISTAS. */
+    public string $lista = 'todo';
     public string $buscar = '';
     public bool $verCero = false;
     /** Cuentas desplegadas. */
@@ -69,15 +71,23 @@ class Saldos extends Component
         return is_file($f) ? (json_decode((string) file_get_contents($f), true) ?: null) : null;
     }
 
-    public function calcular(): void
+    /** Los tres botones: enseña ese listado, leyendo el mayor solo si no está leído ya. */
+    public function calcular(string $lista = 'todo'): void
     {
-        abort_unless($this->entidad(), 403);
+        abort_unless($this->entidad() && isset(Motor::LISTAS[$lista]), 403);
         $this->error = '';
         $this->abiertas = [];
+        $this->lista = $lista;
+        if ($lista !== 'todo' && $this->grupo === '430') {
+            $this->grupo = '';
+        }
         $mayor = FicherosBase::ultimo((int) $this->entidadId, 'mayor');
         if (! $mayor) {
             $this->error = 'Falta el mayor de esta empresa: súbelo arriba.';
 
+            return;
+        }
+        if (($this->guardado()['sha'] ?? '') === FicherosBase::sha($mayor['ruta'])) {
             return;
         }
         @set_time_limit(300);
@@ -103,7 +113,7 @@ class Saldos extends Component
     {
         $q = mb_strtolower(trim($this->buscar));
 
-        return array_values(array_filter($r['cuentas'] ?? [], fn ($c) => ($this->verCero || Motor::conSaldo($c))
+        return array_values(array_filter(Motor::soloLista($r['cuentas'] ?? [], $this->lista), fn ($c) => ($this->lista !== 'todo' || $this->verCero || Motor::conSaldo($c))
             && ($q === '' || str_contains(mb_strtolower($c['cuenta'].' '.$c['nombre']), $q))));
     }
 
@@ -125,9 +135,11 @@ class Saldos extends Component
             return null;
         }
         $nif = (string) Entidad::withoutGlobalScopes()->whereKey($e->id)->value('nif');
-        $libro = Motor::excel($cuentas, array_values(array_filter([$e->entidad, $nif !== '' ? 'NIF: '.$nif : null, ($r['ejercicio'] ?? 0) ? 'Ejercicio: '.$r['ejercicio'] : null,
-            'Solo líneas sin puntear'.(($r['hasta'] ?? null) ? ' · apuntes hasta el '.date('d/m/Y', strtotime($r['hasta'])) : '')])));
-        $nombre = 'Saldos_'.preg_replace('/[^A-Za-z0-9]+/', '_', \Illuminate\Support\Str::ascii($e->alias ?: $e->entidad)).($this->grupo ? '_'.$this->grupo : '').'_'.($r['hasta'] ?? date('Y-m-d')).'.xlsx';
+        $nif = (string) Entidad::withoutGlobalScopes()->whereKey($e->id)->value('nif');
+        $info = array_values(array_filter([$e->entidad, $nif !== '' ? 'NIF: '.$nif : null, ($r['ejercicio'] ?? 0) ? 'Ejercicio: '.$r['ejercicio'] : null,
+            'Solo líneas sin puntear'.(($r['hasta'] ?? null) ? ' · apuntes hasta el '.date('d/m/Y', strtotime($r['hasta'])) : '')]));
+        $libro = $this->lista === 'todo' ? Motor::excel($cuentas, $info) : Motor::excelLista($cuentas, $this->lista, $info);
+        $nombre = ($this->lista === 'todo' ? 'Saldos' : str_replace(' ', '_', Motor::LISTAS[$this->lista])).'_'.preg_replace('/[^A-Za-z0-9]+/', '_', \Illuminate\Support\Str::ascii($e->alias ?: $e->entidad)).($this->grupo ? '_'.$this->grupo : '').'_'.($r['hasta'] ?? date('Y-m-d')).'.xlsx';
 
         return response()->streamDownload(fn () => (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($libro))->save('php://output'), $nombre);
     }
