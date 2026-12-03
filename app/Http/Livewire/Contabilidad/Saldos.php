@@ -109,11 +109,12 @@ class Saldos extends Component
     }
 
     /** Las cuentas que se ven (saldo 0 y búsqueda); el grupo se aplica aparte para poder enseñar los totales de los tres. */
-    protected function filtradas(?array $r): array
+    protected function filtradas(?array $r, ?string $lista = null): array
     {
+        $lista ??= $this->lista;
         $q = mb_strtolower(trim($this->buscar));
 
-        return array_values(array_filter(Motor::soloLista($r['cuentas'] ?? [], $this->lista), fn ($c) => ($this->lista !== 'todo' || $this->verCero || Motor::conSaldo($c))
+        return array_values(array_filter(Motor::soloLista($r['cuentas'] ?? [], $lista), fn ($c) => ($lista !== 'todo' || $this->verCero || Motor::conSaldo($c))
             && ($q === '' || str_contains(mb_strtolower($c['cuenta'].' '.$c['nombre']), $q))));
     }
 
@@ -128,8 +129,11 @@ class Saldos extends Component
         abort_unless($e, 403);
         @ini_set('memory_limit', '768M');
         $r = $this->guardado();
-        $cuentas = $this->delGrupo($this->filtradas($r));
-        if (! $cuentas) {
+        $listas = [];
+        foreach (array_keys(Motor::LISTAS) as $l) {
+            $listas[$l] = $this->delGrupo($this->filtradas($r, $l));
+        }
+        if (! array_filter($listas)) {
             $this->error = 'No hay nada que exportar.';
 
             return null;
@@ -138,8 +142,9 @@ class Saldos extends Component
         $nif = (string) Entidad::withoutGlobalScopes()->whereKey($e->id)->value('nif');
         $info = array_values(array_filter([$e->entidad, $nif !== '' ? 'NIF: '.$nif : null, ($r['ejercicio'] ?? 0) ? 'Ejercicio: '.$r['ejercicio'] : null,
             'Solo líneas sin puntear'.(($r['hasta'] ?? null) ? ' · apuntes hasta el '.date('d/m/Y', strtotime($r['hasta'])) : '')]));
-        $libro = $this->lista === 'todo' ? Motor::excel($cuentas, $info) : Motor::excelLista($cuentas, $this->lista, $info);
-        $nombre = ($this->lista === 'todo' ? 'Saldos' : str_replace(' ', '_', Motor::LISTAS[$this->lista])).'_'.preg_replace('/[^A-Za-z0-9]+/', '_', \Illuminate\Support\Str::ascii($e->alias ?: $e->entidad)).($this->grupo ? '_'.$this->grupo : '').'_'.($r['hasta'] ?? date('Y-m-d')).'.xlsx';
+        $libro = Motor::excel($listas, $info);
+        $libro->setActiveSheetIndex((int) array_search($this->lista, array_keys(Motor::LISTAS), true));   // se abre en el listado que se estaba viendo
+        $nombre = 'Saldos_'.preg_replace('/[^A-Za-z0-9]+/', '_', \Illuminate\Support\Str::ascii($e->alias ?: $e->entidad)).($this->grupo ? '_'.$this->grupo : '').'_'.($r['hasta'] ?? date('Y-m-d')).'.xlsx';
 
         return response()->streamDownload(fn () => (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($libro))->save('php://output'), $nombre);
     }

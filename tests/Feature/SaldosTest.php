@@ -30,27 +30,29 @@ class SaldosTest extends TestCase
         $this->assertEquals(80, $c['400001']['descuadre']);
         $this->assertEquals(300, $c['430001']['pendiente']);
 
-        $out = $ruta.'.out.xlsx';
-        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx(Saldos::excel($c->values()->all(), ['Empresa de prueba', 'Ejercicio: 2026'])))->save($out);
-        $r = \PhpOffice\PhpSpreadsheet\IOFactory::load($out);
-        $this->assertSame(['Resumen', 'Proveedores (400)', 'Acreedores (410)', 'Clientes (430)'], $r->getSheetNames());
-        $h = $r->getSheetByName('Acreedores (410)');
-        // fila 5 columnas; 7 cabecera de la cuenta; 8-9 líneas; 10 subtotal; 12 total del grupo
-        $this->assertSame('410001', $h->getCell('A7')->getValue());
-        $this->assertEquals(-30, $h->getCell('J9')->getValue());
-        $this->assertEquals(-30, $h->getCell('J10')->getCalculatedValue());
-        $this->assertStringStartsWith('TOTAL', $h->getCell('B12')->getValue());
-        $this->assertEquals(-30, $h->getCell('J12')->getCalculatedValue());
         $pago = Saldos::soloLista($c->values()->all(), 'pago');
         $falta = Saldos::soloLista($c->values()->all(), 'factura');
         $this->assertSame([['410001', 50.0, 1]], array_map(fn ($x) => [$x['cuenta'], $x['importe'], count($x['lineas'])], $pago));
         $this->assertSame([['410001', 20.0, 1]], array_map(fn ($x) => [$x['cuenta'], $x['importe'], count($x['lineas'])], $falta));
-        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx(Saldos::excelLista($falta, 'factura', ['Empresa de prueba'])))->save($out);
-        $x = \PhpOffice\PhpSpreadsheet\IOFactory::load($out);
-        $this->assertSame(['Resumen', 'Acreedores (410)'], $x->getSheetNames());
-        // fila 4 columnas; 6 cabecera de la cuenta; 7 línea; 8 subtotal; 10 total del grupo
-        $this->assertEquals(20, $x->getSheetByName('Acreedores (410)')->getCell('H8')->getCalculatedValue());
-        $this->assertEquals(20, $x->getSheetByName('Acreedores (410)')->getCell('H10')->getCalculatedValue());
+
+        $out = $ruta.'.out.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx(Saldos::excel(['todo' => $c->values()->all(), 'pago' => $pago, 'factura' => $falta], ['Empresa de prueba', 'Ejercicio: 2026'])))->save($out);
+        $r = \PhpOffice\PhpSpreadsheet\IOFactory::load($out);
+        $this->assertSame(['Todos los saldos', 'Pendientes de pago', 'Pendientes de recibir'], $r->getSheetNames());
+        $total = function (string $hoja, string $rotulo, string $col) use ($r) {
+            $h = $r->getSheetByName($hoja);
+            for ($n = 1; $n <= $h->getHighestRow(); $n++) {
+                if ($h->getCell('F'.$n)->getValue() === $rotulo) {
+                    return $h->getCell($col.$n)->getCalculatedValue();
+                }
+            }
+            $this->fail("No está «{$rotulo}» en {$hoja}");
+        };
+        $this->assertEquals(-30, $total('Todos los saldos', 'Suma 410001', 'J'));
+        $this->assertEquals(-30, $total('Todos los saldos', 'TOTAL ACREEDORES (410)', 'J'));
+        $this->assertEquals(270, $total('Todos los saldos', 'TOTAL GENERAL', 'J'));   // -30 de acreedores + 300 de clientes
+        $this->assertEquals(50, $total('Pendientes de pago', 'TOTAL GENERAL', 'H'));
+        $this->assertEquals(20, $total('Pendientes de recibir', 'TOTAL GENERAL', 'H'));
         unlink($ruta);
         unlink($out);
     }

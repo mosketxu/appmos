@@ -35,7 +35,7 @@
                 <span wire:loading wire:target="calcular" class="text-sm text-amber-700">⏳ Leyendo el mayor…</span>
                 @if ($r)
                     <button type="button" wire:click="exportar" wire:loading.attr="disabled" wire:target="exportar" class="px-3 py-1.5 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
-                        <span wire:loading.remove wire:target="exportar">⬇ Exportar a Excel</span><span wire:loading wire:target="exportar">⏳ Preparando…</span>
+                        <span wire:loading.remove wire:target="exportar">⬇ Exportar a Excel (los 3 listados)</span><span wire:loading wire:target="exportar">⏳ Preparando…</span>
                     </button>
                     <span class="text-xs text-gray-500">hecho el {{ $r['generado'] }} con «{{ $r['mayor'] }}»@if ($r['hasta']) · apuntes hasta el <b>{{ $fecha($r['hasta']) }}</b>@endif</span>
                 @elseif (! $mayor)

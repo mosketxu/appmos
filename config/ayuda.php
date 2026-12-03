@@ -296,7 +296,7 @@ HTML],
 <li><b>Todos los saldos</b>: 400, 410 y 430. <b>Facturas pendientes de pago</b>: facturas sin puntear de proveedores y acreedores. <b>Facturas pendientes de recibir</b>: sus pagos sin factura.</li>
 <li>Si una factura y su pago están los dos sin puntear, salen uno en cada listado: se arregla punteándolos en SAGE.</li>
 <li>Salen las cuentas con saldo y, al hacer clic, solo sus líneas <b>sin puntear</b>: pendiente de pagar o cobrar, y pagos o cobros sin factura.</li>
-<li><b>Exportar a Excel</b> saca lo que estás viendo (grupo, búsqueda y casilla de saldo 0): como las fichas de mayor, cada cuenta en su bloque con subtotal, total por grupo y un resumen. En el Excel el saldo es Debe − Haber, como en SAGE (lo que se debe sale en negativo).</li>
+<li><b>Exportar a Excel</b> saca un fichero con <b>3 pestañas</b>, una por listado (respeta el grupo y la búsqueda): como las fichas de mayor, cada cuenta en su bloque con subtotal, total por grupo y total general. En «Todos los saldos» el saldo es Debe − Haber, como en SAGE (lo que se debe sale en negativo).</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>«Punteo descuadrado»: el saldo contable de la cuenta no coincide con lo que suman las líneas sin puntear; hay algo mal punteado en SAGE.</li></ul>
