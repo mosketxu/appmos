@@ -729,7 +729,12 @@
 
                         {{-- Cl.Ope y Cod.Trans: 2 dígitos (estrechos); Contrapartida ocupa todo lo que sobra (cabe «cuenta · concepto»); Canal a su derecha --}}
                         <div style="grid-column:1 / -1; display:flex; gap:.45rem; align-items:flex-end">
-                            <div style="flex:0 0 4.2rem"><label class="focr-lbl" title="Clave de operación (M)">Clave Ope</label><input type="text" wire:model.blur="form.clave_operacion" maxlength="2" class="focr-in" style="text-align:center" placeholder="—"></div>
+                            @if ($pluginsIsp && ! $esEm)
+                                <div style="flex:0 0 6rem"><label class="focr-lbl" title="Cada tipo sale en su propio plugin al guardar el Excel para SAGE">Tipo</label>
+                                    <select wire:model.live="form.tipo_op" class="focr-in" @if (($form['tipo_op'] ?? '') !== '') style="background-color:#fef3c7; font-weight:600" @endif><option value="">Nacional</option><option value="ADC">ADC</option><option value="ISP">ISP</option></select></div>
+                            @endif
+                            <div style="flex:0 0 4.2rem"><label class="focr-lbl" title="Clave de operación (M)">Clave Ope</label>
+                                <select wire:model.live="form.clave_operacion" class="focr-in">@foreach (array_unique(['', 'I', 'P', (string) ($form['clave_operacion'] ?? '')]) as $co)<option value="{{ $co }}">{{ $co === '' ? '—' : $co }}</option>@endforeach</select></div>
                             <div style="flex:0 0 4.2rem"><label class="focr-lbl" title="Código de transacción">Cod.Trans</label><input type="text" wire:model.blur="form.codigo_transaccion" maxlength="2" class="focr-in" style="text-align:center"></div>
                             <div style="flex:1 1 0; min-width:6rem">
                                 <label class="focr-lbl">Contrapartida</label>

@@ -213,6 +213,28 @@ class FacturasOcr extends Component
         return self::rutaDatos($this->dirCliente());
     }
 
+    /** cliente.json -> "plugins_isp_adc": las ADC e ISP se contabilizan y salen en plugins aparte (Alex, 3-dic-2026). */
+    public function pluginsIsp(): bool
+    {
+        return ! empty($this->cfg()['plugins_isp_adc']);
+    }
+
+    /** Tipo (nacional / ADC / ISP) del proveedor elegido; en ADC e ISP la clave de operación es I. Igual que tipo_op_proveedor() de Python. */
+    protected function ponerTipoOp(string $cta): void
+    {
+        if (! $this->pluginsIsp() || $this->esEmitida()) {
+            return;
+        }
+        $pat = $this->patrones()[$cta] ?? [];
+        $cod = (string) ($this->terceros()[$cta]['codigo_iva'] ?? '');
+        $tipo = array_key_exists('tipo_op', $pat) ? (string) $pat['tipo_op']
+            : (in_array($cod, ['910', '921'], true) ? 'ADC' : (in_array($cod, ['810', '821'], true) ? 'ISP' : ''));
+        $this->form['tipo_op'] = $tipo;
+        if ($tipo !== '') {
+            $this->form['clave_operacion'] = 'I';
+        }
+    }
+
     /** Canales (analítica) que ofrece el desplegable: cliente.json → "canales", o los ya usados en los patrones del cliente. */
     public function canalesCliente(): array
     {
@@ -556,10 +578,13 @@ class FacturasOcr extends Component
             $dir = $this->dirDatos().'/Output/Entregados';
             @mkdir($dir, 0775, true);
             if ($this->ejecutar(['guardar_excel', '--destino', $dir.'/'.$nombre], 60, 'Guardar el Excel', false)) {
-                $url = \Illuminate\Support\Facades\URL::temporarySignedRoute('contabilidad.facturas-ocr.excel', now()->addMinutes(10), ['cliente' => $this->cliente, 'archivo' => $nombre]);
+                // Con facturas ADC / ISP salen ficheros aparte (<nombre>_ADC, <nombre>_ISP); puede no haber de nacionales
+                $base = substr($nombre, 0, -5);
+                $hechos = array_values(array_filter([$nombre, $base.'_ADC.xlsx', $base.'_ISP.xlsx'], fn ($n) => is_file($dir.'/'.$n)));
+                $enlaces = array_map(fn ($n) => [\Illuminate\Support\Facades\URL::temporarySignedRoute('contabilidad.facturas-ocr.excel', now()->addMinutes(10), ['cliente' => $this->cliente, 'archivo' => $n]), $n], $hechos);
                 // descarga con un enlace «download» (con window.location.href el navegador a veces la cortaba: RUR 15-oct-2026, 154 bytes)
-                $this->js('(() => { const a = document.createElement("a"); a.href = '.json_encode($url).'; a.download = '.json_encode($nombre).'; document.body.appendChild(a); a.click(); a.remove(); })()');
-                $this->dispatch('proceso-terminado', mensaje: "✅ Excel listo: se descarga ahora.\n{$nombre}");
+                $this->js('('.json_encode($enlaces).').forEach(([u, n], i) => setTimeout(() => { const a = document.createElement("a"); a.href = u; a.download = n; document.body.appendChild(a); a.click(); a.remove(); }, i * 1200))');
+                $this->dispatch('proceso-terminado', mensaje: '✅ '.(count($hechos) > 1 ? count($hechos).' plugins listos: se descargan ahora.' : 'Excel listo: se descarga ahora.')."\n".implode("\n", $hechos));
                 $this->enviarAlPc();   // y se deja también en el OneDrive del PC, con todo lo contabilizado
             }
             return;
@@ -579,19 +604,24 @@ class FacturasOcr extends Component
         }
     }
 
-    /** Último Excel para SAGE entregado (web): [nombre, fecha, url firmada] para volver a descargarlo, o null. */
-    public function ultimoEntregado(): ?array
+    /** Última entrega de Excel para SAGE (web): uno por fichero (nacionales, ADC, ISP) como [nombre, fecha, url firmada, tipo]. */
+    public function ultimosEntregados(): array
     {
         if (! $this->web() || ! $this->clienteValido()) {
-            return null;
+            return [];
         }
         $fs = glob($this->dirDatos().'/Output/Entregados/PluginFacturas_Recibidas_*.xlsx') ?: [];
         usort($fs, fn ($a, $b) => filemtime($b) <=> filemtime($a));
         if (! $fs) {
-            return null;
+            return [];
         }
-        $n = basename($fs[0]);
-        return [$n, date('d/m/Y H:i', filemtime($fs[0])), \Illuminate\Support\Facades\URL::temporarySignedRoute('contabilidad.facturas-ocr.excel', now()->addHours(2), ['cliente' => $this->cliente, 'archivo' => $n])];
+        $base = fn ($f) => preg_replace('/(_ADC|_ISP)?\.xlsx$/', '', basename($f));
+        $ultima = array_values(array_filter($fs, fn ($f) => $base($f) === $base($fs[0])));
+        sort($ultima);
+
+        return array_map(fn ($f) => [basename($f), date('d/m/Y H:i', filemtime($f)),
+            \Illuminate\Support\Facades\URL::temporarySignedRoute('contabilidad.facturas-ocr.excel', now()->addHours(2), ['cliente' => $this->cliente, 'archivo' => basename($f)]),
+            preg_match('/_(ADC|ISP)\.xlsx$/', $f, $m) ? $m[1] : ''], $ultima);
     }
 
     /** Fuera de la lista: una factura (pendiente, rechazada, no legible o duplicada) o, sin id, todas las descartadas. No se borra nada. */
@@ -637,6 +667,9 @@ class FacturasOcr extends Component
     public function updatedForm($valor = null, $clave = ''): void
     {
         $this->sucio = true;
+        if ($clave === 'tipo_op') {
+            $this->form['clave_operacion'] = $valor === '' ? '' : 'I';   // la P de algunas ADC la elige Alex después
+        }
         // CIF: español sin «ES», intracomunitario con su prefijo; si no es válido se avisa debajo del campo
         if ($clave === 'cif') {
             $a = $this->analizarCif((string) $valor);
@@ -1672,7 +1705,7 @@ class FacturasOcr extends Component
             $this->salida = $salida;
         }
         if ($hermana && $f['estado'] === 'pendiente' && empty($f['editada'])) {
-            foreach (['contrapartida', 'codigo_transaccion', 'clave_operacion'] as $k) {
+            foreach (['contrapartida', 'codigo_transaccion', 'clave_operacion', 'tipo_op'] as $k) {
                 if (($hermana['datos'][$k] ?? '') !== '' && ($hermana['datos'][$k] ?? null) !== null) {
                     $f['datos'][$k] = $hermana['datos'][$k];
                 }
@@ -1705,6 +1738,9 @@ class FacturasOcr extends Component
             'fecha_registro', 'contrapartida', 'codigo_transaccion', 'clave_operacion', 'total', 'codigo_retencion', 'base_retencion',
             'pct_retencion', 'cuota_retencion', 'canal', 'comentario', 'cp', 'cod_provincia', 'provincia'] as $k) {
             $d[$k] = isset($d[$k]) && $d[$k] !== null ? (string) $d[$k] : '';
+        }
+        if ($this->pluginsIsp()) {
+            $d['tipo_op'] = (string) ($d['tipo_op'] ?? '');
         }
         $this->form = $d;
         if (($f['estado'] ?? '') === 'pendiente') {
@@ -1742,6 +1778,9 @@ class FacturasOcr extends Component
         $this->editForm = [];
         foreach (['fecha_registro', 'su_factura', 'fecha_expedicion', 'contrapartida', 'codigo_transaccion', 'clave_operacion', 'canal'] as $k) {
             $this->editForm[$k] = (string) ($d[$k] ?? '');
+        }
+        if ($this->pluginsIsp() && ($d['tipo'] ?? '') !== 'E') {
+            $this->editForm['tipo_op'] = (string) ($d['tipo_op'] ?? '');
         }
     }
 
@@ -1910,6 +1949,7 @@ class FacturasOcr extends Component
                 $this->form['clave_operacion'] = (string) ($pat['clave_operacion'] ?? ($this->form['clave_operacion'] ?? ''));
                 $this->form['nombre_fichero'] = $pat['nombre_fichero'] ?? '';
                 $this->form['canal'] = $this->analitica ? ($pat['canal'] ?? '') : '';
+                $this->ponerTipoOp($cta);
             } elseif ($b = $this->cuentasBancos()[$cta] ?? null) {
                 // Creada en Bancos (a veces aún sin CIF)
                 $this->form['proveedor'] = $b['nombre'] ?? '';
@@ -1924,6 +1964,7 @@ class FacturasOcr extends Component
         $this->form['contrapartida'] = $pat['contrapartida'] ?? ($p['contrapartida'] ?? '');
         $this->form['codigo_transaccion'] = (string) (($pat['codigo_transaccion'] ?? '') !== '' ? $pat['codigo_transaccion'] : ($p['transaccion'] ?? ''));
         $this->form['clave_operacion'] = (string) ($pat['clave_operacion'] ?? '');
+        $this->ponerTipoOp($cta);
         $this->form['cp'] = $p['cp'] ?? '';
         $this->form['canal'] = $this->analitica ? ($pat['canal'] ?? ($p['canal'] ?? '')) : '';
         $this->form['nombre_fichero'] = $pat['nombre_fichero'] ?? '';
@@ -2155,7 +2196,8 @@ class FacturasOcr extends Component
         if ($campo === 'isp') {
             // Inversión del sujeto pasivo marcada a mano: no se guarda como zona; se deja el motivo listo para rechazar con ISP
             $this->motivo = 'Inversión del sujeto pasivo';
-            $this->addError('zona', 'Marcada la inversión del sujeto pasivo: pulsa el botón ISP para rechazar la factura.');
+            $this->addError('zona', $this->pluginsIsp() ? 'Marcada la inversión del sujeto pasivo: elige ADC o ISP en «Tipo».'
+                : 'Marcada la inversión del sujeto pasivo: pulsa el botón ISP para rechazar la factura.');
             return;
         }
         if ($campo === 'proveedor') {
@@ -3132,7 +3174,8 @@ class FacturasOcr extends Component
     /** "Guardados/PluginFacturas_Recibidas_2026-09-28_1904.xlsx" -> "28/09/2026 19:04" */
     public static function fechaProceso(string $excel): string
     {
-        return preg_match('/(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})/', $excel, $m) ? "{$m[3]}/{$m[2]}/{$m[1]} {$m[4]}:{$m[5]}" : basename($excel);
+        return preg_match('/(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})(_ADC|_ISP)?/', $excel, $m)
+            ? "{$m[3]}/{$m[2]}/{$m[1]} {$m[4]}:{$m[5]}".(isset($m[6]) ? ' · '.substr($m[6], 1) : '') : basename($excel);
     }
 
     /** Validadas tal como se ven en el listado: filtros de texto, mes y proceso aplicados, de la más reciente a la más antigua. */
@@ -3258,6 +3301,7 @@ class FacturasOcr extends Component
             'entidad' => $valido ? $this->entidad() : null,
             'hayAnalitica' => $this->hayColumnaAnalitica(),
             'sii' => $valido && $this->sii(),
+            'pluginsIsp' => $valido && $this->pluginsIsp(),
         ]);
     }
 }

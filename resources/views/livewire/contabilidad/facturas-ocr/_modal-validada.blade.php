@@ -96,6 +96,7 @@
                         <p class="mt-1 text-xs text-gray-500">
                             Cód. transacción <b>{{ ($d['codigo_transaccion'] ?? '') !== '' ? $d['codigo_transaccion'] : '—' }}</b>@if (($d['codigo_transaccion'] ?? '') === '38') (operación sin IVA: todo a la base)@endif
                             · Clave operación <b>{{ ($d['clave_operacion'] ?? '') !== '' ? $d['clave_operacion'] : '—' }}</b>
+                            @if (! empty($d['tipo_op'])) · Tipo <b>{{ $d['tipo_op'] }}</b>@endif
                             @if (! empty($d['canal'])) · Canal <b>{{ $d['canal'] }}</b>@endif
                             @if (abs($sd - $sh) >= 0.01) <span class="focr-chip c-falta">no cuadra ({{ $eur($sd - $sh) }})</span>@endif
                         </p>
