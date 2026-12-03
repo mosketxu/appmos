@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 
 /**
  * Tarea de TO-DO de principios de mes para los informes de Balerga (4-nov-2026): "sube el mayor y el sumas y saldos del mes anterior"
- * (Proc.Mensuales → Informes de Balerga). La lanza el cron del VPS el día 1 (/etc/cron.d/todo-informes-balerga; fichero en
+ * (Contabilidad → Balerga → Informes de Balerga). La lanza el cron del VPS el día 1 (/etc/cron.d/todo-informes-balerga; fichero en
  * Contabilidad/TrabajadorWeb/todo-informes-balerga.cron). No duplica: si ya hay una tarea con el mismo título, no hace nada.
  * `--mes=AAAA-MM` fuerza el mes que se informa; `--simula` solo dice qué haría.
  */
@@ -41,7 +41,7 @@ class TodoInformesBalerga extends Command
 
             return 1;
         }
-        $texto = "Proc.Mensuales → Informes de Balerga, mes {$mes}. Sube el Excel de SAGE de Balerga Digital SLU: 1) Mayor de todas las cuentas (incluidos bancos) del 1 de enero al último día de {$nombre}; "
+        $texto = "Contabilidad → Balerga → Informes de Balerga, mes {$mes}. Sube el Excel de SAGE de Balerga Digital SLU: 1) Mayor de todas las cuentas (incluidos bancos) del 1 de enero al último día de {$nombre}; "
             ."2) Sumas y saldos acumulado a fin de {$nombre}".($trim ? "; 3) Pérdidas y ganancias del año hasta {$nombre} (cierre del {$trim}.º trimestre: toca también el informe trimestral)" : '')
             .'. El balance de situación es opcional. Luego pide a Claude el informe del mes (resumen de alquileres facturados, cobrados y pendientes, y principales gastos) y revisa los recibos de la comunidad.';
         if ($this->option('simula')) {

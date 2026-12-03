@@ -278,6 +278,17 @@ HTML],
 <ul><li>El estado bueno es el del servidor: no trabajes Facturas OCR en tu PC.</li></ul>
 HTML],
 
+    'contabilidad.saldos' => ['titulo' => 'Saldos', 'html' => <<<'HTML'
+<p>Lo que queda <b>pendiente</b> en las cuentas <b>400</b> (proveedores), <b>410</b> (acreedores) y <b>430</b> (clientes) de un cliente.</p>
+<ul>
+<li>Elige el cliente, sube arriba el <b>mayor</b> de SAGE (en columnas) si no está al día y pulsa <b>Sacar el listado</b>.</li>
+<li>Salen las cuentas con saldo y, al hacer clic, solo sus líneas <b>sin puntear</b>: pendiente de pagar o cobrar, y pagos o cobros sin factura.</li>
+<li><b>Exportar a Excel</b> saca lo que estás viendo (grupo, búsqueda y casilla de saldo 0).</li>
+</ul>
+<h4>Ojo</h4>
+<ul><li>«Punteo descuadrado»: el saldo contable de la cuenta no coincide con lo que suman las líneas sin puntear; hay algo mal punteado en SAGE.</li></ul>
+HTML],
+
     'contabilidad.neteges' => ['titulo' => 'Neteges', 'html' => <<<'HTML'
 <p><b>Conciliación bancaria de Neteges</b>, como Bancos pero con más ficheros (Ventas…).</p>
 <ul>

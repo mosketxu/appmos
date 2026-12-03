@@ -1,5 +1,5 @@
 {{-- Sub-navegación de la pestaña Contabilidad, con aspecto de pestañas de hoja de Excel:
-     Fashion IQ / Facturación PDF / Durcal / Bancos / Facturas OCR / IS / Neteges / Proc.Mensuales (con el Seguimiento dentro).
+     Proc.Mensuales / Saldos / Bancos / Facturas OCR / Acciones PDF / WhatsApp y después los clientes.
      Son pantallas independientes (rutas y componentes Livewire distintos).
      $activa (opcional): ruta de la pestaña activa, para que siga marcada cuando
      Livewire re-renderiza (en esas peticiones request()->routeIs() ya no vale).
@@ -7,18 +7,20 @@
      purgado (no hay node_modules para regenerarlo). --}}
 @php
     // [permiso, ruta, texto, url de la web si se usa desde allí]
+    // 3-dic-2026: primero lo que sirve para cualquier cliente; WhatsApp justo antes del primer cliente y después los clientes
     $pestanas = [
         ['contabilidad.procesosmensuales', 'contabilidad.procesos-mensuales', 'Proc.Mensuales', config('contabilidad.procesosmensuales_url')],
-        ['contabilidad.procesos', 'contabilidad.procesos', 'Fashion IQ', null],
-        ['contabilidad.facturacionpdf', 'contabilidad.facturacion-pdf', 'Acciones PDF', null],
-        ['contabilidad.facturacionpdf', 'contabilidad.suma', 'Suma', null],
-        ['contabilidad.durcal', 'contabilidad.durcal', 'Durcal', null],
+        ['contabilidad.saldos', 'contabilidad.saldos', 'Saldos', null],
         ['contabilidad.bancos', 'contabilidad.bancos', 'Bancos', config('contabilidad.bancos_url')],
         ['contabilidad.facturasocr', 'contabilidad.facturas-ocr', 'Facturas OCR', null],
+        ['contabilidad.facturacionpdf', 'contabilidad.facturacion-pdf', 'Acciones PDF', null],
+        ['contabilidad.whatsapp', 'contabilidad.whatsapp', 'WhatsApp', null],
+        ['contabilidad.procesos', 'contabilidad.procesos', 'Fashion IQ', null],
+        ['contabilidad.facturacionpdf', 'contabilidad.suma', 'Suma', null],
+        ['contabilidad.durcal', 'contabilidad.durcal', 'Durcal', null],
         ['contabilidad.neteges', 'contabilidad.neteges', 'Neteges', null],
         ['contabilidad.facturacionpdf', 'contabilidad.balerga', 'Balerga', null],
         ['contabilidad.leoybra', 'contabilidad.leoybra', 'LeoyBra', null],
-        ['contabilidad.whatsapp', 'contabilidad.whatsapp', 'WhatsApp', null],
     ];
 @endphp
 <style>

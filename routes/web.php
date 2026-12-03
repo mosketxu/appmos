@@ -153,6 +153,8 @@ Route::middleware(['auth:sanctum', 'verified', 'activo'])->group(function () {
         abort_unless(is_file($ruta), 404);
         return response()->download($ruta, basename($nombre));
     })->whereNumber('id')->name('contabilidad.tarea-fichero')->middleware('signed');
+    // Contabilidad (Saldos, 3-dic-2026): cuentas 400 / 410 / 430 pendientes (sin puntear) a partir del mayor
+    Route::get('/contabilidad/saldos', function () {return view('contabilidad.saldos');})->name('contabilidad.saldos')->middleware('can:contabilidad.saldos');
     Route::get('/contabilidad/neteges', function () {return view('contabilidad.neteges');})->name('contabilidad.neteges')->middleware('can:contabilidad.neteges');
     // Contabilidad (LeoyBra, 4-oct-2026): Grupo Leoybra; genera PluginFacturas y PluginBancos. Se usa en la web (datos en el VPS)
     Route::get('/contabilidad/leoybra/descargar/{periodo}/{nombre}', function (string $periodo, string $nombre) {

@@ -45,6 +45,7 @@ class Humo extends Command
             'Bancos' => [$c.'Contabilidad\\Bancos', []],
             'IS' => [$c.'Contabilidad\\Is', []],
             'Neteges' => [$c.'Contabilidad\\Neteges', []],
+            'Saldos' => [$c.'Contabilidad\\Saldos', []],
             'LeoyBra' => [$c.'Contabilidad\\LeoyBra', []],
             'Proc.Mensuales' => [$c.'Contabilidad\\ProcesosMensuales', []],
             'Revisión del mayor' => [$c.'Contabilidad\\RevisionMayor', []],

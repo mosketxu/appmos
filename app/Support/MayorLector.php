@@ -72,6 +72,66 @@ class MayorLector
     }
 
     /**
+     * Todas las líneas de las cuentas que empiezan por alguno de $prefijos, con el nombre de la cuenta, el ejercicio y si están punteadas
+     * («Punteo 1»: 0 = sin puntear; -1 = punteada). Para Saldos (3-dic-2026).
+     *
+     * @return array{filas: array<int, array>, max_fecha: ?string, con_punteo: bool}
+     */
+    public static function porPrefijo(string $ruta, array $prefijos): array
+    {
+        $quiero = ['Código cuenta' => 'cuenta', 'Cuenta' => 'nombre', 'Fecha asiento' => 'fecha', 'Número de asiento' => 'asiento', 'Comentario' => 'comentario',
+            'Debe' => 'debe', 'Haber' => 'haber', 'Su factura nº.' => 'factura', 'Número de factura' => 'nfactura', 'Fecha vcto.' => 'vcto', 'Punteo 1' => 'punteo', 'Ejercicio' => 'ejercicio'];
+        $zip = new \ZipArchive;
+        abort_unless($zip->open($ruta) === true, 422, 'No puedo abrir el mayor');
+        $hoja = collect(['xl/worksheets/sheet.xml', 'xl/worksheets/sheet1.xml'])->first(fn ($n) => $zip->locateName($n) !== false);
+        abort_unless($hoja, 422, 'El mayor no tiene hoja');
+        $comp = self::textosCompartidos($zip);
+        $zip->close();
+
+        $r = new \XMLReader;
+        $r->open('zip://'.$ruta.'#'.$hoja);
+        $idx = null;
+        $filas = [];
+        $max = null;
+        while ($r->read()) {
+            if ($r->nodeType !== \XMLReader::ELEMENT || $r->localName !== 'row') {
+                continue;
+            }
+            $celdas = self::fila($r, $comp);
+            if ($idx === null) {
+                if (in_array('Código cuenta', $celdas, true)) {
+                    $idx = [];
+                    foreach ($celdas as $i => $t) {
+                        $t = trim($t);
+                        if (isset($quiero[$t]) && ! in_array($quiero[$t], $idx, true)) {
+                            $idx[$i] = $quiero[$t];
+                        }
+                    }
+                }
+                continue;
+            }
+            $d = array_fill_keys($quiero, '');
+            foreach ($idx as $i => $k) {
+                $d[$k] = trim((string) ($celdas[$i] ?? ''));
+            }
+            $f = self::fecha($d['fecha']);
+            if ($f && ($max === null || $f > $max)) {
+                $max = $f;
+            }
+            if (! \Illuminate\Support\Str::startsWith($d['cuenta'], $prefijos)) {
+                continue;
+            }
+            $filas[] = ['cuenta' => $d['cuenta'], 'nombre' => $d['nombre'], 'fecha' => $f, 'asiento' => $d['asiento'],
+                'comentario' => trim(preg_replace('/\s+/', ' ', $d['comentario'])), 'debe' => round((float) $d['debe'], 2), 'haber' => round((float) $d['haber'], 2),
+                'factura' => $d['factura'] !== '' ? $d['factura'] : $d['nfactura'], 'vcto' => self::fecha($d['vcto']),
+                'punteada' => ! in_array($d['punteo'], ['', '0'], true), 'ejercicio' => (int) $d['ejercicio']];
+        }
+        $r->close();
+
+        return ['filas' => $filas, 'max_fecha' => $max, 'con_punteo' => $idx !== null && in_array('punteo', $idx, true)];
+    }
+
+    /**
      * Las primeras $n filas con contenido de la primera hoja de un .xlsx, en streaming (sin cargar el libro: el mayor de SAGE pesa
      * ~68 MB de XML y PhpSpreadsheet agota los 128 MB del servidor). Cada fila: [índice de columna => texto].
      * @return array<int, array<int, string>>

@@ -10,6 +10,7 @@
         'contabilidad.leoybra' => 'contabilidad.leoybra',
         'contabilidad.whatsapp' => 'contabilidad.whatsapp',
         'contabilidad.procesosmensuales' => 'contabilidad.procesos-mensuales',
+        'contabilidad.saldos' => 'contabilidad.saldos',
     ])->first(fn ($ruta, $permiso) => auth()->user()->can($permiso));
 @endphp
 @php
