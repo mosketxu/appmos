@@ -12,7 +12,11 @@
             <div class="p-3 mb-2 text-sm text-red-800 bg-red-50 border border-red-300 rounded" style="white-space:pre-line">{{ $sinPermiso }}</div>
         @endif
         @if ($aviso)
-            <div class="p-2 mb-2 text-sm text-green-800 bg-green-100 border border-green-300 rounded">{{ $aviso }}</div>
+            {{-- Rojo si es un fallo o algo que no se ha hecho; verde solo si ha ido bien --}}
+            @php
+                $esError = preg_match('/^(No |Todavía no|La captura debe|Las capturas solo)/u', $aviso) || $aviso === \App\Support\Confidencialidad::MENSAJE_CERRADO;
+            @endphp
+            <div @if ($esError) role="alert" @endif class="p-2 mb-2 text-sm border rounded {{ $esError ? 'text-red-800 bg-red-100 border-red-400 font-semibold' : 'text-green-800 bg-green-100 border-green-300' }}">{{ $aviso }}</div>
         @endif
 
         <div id="correo-grid" wire:ignore.self style="display:grid; align-items:stretch; overflow-x:auto; grid-template-columns: minmax(8rem, var(--w1,208px)) 8px minmax(12rem, var(--w2,360px)) 8px minmax(14rem, 1fr) 8px minmax(14rem, var(--w4,400px))">
