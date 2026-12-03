@@ -64,6 +64,7 @@ class CorreoClaude extends Component
     public function mount(): void
     {
         abort_unless(auth()->user()?->can('correo.ver'), 403);
+        $this->soloConv = (bool) auth()->user()->correo_solo_conv;   // se entra como se dejó: con el filtro de conversaciones no se carga la bandeja entera
     }
 
     /**
@@ -100,6 +101,7 @@ class CorreoClaude extends Component
     public function alternarConv(): void
     {
         $this->soloConv = ! $this->soloConv;
+        auth()->user()->forceFill(['correo_solo_conv' => $this->soloConv])->save();
         $this->convCarpeta = '';
         $this->sel = null;
         $this->max = 40;

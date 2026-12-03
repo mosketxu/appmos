@@ -56,6 +56,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'activo' => 'boolean',
         'impuestos_filtros' => 'array',
+        'correo_solo_conv' => 'boolean',
     ];
 
     /**

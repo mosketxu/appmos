@@ -67,6 +67,22 @@ class CorreoClaudeTest extends TestCase
         return $u;
     }
 
+    public function test_recuerda_si_la_ultima_vez_era_solo_con_conversacion_y_no_carga_la_bandeja(): void
+    {
+        $u = $this->usuarioConCorreo();
+        $this->actingAs($u);
+        Livewire::test(CorreoClaude::class)->assertSet('soloConv', false)->call('alternarConv')->assertSet('soloConv', true);
+        $this->assertTrue($u->fresh()->correo_solo_conv);
+
+        Cache::flush();
+        $antes = count(Http::recorded(fn ($r) => str_contains($r->url(), 'mailFolders/inbox/messages')));
+        Livewire::test(CorreoClaude::class)->assertSet('soloConv', true);
+        $this->assertCount($antes, Http::recorded(fn ($r) => str_contains($r->url(), 'mailFolders/inbox/messages')));
+
+        Livewire::test(CorreoClaude::class)->call('alternarConv');
+        Livewire::test(CorreoClaude::class)->assertSet('soloConv', false);
+    }
+
     public function test_sin_el_permiso_no_entra(): void
     {
         $this->actingAs(\App\Models\User::factory()->create(['activo' => true]));
