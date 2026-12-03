@@ -1,5 +1,5 @@
 {{-- Sub-navegación de la pestaña Contabilidad, con aspecto de pestañas de hoja de Excel:
-     Proc.Mensuales / Saldos / Bancos / Facturas OCR / Acciones PDF / WhatsApp y después los clientes.
+     Proc.Mensuales / Saldos / Bancos / Facturas OCR / Acciones PDF / Cambio / WhatsApp y después los clientes.
      Son pantallas independientes (rutas y componentes Livewire distintos).
      $activa (opcional): ruta de la pestaña activa, para que siga marcada cuando
      Livewire re-renderiza (en esas peticiones request()->routeIs() ya no vale).
@@ -14,6 +14,7 @@
         ['contabilidad.bancos', 'contabilidad.bancos', 'Bancos', config('contabilidad.bancos_url')],
         ['contabilidad.facturasocr', 'contabilidad.facturas-ocr', 'Facturas OCR', null],
         ['contabilidad.facturacionpdf', 'contabilidad.facturacion-pdf', 'Acciones PDF', null],
+        ['contabilidad.cambio', 'contabilidad.cambio', 'Cambio', null],
         ['contabilidad.whatsapp', 'contabilidad.whatsapp', 'WhatsApp', null],
         ['contabilidad.procesos', 'contabilidad.procesos', 'Fashion IQ', null],
         ['contabilidad.facturacionpdf', 'contabilidad.suma', 'Suma', null],

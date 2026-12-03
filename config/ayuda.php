@@ -278,6 +278,17 @@ HTML],
 <ul><li>El estado bueno es el del servidor: no trabajes Facturas OCR en tu PC.</li></ul>
 HTML],
 
+    'contabilidad.cambio' => ['titulo' => 'Cambio', 'html' => <<<'HTML'
+<p>Convierte un importe de una moneda a otra con el tipo de cambio de la fecha que elijas. No hay botón: se recalcula solo.</p>
+<ul>
+<li>Elige <b>fecha</b>, <b>moneda origen</b>, <b>importe</b> y <b>moneda destino</b>. «⇅ Invertir» intercambia las monedas.</li>
+<li>Los tipos son los de referencia del <b>Banco Central Europeo</b> (los que publica el Banco de España), desde 1999.</li>
+<li>Si ese día no hubo publicación (fin de semana, festivo o el día de hoy antes de las 16 h aproximadamente) se usa el último anterior, y sale un aviso con su fecha.</li>
+<li>El BCE solo cotiza unas 30 monedas. Para las demás (peso argentino, colombiano, dírham…) se usa Frankfurter, una media de varios bancos centrales: sirve de orientación, <b>no es un tipo oficial</b>.</li>
+<li>Es el tipo de referencia: el banco puede haber aplicado otro, con su margen.</li>
+</ul>
+HTML],
+
     'contabilidad.saldos' => ['titulo' => 'Saldos', 'html' => <<<'HTML'
 <p>Lo que queda <b>pendiente</b> en las cuentas <b>400</b> (proveedores), <b>410</b> (acreedores) y <b>430</b> (clientes) de un cliente.</p>
 <ul>

@@ -48,6 +48,7 @@ return [
             'contabilidad.facturacionpdf' => 'Acciones PDF',
             'contabilidad.durcal' => 'Durcal',
             'contabilidad.saldos' => 'Saldos (cuentas 400, 410 y 430 pendientes)',
+            'contabilidad.cambio' => 'Cambio (conversor de moneda a una fecha)',
             'contabilidad.bancos' => 'Bancos',
             'contabilidad.facturasocr' => 'Facturas OCR',
             'contabilidad.neteges' => 'Neteges',
