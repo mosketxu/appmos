@@ -597,8 +597,8 @@
                             <x-subir-fichero wire:model="controlExcel" accept=".xlsx" :fichero="$controlExcel" texto="Excel de SAGE (opcional)"
                                 title="No hace falta: el control sale de las facturas del mes. Solo si prefieres hacerlo con el ResumenCliente_….xlsx de SAGE" />
                             <button type="button" wire:click="generarControl" wire:loading.attr="disabled" wire:target="controlExcel,generarControl" @disabled($ctl['enCurso'])
-                                title="Lee las facturas del mes en OneDrive, deja el «control facturacion» en la carpeta del año y se lo envía a Susana"
-                                class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">📑 Generar control y enviar a Susana</button>
+                                title="Lee las facturas del mes en OneDrive, deja el «control facturacion» y el «reparto Marta-Susana» en la carpeta del año y envía los dos a Susana"
+                                class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">📑 Generar control y reparto y enviar a Susana</button>
                             <button type="button" wire:click="regenerarReparto" wire:loading.attr="disabled" wire:target="regenerarReparto" @disabled($rep['enCurso'])
                                 title="Rehace el Excel de reparto Marta/Susana del último control, con el reparto actual de Entidades (por si ha habido cambios)"
                                 class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">🔄 Regenerar reparto</button>
@@ -671,7 +671,7 @@
                                 @if (! empty($ctl['ultima']->r['correo']) && empty($ctl['ultima']->r['solo_envio']))<p class="font-semibold text-gray-800">✉ {{ $ctl['ultima']->r['correo'] }}</p>@endif
                                 <p class="mt-1">
                                     <button type="button" wire:click="enviarControl" class="px-3 py-1 rounded-md border {{ $confirmarEnvioControl ? 'text-white bg-red-600 border-red-600' : 'text-indigo-700 border-indigo-300' }}">
-                                        {{ $confirmarEnvioControl ? '¿Seguro? Pulsa otra vez: correo real a Susana' : '✉ Enviar a Susana el control de '.$this->etiquetaMes($mesSuma) }}</button>
+                                        {{ $confirmarEnvioControl ? '¿Seguro? Pulsa otra vez: correo real a Susana con el control y el reparto' : '✉ Enviar a Susana el control y el reparto de '.$this->etiquetaMes($mesSuma) }}</button>
                                 </p>
                             @else
                                 <p class="mt-2" style="color:#b91c1c">⚠️ No se pudo generar{{ ! empty($ctl['ultima']->r['error']) ? ': '.$ctl['ultima']->r['error'] : ' (mira el aviso de tareas)' }}</p>

@@ -224,7 +224,8 @@ HTML],
 <li>Los destinatarios salen de <b>Entidades</b> («Envío de facturas por correo» en cada ficha): cada factura se casa por CIF o nombre; en rojo las que no son ninguna entidad. Quién no recibe correo se ve filtrando «Enviar = no».</li>
 <li>El envío real va en <b>dos pasos</b> y hay un botón de <b>prueba</b> para mandártelo solo a ti primero.</li>
 <li>Al terminar se guardan copias en las carpetas de cada cliente.</li>
-<li>Más abajo, el <b>control de facturación</b>: «Generar» lo saca de las facturas del mes (sin exportar nada de SAGE), lo deja en <i>_Suma\Facturas\año</i> y se lo envía a Susana. Si falta alguna factura no se envía y sale en rojo. Y el reparto Marta/Susana.</li>
+<li>Tras el envío real, el <b>aviso al equipo de Suma</b> («las facturas ya se pueden recoger en el repositorio habitual») sale solo, una vez al mes, cuando todos los PDF están en la nube; si a las 3 horas no han subido, te llega un correo.</li>
+<li>Más abajo, el <b>control de facturación</b>: «Generar» saca el control y el <b>reparto Marta/Susana</b> de las facturas del mes (sin exportar nada de SAGE), los deja en <i>_Suma\Facturas\año</i> y envía <b>los dos</b> a Susana. Si falta alguna factura no se envía y sale en rojo.</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>Es correo real a terceros: usa siempre el fichero oficial y confirma antes del envío.</li></ul>
