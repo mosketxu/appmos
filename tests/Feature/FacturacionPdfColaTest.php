@@ -168,6 +168,16 @@ class FacturacionPdfColaTest extends TestCase
         $this->assertSame('b@forza.es', collect(\App\Support\EnvioFacturas::paraTarea())->firstWhere('id', 1)['mail']);
     }
 
+    public function test_suma_al_cargar_la_lista_ensena_solo_lo_que_se_va_a_enviar(): void
+    {
+        $this->tablaEntidades();
+        $c = Livewire::test(FacturacionPdf::class, ['solo' => 'Suma'])->call('cargarDestinatarios', 'Suma');
+        $json = json_encode(['lote' => ['dir' => '2026-11', 'pdfs' => 2, 'facturas' => [['empresa' => 'OTRA SL', 'cif' => ''], ['empresa' => 'Forza Andina Capital SL', 'cif' => 'B11111111']]], 'avisos' => []]);
+        $this->trabajar(['ok' => true, 'pasos' => [['script' => 'herramientas/listar_destinatarios.py', 'ok' => true, 'codigo' => 0, 'salida' => $json, 'ficheros' => []]]]);
+        $c->call('revisarTareas')->assertSet('soloLote.Suma', true)->assertSet('filtroEnviar.Suma', 'si');
+        $this->assertCount(1, $c->instance()->destinatariosFiltrados['Suma']);
+    }
+
     public function test_generico_acepta_pdf_con_cabeceras_delante_y_las_quita(): void
     {
         $f = UploadedFile::fake()->createWithContent('2600245.pdf', "date: Tue, 28 Jul 2026\r\nfrom: x\r\n\r\n%PDF-1.4\n%%EOF\n");

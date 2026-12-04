@@ -1179,7 +1179,13 @@ class FacturacionPdf extends Component
     protected function listaDestinatarios(string $cliente, array $data): array
     {
         if (self::usaEntidades($cliente)) {
-            return EnvioFacturas::pantalla($data['lote'] ?? null) + ['avisos' => $data['avisos'] ?? [], 'xlsxPathWindows' => '', 'xlsxUrl' => ''];
+            $r = EnvioFacturas::pantalla($data['lote'] ?? null);
+            if (! empty($r['lote']['dir'])) {   // de entrada, solo lo que va a salir: con factura en este envío y «enviar = sí»
+                $this->soloLote[$cliente] = true;
+                $this->filtroEnviar[$cliente] = 'si';
+            }
+
+            return $r + ['avisos' => $data['avisos'] ?? [], 'xlsxPathWindows' => '', 'xlsxUrl' => ''];
         }
 
         return [
