@@ -100,7 +100,7 @@ class NuevoClienteTest extends TestCase
         $this->datos();
         $id = DB::table('users')->insertGetId(['name' => 'Alex', 'email' => 'alex@example.com', 'password' => 'x', 'created_at' => now(), 'updated_at' => now()]);
         $u = User::find($id);
-        foreach (['contabilidad.procesosmensuales', 'proceso.pm.nuevo_cliente', 'entidades.editar'] as $p) {
+        foreach (['contabilidad.procesosmensuales', 'proceso.pm.nuevo_cliente', 'entidades.editar', 'entidades.altas'] as $p) {
             Permission::findOrCreate($p);
             $u->givePermissionTo($p);
         }

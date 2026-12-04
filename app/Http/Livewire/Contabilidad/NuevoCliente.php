@@ -53,7 +53,7 @@ class NuevoCliente extends Component
     {
         $u = auth()->user();
 
-        return $u && $u->can('contabilidad.procesosmensuales') && $u->can('proceso.pm.'.self::CLAVE) && $u->can('entidades.editar');
+        return $u && $u->can('contabilidad.procesosmensuales') && $u->can('proceso.pm.'.self::CLAVE) && $u->can('entidades.altas');
     }
 
     protected function buzon(): string

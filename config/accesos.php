@@ -23,7 +23,8 @@ return [
         'Entidades' => [
             'entidades.ver' => 'Ver entidades (contactos, PU)',
             'entidades.todas' => 'Ver TODAS las entidades (si no, solo las suyas)',
-            'entidades.editar' => 'Crear, modificar y borrar entidades, contactos y PU',
+            'entidades.editar' => 'Modificar sus entidades: datos, contactos, PU, impuestos y fichas (todo queda en el registro de cambios)',
+            'entidades.altas' => 'Crear y borrar entidades, cambiar responsables y reparto',
         ],
         'Verifactu' => [
             'facturacion.ver' => 'Verifactu: ver facturas y conceptos (sin activar todavía)',
@@ -95,7 +96,7 @@ return [
     'roles' => [
         'Admin' => '*',
         'Suma' => '*',
-        'Usuario' => ['entidades.ver', 'facturacion.ver', 'correo.ver'],
+        'Usuario' => ['entidades.ver', 'entidades.editar', 'facturacion.ver', 'correo.ver'],
     ],
 
     // Modelo -> permiso necesario para escribir en él (guardar o borrar).
@@ -104,6 +105,8 @@ return [
         \App\Models\EntidadImpuesto::class => 'entidades.editar',
         \App\Models\ContactoEntidad::class => 'entidades.editar',
         \App\Models\Pu::class => 'entidades.editar',
+        \App\Models\Ficha::class => 'entidades.editar',
+        \App\Models\FichaPlantilla::class => 'entidades.editar',
         \App\Models\Facturacion::class => 'facturacion.editar',
         \App\Models\FacturacionDetalle::class => 'facturacion.editar',
         \App\Models\FacturacionDetalleConcepto::class => 'facturacion.editar',

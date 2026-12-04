@@ -105,7 +105,7 @@ class EnvioFacturas
                 $datos['idioma'] = $c['idioma'] === 'EN' ? 'EN' : 'ES';
             }
             if ($datos) {
-                $n += DB::table('entidades')->where('id', (int) $id)->whereNull('deleted_at')->update($datos + ['updated_at' => now()]);
+                $n += Cambios::actualizarEntidad((int) $id, $datos);
             }
         }
 

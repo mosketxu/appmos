@@ -42,7 +42,7 @@ class EntidadImpuestos extends Component
 
     protected function puedeEditar(): bool
     {
-        return (bool) auth()->user()?->can('entidades.editar');
+        return auth()->user()?->can('entidades.editar') && \App\Models\Entidad::whereKey($this->entidadId)->exists();
     }
 
     public function updatedNuevoModelo(): void
@@ -54,7 +54,7 @@ class EntidadImpuestos extends Component
     public function marcar(string $campo, bool $valor): void
     {
         abort_unless($this->puedeEditar() && in_array($campo, ['redeme', 'gran_empresa'], true), 403);
-        DB::table('entidades')->where('id', $this->entidadId)->update([$campo => $valor, 'updated_at' => now()]);
+        \App\Support\Cambios::actualizarEntidad($this->entidadId, [$campo => $valor]);
     }
 
     public function anadir(): void

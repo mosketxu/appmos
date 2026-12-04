@@ -34,7 +34,7 @@ trait CoResponsables
 
     public function abrirCoResp(int $entidadId): void
     {
-        if (auth()->user()->can('entidades.editar') && Entidad::find($entidadId)) {
+        if (auth()->user()->can('entidades.altas') && Entidad::find($entidadId)) {
             $this->coRespDe = $entidadId;
         }
     }
@@ -47,7 +47,7 @@ trait CoResponsables
     /** Pone o quita a un responsable como co-responsable de la entidad (se guarda al momento). */
     public function alternarCoResp(int $entidadId, int $sumaId, ?bool $poner = null): void
     {
-        if (! auth()->user()->can('entidades.editar') || ! Entidad::find($entidadId)) {
+        if (! auth()->user()->can('entidades.altas') || ! Entidad::find($entidadId)) {
             return;
         }
         $userId = Suma::whereKey($sumaId)->value('user_id');

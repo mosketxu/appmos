@@ -7,6 +7,8 @@
     <x-icon.usergroup href="{{ route('entidad.contacto',$entidad) }}" title="Contactos" class="{{ $act('entidad.contacto') }}"/>
     <x-icon.clock-a href="{{ route('entidad.historial',$entidad) }}" title="Historial" class="{{ $act('entidad.historial') }}"/>
     <x-icon.impuestos href="{{ route('entidad.impuestos',$entidad) }}" title="Impuestos" class="{{ $act('entidad.impuestos') }}"/>
+    <a href="{{ route('entidad.fichas',$entidad) }}" title="Fichas" class="mr-2 text-lg leading-none transform hover:scale-125 {{ $act('entidad.fichas') }}">🗂</a>
+    <a href="{{ route('entidad.cambios',$entidad) }}" title="Registro de cambios (quién y qué; deshacer)" class="mr-2 text-lg leading-none transform hover:scale-125 {{ $act('entidad.cambios') }}">📝</a>
     <x-icon.edit-a href="{{ route('entidad.edit',$entidad) }}" title="{{ auth()->user()->can('entidades.editar') ? 'Editar' : 'Ficha' }}" class="{{ $act('entidad.edit') }}"/>
     {{-- Ficheros base de SAGE de la entidad (plan, clientes, proveedores, mayor, sumas y saldos): modal con el mismo recuadro que el resto de pantallas (19-nov-2026) --}}
     <button type="button" x-on:click="fb = true" title="Ficheros base de SAGE" class="mr-2 text-lg leading-none transform hover:scale-125">📂</button>

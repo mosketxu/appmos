@@ -17,7 +17,7 @@ class AyudaPantallaTest extends TestCase
         foreach (['entidades', 'todo', 'todo.mejoras', 'formacion', 'correo', 'confidencialidad', 'impuestos', 'impuestos.libro-iva', 'impuestos.m111', 'impuestos.m349', 'impuestos.m216',
             'impuestos.intrastat', 'impuestos.pago-cuenta', 'contabilidad.is', 'contabilidad.procesos', 'contabilidad.facturacion-pdf', 'contabilidad.durcal', 'contabilidad.bancos', 'contabilidad.saldos', 'contabilidad.activos', 'contabilidad.cambio',
             'contabilidad.facturas-ocr', 'contabilidad.neteges', 'contabilidad.balerga', 'contabilidad.suma', 'contabilidad.leoybra', 'contabilidad.whatsapp', 'contabilidad.procesos-mensuales', 'contabilidad.certificados',
-            'admin.usuarios', 'admin.roles', 'password.cambiar.form', 'contabilidad.seguimiento-mensual'] as $ruta) {
+            'admin.usuarios', 'admin.roles', 'password.cambiar.form', 'entidad.fichas', 'entidad.cambios', 'entidad.ficha-plantillas', 'entidad.cambios-todos', 'contabilidad.seguimiento-mensual'] as $ruta) {
             $a = Ayuda::para($ruta);
             $this->assertNotNull($a, "Falta la ayuda de la pantalla {$ruta} en config/ayuda.php");
             $this->assertNotSame('', $a['titulo']);

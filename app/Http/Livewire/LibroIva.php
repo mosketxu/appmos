@@ -124,7 +124,7 @@ class LibroIva extends Component
         }
         if ($nueva === 'T') {
             // Trimestral: no puede ser REDEME (devolución mensual) ni gran empresa
-            DB::table('entidades')->where('id', (int) $this->entidadId)->update(['redeme' => 0, 'gran_empresa' => 0, 'updated_at' => now()]);
+            \App\Support\Cambios::actualizarEntidad((int) $this->entidadId, ['redeme' => 0, 'gran_empresa' => 0]);
             $this->devolver = false;
         }
         $this->ajustarPeriodo();

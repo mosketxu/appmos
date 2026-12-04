@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 /** Fichero o imagen adjunto a una PU de una entidad (22-nov-2026). */
 class PuAdjunto extends Model
 {
+    use \App\Models\Concerns\RegistraCambios;
     protected $table = 'pu_adjuntos';
 
     protected $fillable = ['pu_id', 'nombre', 'ruta', 'tamano', 'user_id'];

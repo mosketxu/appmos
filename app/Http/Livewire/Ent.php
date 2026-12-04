@@ -139,6 +139,15 @@ class Ent extends Component
 
     public function save()
     {
+        $existe = $this->entidad['id'] ?? null;
+        abort_unless(auth()->user()?->can($existe ? 'entidades.editar' : 'entidades.altas'), 403);
+        if ($existe) {
+            $actual = Entidad::find($existe);
+            abort_unless((bool) $actual, 403);   // solo las suyas
+            if (! auth()->user()->can('entidades.altas')) {
+                $this->entidad['suma_id'] = $actual->suma_id;   // el responsable decide quién ve el cliente: solo Admin/Suma
+            }
+        }
         if(!($this->entidad['facturar'] ?? null)) $this->entidad['facturar']=false;
         if(!($this->entidad['enviar'] ?? null)) $this->entidad['enviar']=false;
         if(!($this->entidad['iva'] ?? null)) $this->entidad['iva']='0.21';

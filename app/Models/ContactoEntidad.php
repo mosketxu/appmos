@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ContactoEntidad extends Model
 {
+    use \App\Models\Concerns\RegistraCambios;
     use HasFactory;
     use \App\Models\Concerns\SoloEntidadesPermitidas;
 

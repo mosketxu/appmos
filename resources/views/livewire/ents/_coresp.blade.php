@@ -1,6 +1,6 @@
 {{-- Co-responsables («Otro Resp.»). $modo = 'etiquetas' (de la entidad $e, con ✕) | 'modal' (el abierto).
      Necesita $coResp (entidad_id => [[suma_id, nombre]]) y $sumas. --}}
-@php $puede = auth()->user()->can('entidades.editar'); @endphp
+@php $puede = auth()->user()->can('entidades.altas'); @endphp
 @if ($modo === 'etiquetas')
     <span class="inline-flex flex-wrap items-center gap-1">
         @foreach ($coResp[$e->id] ?? [] as $cr)

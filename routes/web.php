@@ -197,10 +197,16 @@ Route::middleware(['auth:sanctum', 'verified', 'activo'])->group(function () {
         Route::get('/entidad/historial/{entidad}', [EntidadController::class, 'historial'])->name('entidad.historial');
         Route::get('/entidad/impuestos/{entidad}', [EntidadController::class, 'impuestos'])->name('entidad.impuestos');
         Route::get('/entidad/planfacturacion/{entidad}', [EntidadController::class, 'planfacturacion'])->name('entidad.planfacturacion');
+        // Fichas y registro de cambios (4-dic-2026)
+        Route::view('/entidades/ficha-plantillas', 'entidad.ficha-plantillas')->name('entidad.ficha-plantillas');
+        Route::view('/entidades/cambios', 'entidad.cambios-todos')->name('entidad.cambios-todos')->middleware('can:entidades.todas');
+        Route::get('/entidad/fichas/{entidad}', fn (\App\Models\Entidad $entidad) => view('entidad.fichas', compact('entidad')))->name('entidad.fichas');
+        Route::get('/entidad/cambios/{entidad}', fn (\App\Models\Entidad $entidad) => view('entidad.cambios', compact('entidad')))->name('entidad.cambios');
+        Route::get('/entidad/ficha/adjunto/{adjunto}', [\App\Http\Controllers\FichaAdjuntoController::class, 'ver'])->name('entidad.ficha.adjunto');
         Route::resource('entidad', EntidadController::class)->only('edit');
     });
     // Entidades: altas
-    Route::middleware('can:entidades.editar')->group(function () {
+    Route::middleware('can:entidades.altas')->group(function () {
         Route::get('/entidad/nueva/{ruta}', [EntidadController::class, 'create'])->name('entidad.nueva');
         Route::get('/entidad/nuevocontacto/{entidad}', [EntidadController::class, 'createcontacto'])->name('entidad.createcontacto');
         Route::resource('entidad', EntidadController::class)->only('create');

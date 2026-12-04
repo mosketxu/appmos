@@ -22,7 +22,7 @@ class RepartoEntidad extends Component
 
     protected function puedeEditar(): bool
     {
-        return (bool) auth()->user()?->can('entidades.editar');
+        return (bool) auth()->user()?->can('entidades.altas');
     }
 
     public function abrir(): void

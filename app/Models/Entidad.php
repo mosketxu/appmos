@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Entidad extends Model
 {
+    use \App\Models\Concerns\RegistraCambios;
     use HasFactory;
     use \App\Models\Concerns\SoloEntidadesPermitidas;
     use HasFactory;

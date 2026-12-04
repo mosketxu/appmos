@@ -366,7 +366,7 @@ class Impuestos extends Component
     public function alternarPedirDoc(int $entidadId): void
     {
         $this->autorizarAviso($entidadId);
-        DB::table('entidades')->where('id', $entidadId)->update(['mail_peticion_check' => DB::raw('NOT mail_peticion_check'), 'updated_at' => now()]);
+        \App\Support\Cambios::actualizarEntidad($entidadId, ['mail_peticion_check' => DB::table('entidades')->where('id', $entidadId)->value('mail_peticion_check') ? 0 : 1]);
     }
 
     /** El correo ha dejado borrador o se ha enviado: se vuelve a pintar (comentario 📝/✉ y estado del sobre). */

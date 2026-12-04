@@ -71,7 +71,7 @@
                         </select>
                     </div>
                 </div>
-                <div class="ent-nueva"><x-button.button  onclick="location.href = '{{ route('entidad.nueva',$ruta) }}'" color="blue"><x-icon.plus/>{{ __('Nueva Entidad') }}</x-button.button></div>
+                @can('entidades.altas') <div class="ent-nueva"><x-button.button  onclick="location.href = '{{ route('entidad.nueva',$ruta) }}'" color="blue"><x-icon.plus/>{{ __('Nueva Entidad') }}</x-button.button></div> @endcan
             </div>
             {{-- tabla entidades: en móvil, nombre + acciones y debajo los controles; en pantalla grande, columnas --}}
             <div class="flex w-full mt-1 space-x-1 text-sm bg-blue-100 rounded-t-md">
@@ -103,7 +103,7 @@
                 {{-- Responsable: solo en pantalla media o grande --}}
                 <div class="items-center hidden gap-1 md:flex md:w-2/12 lg:w-1/12">
                     @include('livewire.ents._control', ['e' => $entidad, 'c' => 'responsable'])
-                    @can('entidades.editar')
+                    @can('entidades.altas')
                         <button type="button" wire:click="abrirCoResp({{ $entidad->id }})" title="Añadir o quitar otros responsables" class="px-1.5 text-sm font-bold text-indigo-600 border border-indigo-200 rounded hover:bg-indigo-50">+</button>
                     @endcan
                 </div>
@@ -120,6 +120,7 @@
                 <div class="w-5/12 md:w-4/12 lg:w-2/12 ent-acc">
                     <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 lg:flex-nowrap lg:space-x-3">
                         <x-icon.key href="{{ route('entidad.pu',$entidad) }}" title="Pus"/>
+                        <a href="{{ route('entidad.fichas',$entidad) }}" title="Fichas" class="text-lg leading-none">🗂</a>
                         <x-icon.usergroup href="{{ route('entidad.contacto',$entidad) }}"  title="Contactos" class="ent-solo-pc"/>
                         <x-icon.clock-a href="{{ route('entidad.historial',$entidad) }}"  title="Historial" class="ent-solo-pc"/>
                         <x-icon.impuestos href="{{ route('entidad.impuestos',$entidad) }}" title="Impuestos" class="hidden sm:inline-block ent-solo-pc"/>
@@ -129,7 +130,7 @@
                         <x-icon.ruble-sign-a href="{{ route('facturacion.prefacturasentidad',$entidad)}}"  title="Pre-Facturas"/>
                         <x-icon.euro-a href="{{ route('facturacion.show',$entidad)}}"  title="Facturas"/>
                         --}}
-                        <x-icon.delete-a wire:click.prevent="delete({{ $entidad->id }})" wire:confirm="¿Estás seguro?" class="pl-1 ent-solo-pc"/>
+                        @can('entidades.altas') <x-icon.delete-a wire:click.prevent="delete({{ $entidad->id }})" wire:confirm="¿Estás seguro?" class="pl-1 ent-solo-pc"/> @endcan
                     </div>
                 </div>
             </div>

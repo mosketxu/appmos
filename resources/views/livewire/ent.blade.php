@@ -256,7 +256,7 @@
                 </div>
                 <div class="w-full form-item">
                     <x-jet-label for="suma_id">{{ __('Rpble.Suma') }}</x-jet-label>
-                    <x-select wire:model.defer="entidad.suma_id" class="w-full" selectname="suma_id">
+                    <x-select wire:model.defer="entidad.suma_id" class="w-full" selectname="suma_id" :disabled="auth()->user()->can('entidades.altas') ? '' : 'disabled'">
                         <option value="">-- choose --</option>
                         @foreach ($sumas as $suma)
                         <option value="{{ $suma->id }}">{{ $suma->nombre }}</option>

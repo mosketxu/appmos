@@ -99,7 +99,7 @@ class Ents extends Component
     /** Responsable Suma desde el listado (se guarda al momento). */
     public function cambiarResponsable(int $entidadId, $sumaId)
     {
-        if (! auth()->user()->can('entidades.editar') || ! ($entidad = Entidad::find($entidadId))) {
+        if (! auth()->user()->can('entidades.altas') || ! ($entidad = Entidad::find($entidadId))) {
             return;
         }
         $entidad->suma_id = $sumaId !== '' && Suma::whereKey((int) $sumaId)->exists() ? (int) $sumaId : null;
@@ -183,6 +183,7 @@ class Ents extends Component
 
     public function delete($entidadId)
     {
+        abort_unless(auth()->user()?->can('entidades.altas'), 403);
         $entidad = Entidad::find($entidadId);
         if ($entidad) {
             $entidad->delete();

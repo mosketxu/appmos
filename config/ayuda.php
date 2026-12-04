@@ -14,7 +14,8 @@ return [
 <ul>
 <li>Escribe en «Búsqueda» y filtra por <b>Clientes</b>, <b>Estado</b>, <b>Facturar</b> y <b>Responsable</b>; normalmente trabajas con las <b>activas</b>.</li>
 <li>Abre una entidad para ver sus <b>contactos</b>, su <b>historial</b>, qué <b>impuestos</b> presenta (esa zona alimenta el seguimiento de Impuestos) y su plan de facturación.</li>
-<li>Crear o editar entidades requiere el permiso de edición; sin él los botones no salen.</li>
+<li>Cada uno puede <b>modificar los datos de sus entidades</b>. Crear o borrar entidades y cambiar responsables o reparto es cosa de Admin y Suma.</li>
+<li>🗂 <b>Fichas</b>: datos del cliente por temas. 📝 <b>Registro de cambios</b>: quién ha cambiado qué, con «Deshacer».</li>
 <li><b>Reparto de la facturación</b>: en la ficha, botón «Reparto» (modal): añades o cambias las personas y su % de ese cliente; debajo del botón salen etiquetas con las iniciales y el %. Las personas a elegir son todo el equipo de Suma; en «Iniciales y retención» del modal se ajustan las iniciales de las etiquetas y la retención de IRPF de cada una. Lo que no suma 100 va «sin asignar» (con Alex). RUR, Dolors y Milimétrica no llevan reparto.</li>
 <li>El botón <b>📂</b> de cada fila (y el de la cabecera de la ficha) sube los <b>ficheros base de SAGE</b> de esa entidad.</li>
 <li><b>Responsable</b> se ve con iniciales; el nombre completo sale al pasar el ratón.</li>
@@ -22,6 +23,36 @@ return [
 </ul>
 <h4>Ojo</h4>
 <ul><li>Lo que pongas aquí (impuestos de cada cliente, cifras de cuenta de SAGE, estado) lo usan otras pantallas: Impuestos, Bancos, Facturas OCR…</li></ul>
+HTML],
+
+    'entidad.fichas' => ['titulo' => 'Fichas de la entidad', 'html' => <<<'HTML'
+<p>Datos del cliente organizados por temas (inmuebles, contratos, comunidad…). Cada ficha sigue una <b>plantilla</b> con subapartados; ningún campo es obligatorio y los vacíos no se ven.</p>
+<h4>Cómo se usa</h4>
+<ul>
+<li><b>+ Nueva ficha</b>: elige el tipo, ponle título y rellena lo que tengas. En los subapartados repetibles, «+ Añadir otro».</li>
+<li>Para algo que solo tiene esa ficha usa <b>Campos sueltos</b>. También hay notas, adjuntos y <b>enlaces</b> entre fichas (un contrato con sus inmuebles).</li>
+<li><b>Plantillas</b>: crea tipos nuevos o cambia sus campos; valen para todas las entidades.</li>
+</ul>
+<h4>Ojo</h4>
+<ul><li>Todo queda en el <b>registro de cambios</b>: se puede deshacer y recuperar lo borrado.</li></ul>
+HTML],
+
+    'entidad.cambios' => ['titulo' => 'Registro de cambios', 'html' => <<<'HTML'
+<p>Quién ha cambiado qué y cuándo en la entidad: datos, contactos, PU, impuestos, reparto, historial y fichas. En rojo lo que había y en verde lo que quedó.</p>
+<ul>
+<li><b>↶ Deshacer</b> devuelve ese cambio (o recupera lo borrado). Si algo se volvió a tocar después, avisa antes.</li>
+<li>Deshacer también queda anotado. No se deshace desde aquí el alta o borrado de una entidad entera.</li>
+<li>El registro empieza el 4/12/2026.</li>
+</ul>
+HTML],
+
+    'entidad.ficha-plantillas' => ['titulo' => 'Plantillas de ficha', 'html' => <<<'HTML'
+<p>Los tipos de ficha, comunes a todas las entidades: subapartados (repetibles o no) y sus campos.</p>
+<ul><li>Renombrar un campo conserva lo escrito. Quitarlo lo oculta; se recupera deshaciendo el cambio.</li><li>Una plantilla con fichas no se puede borrar.</li></ul>
+HTML],
+
+    'entidad.cambios-todos' => ['titulo' => 'Registro de cambios de todas las entidades', 'html' => <<<'HTML'
+<p>Los cambios de todas las entidades y de las plantillas de ficha, con quién los hizo. «↶ Deshacer» como en el de cada entidad.</p>
 HTML],
 
     'entidad.pu' => ['titulo' => 'PU de la entidad', 'html' => <<<'HTML'
@@ -33,7 +64,7 @@ HTML],
 <li>En la lista salen las miniaturas de las imágenes y el 📎 de los ficheros; clic para abrirlos. La ✕ de la ficha borra un adjunto (pide confirmación).</li>
 </ul>
 <h4>Ojo</h4>
-<ul><li>Borrar una PU borra también sus adjuntos. Añadir o borrar requiere permiso de edición de entidades.</li></ul>
+<ul><li>Borrar una PU quita también sus adjuntos; todo se recupera desde el <b>registro de cambios</b> de la entidad (📝).</li></ul>
 HTML],
 
     'todo' => ['titulo' => 'Tareas (TO-DO)', 'html' => <<<'HTML'

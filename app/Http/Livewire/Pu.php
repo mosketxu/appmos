@@ -131,14 +131,13 @@ class Pu extends Component
         $this->subidas = array_values($this->subidas);
     }
 
-    /** Borra un adjunto ya guardado (y su fichero). */
+    /** Quita un adjunto ya guardado. */
     public function quitarAdjunto(int $id): void
     {
         abort_unless(auth()->user()?->can('entidades.editar'), 403);
         $a = PuAdjunto::find($id);
         if ($a && ModelPu::whereKey($a->pu_id)->where('entidad_id', $this->entidad->id)->exists()) {
-            Storage::disk('local')->delete($a->ruta);
-            $a->delete();
+            $a->delete();   // el fichero se conserva: se puede deshacer desde «Cambios»
         }
     }
 
@@ -148,7 +147,7 @@ class Pu extends Component
         $pu = ModelPu::find($puId);
         if ($pu) {
             foreach ($pu->adjuntos as $a) {
-                Storage::disk('local')->delete($a->ruta);
+                $a->delete();
             }
             $pu->delete();
             // session()->flash('message', $entidad->entidad.' eliminado!');

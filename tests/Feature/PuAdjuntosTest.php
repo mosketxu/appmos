@@ -59,7 +59,7 @@ class PuAdjuntosTest extends TestCase
         $this->actingAs($u)->get(route('entidad.pu', $ent->id))->assertOk()->assertSee(route('entidad.pu.adjunto', $img->id), false);
     }
 
-    public function test_borrar_adjunto_y_pu_borra_ficheros(): void
+    public function test_borrar_adjunto_y_pu_conserva_los_ficheros_para_poder_deshacer(): void
     {
         Storage::fake('local');
         $ent = $this->entidad();
@@ -70,10 +70,10 @@ class PuAdjuntosTest extends TestCase
         $pu = Pu::where('destino', 'Web')->firstOrFail();
         [$a, $b] = $pu->adjuntos->all();
         $c->call('quitarAdjunto', $a->id);
-        Storage::disk('local')->assertMissing($a->ruta);
+        Storage::disk('local')->assertExists($a->ruta);
         $this->assertSame(1, PuAdjunto::count());
         $c->call('delete', $pu->id);
-        Storage::disk('local')->assertMissing($b->ruta);
+        Storage::disk('local')->assertExists($b->ruta);
         $this->assertSame(0, PuAdjunto::count());
     }
 

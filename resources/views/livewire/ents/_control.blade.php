@@ -19,7 +19,7 @@
         title="Ciclo de impuestos: {{ $nc }}{{ $puede ? ' (clic: pasa al siguiente)' : '' }}"
         class="px-1 py-0.5 text-xs border rounded-md whitespace-nowrap {{ $ok ? 'text-gray-600 border-gray-300 hover:bg-gray-100' : 'text-yellow-800 border-yellow-400 bg-yellow-50' }}">{{ $nc === 'Sin definir' ? '—' : (mb_strlen($nc) > 5 ? mb_substr($nc, 0, 4).'.' : $nc) }}</{{ $tag }}>
 @elseif ($c === 'responsable')
-    @php $sr = $sumas->firstWhere('id', $e->suma_id); @endphp
+    @php $sr = $sumas->firstWhere('id', $e->suma_id); $puede = auth()->user()->can('entidades.altas'); @endphp
     @if ($puede)
         {{-- Cerrado: solo las iniciales (ahorra espacio); al abrirlo, «Nombre (INI)»; el hover da el nombre entero --}}
         <select wire:change="cambiarResponsable({{ $e->id }}, $event.target.value)" title="{{ $sr ? $sr->nombre : 'Sin responsable' }} (se guarda al momento)"
