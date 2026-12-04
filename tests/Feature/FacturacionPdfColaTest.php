@@ -74,7 +74,7 @@ class FacturacionPdfColaTest extends TestCase
             'salida' => '12 facturas separadas', 'ficheros' => [['ruta' => '/mnt/f/OneDrive/Facturas/2026-09', 'nombre' => '2026-09', 'subido' => false]]]]]);
         $c->call('revisarTareas')
             ->assertSet('estado.Suma.fase', 'separado')
-            ->assertSee('12 facturas separadas');
+            ->assertSee('12 facturas separadas');   // sin «Generadas N facturas» se ve tal cual
 
         $c->call('enviarCorreos', 'Suma')->call('enviarCorreos', 'Suma');   // envío real en dos pasos
         $p2 = json_decode(DB::table('tareas')->where('proceso', 'pc.script')->orderByDesc('id')->first()->parametros, true);
@@ -176,6 +176,16 @@ class FacturacionPdfColaTest extends TestCase
         $this->trabajar(['ok' => true, 'pasos' => [['script' => 'herramientas/listar_destinatarios.py', 'ok' => true, 'codigo' => 0, 'salida' => $json, 'ficheros' => []]]]);
         $c->call('revisarTareas')->assertSet('soloLote.Suma', true)->assertSet('filtroEnviar.Suma', 'si');
         $this->assertCount(1, $c->instance()->destinatariosFiltrados['Suma']);
+    }
+
+    public function test_la_salida_de_facturas_dice_ok_o_solo_lo_que_falla(): void
+    {
+        $bien = "===== x =====\n53 paginas\nGeneradas 52 facturas en /x\n  16 correo(s) enviado(s).\n  AVISO: 36 PDF(s) sin destinatario en Appmos > Entidades.\n  Durcal -> Durcal 2026\ncopias: 16 enviada(s) copiada(s).";
+        $this->assertSame('✅ OK · 16 correo(s) enviado(s)', \App\Support\ResumenSalida::de($bien));
+        $mal = \App\Support\ResumenSalida::de($bien."\n  ACME  ->  NO copiada a Z:\\x: sin acceso\n  ERROR: 1 correo(s) fallaron.");
+        $this->assertStringContainsString('NO copiada', $mal);
+        $this->assertStringNotContainsString('Durcal', $mal);
+        $this->assertSame('pedido a los PCs', \App\Support\ResumenSalida::de('pedido a los PCs'));
     }
 
     public function test_generico_acepta_pdf_con_cabeceras_delante_y_las_quita(): void

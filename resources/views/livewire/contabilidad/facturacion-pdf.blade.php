@@ -51,7 +51,7 @@
     @endif
 
     {{-- Tarjeta "ancha" (2026-09-29): ocupa toda la fila, con lo suyo a la izquierda y a la derecha
-         la salida de su última ejecución (Suma/Balerga) o la página seleccionada en grande (Genérico).
+         los destinatarios (Suma/Balerga) o la página seleccionada en grande (Genérico).
          Estilos propios porque el app.css de Tailwind 2 está compilado y purgado. --}}
     <style>
         [x-cloak] { display:none !important; }
@@ -348,7 +348,6 @@
             @continue($proceso !== $id)
             @php($e = $estado[$id] ?? ['fase' => 'vacio', 'nombreOriginal' => null])
             @php($d = $destinatarios[$id] ?? null)
-            @php($suSalida = $salidaCliente[$id] ?? '')
             <div wire:key="cliente-{{ $id }}" class="p-4 bg-white border rounded-lg shadow tarjeta-ancha"@if ($id === 'Suma') style="--izq:clamp(34rem, 50%, 60rem)"@endif>
             <div class="fila-tarjeta">
             <div class="col-izq">
@@ -519,6 +518,9 @@
                                 <x-contabilidad.resultado-fichero :r="['ruta' => $d['lote']['rutaWindows']]" />
                             </div>
                         @endif
+                        @if (! empty($d['lote']['sin_correo']))
+                            <p class="mb-1 text-xs text-red-600">⚠️ Marcadas para enviar pero sin correo: {{ implode(' · ', $d['lote']['sin_correo']) }}</p>
+                        @endif
                         @if (! empty($d['lote']['sin_entidad']))
                             <p class="mb-1 text-xs text-red-600">⚠️ {{ count($d['lote']['sin_entidad']) }} factura(s) del lote {{ $d['lote']['dir'] }} no casan (ni por CIF ni por nombre) con ninguna entidad de Appmos: {{ implode(' · ', $d['lote']['sin_entidad']) }}</p>
                         @endif
@@ -582,13 +584,6 @@
                     @endif
                     </div>
                 </div>
-                @if ($suSalida !== '')
-                    @php($est = \App\Support\EstadoSalida::de($suSalida))
-                    <div class="p-4 mt-4 bg-gray-900 rounded-lg shadow" style="border-left:6px solid {{ $est['color'] }}">
-                        <h3 class="mb-2 text-sm font-semibold text-gray-300">{{ $est['icono'] }} Salida de {{ $c['label'] }}</h3>
-                        <pre class="overflow-auto text-xs text-green-400 whitespace-pre-wrap" style="max-height:30vh">{{ $suSalida }}</pre>
-                    </div>
-                @endif
             </div>
             </div>{{-- /fila-tarjeta --}}
             </div>
@@ -1073,6 +1068,6 @@
     </div>
 
 
-    @include('livewire.contabilidad._salida')
+    @include('livewire.contabilidad._salida', ['salida' => $solo !== '' ? \App\Support\ResumenSalida::de($salida) : $salida])
     </div>
 </div>

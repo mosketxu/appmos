@@ -53,7 +53,7 @@ class EnvioFacturas
                 }
             }
         }
-        $enLote = $sinEntidad = $sinEnvio = [];
+        $enLote = $sinEntidad = $sinEnvio = $sinCorreo = [];
         foreach ($lote['facturas'] ?? [] as $f) {
             $e = $nifs[self::nif($f['cif'] ?? '')] ?? $nombres[self::nombre($f['empresa'] ?? '')] ?? null;
             if (! $e) {
@@ -63,6 +63,9 @@ class EnvioFacturas
             $enLote[$e->id] = true;
             if (! $e->enviar_factura || ! str_contains((string) $e->factura_mail, '@')) {
                 $sinEnvio[] = $f['empresa'];
+                if ($e->enviar_factura) {
+                    $sinCorreo[] = $f['empresa'];
+                }
             }
         }
         $filas = [];
@@ -80,6 +83,7 @@ class EnvioFacturas
             unset($lote['sin_cliente']);
             $lote['sin_entidad'] = array_values(array_unique($sinEntidad));
             $lote['sin_envio'] = array_values(array_unique($sinEnvio));
+            $lote['sin_correo'] = array_values(array_unique($sinCorreo));
         }
 
         return ['filas' => $filas, 'lote' => $lote];
