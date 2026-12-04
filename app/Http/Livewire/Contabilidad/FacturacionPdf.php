@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use App\Support\ColaTareas;
+use App\Support\EnvioFacturas;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -452,7 +453,7 @@ class FacturacionPdf extends Component
             return;
         }
         if (! empty($this->cambios[$cliente])) {
-            $this->salida .= "\n\n⚠️ {$cliente}: hay cambios de destinatarios sin guardar en el TODO. Pulsa «Guardar en TODO» (o descártalos) antes de enviar: el envío lee el Excel.";
+            $this->salida .= "\n\n⚠️ {$cliente}: hay cambios de destinatarios sin guardar. Pulsa «Guardar» (o descártalos) antes de enviar.";
             return;
         }
         if ($this->avisosPendientes($cliente)) {
@@ -505,7 +506,7 @@ class FacturacionPdf extends Component
             return;
         }
         if (! empty($this->cambios[$cliente])) {
-            $this->salida .= "\n\n⚠️ {$cliente}: hay cambios de destinatarios sin guardar en el TODO. Guárdalos o descártalos antes de la prueba: usa el Excel.";
+            $this->salida .= "\n\n⚠️ {$cliente}: hay cambios de destinatarios sin guardar. Guárdalos o descártalos antes de la prueba.";
             return;
         }
         $correo = (string) auth()->user()?->email;
@@ -546,11 +547,12 @@ class FacturacionPdf extends Component
         }
 
         $etiqueta = "Acciones PDF · {$cliente} ({$etiquetaSufijo})";
+        $deEntidades = $enviar && self::usaEntidades($cliente) ? $this->ficheroDestinatarios() : null;
         if ($this->remoto()) {
             // El PDF viaja como entrada de la tarea: el PC lo deja en <Cliente>\Entrada con nombre nuevo (el script lo archiva)
             $this->resultados[$cliente] = [];
             $pasos = [[
-                'script' => 'procesar_facturas.py', 'args' => array_merge(['--client', $cliente, '--input', '{E0}', $enviar ? '--send' : '--no-mail'], $extra),
+                'script' => 'procesar_facturas.py', 'args' => array_merge(['--client', $cliente, '--input', '{E0}', $enviar ? '--send' : '--no-mail'], $deEntidades ? ['--destinatarios', '{E1}'] : [], $extra),
                 'timeout' => 180, 'etiqueta' => $etiqueta,
             ]];
             // Balerga: tras el envío real, la remesa de adeudos para el Sabadell sale sola (1-dic-2026); el botón «Regenerar remesa» la repite
@@ -558,7 +560,8 @@ class FacturacionPdf extends Component
                 $pasos[] = $this->pasoRemesa();
             }
             $this->lanzarEnCola($pasos, [
-                'entradas' => [['ruta' => $rutaMasterAbs, 'nombre' => date('Ymd_His').'_'.basename($rutaMasterAbs), 'dir' => "{$cliente}/Entrada"]],
+                'entradas' => array_merge([['ruta' => $rutaMasterAbs, 'nombre' => date('Ymd_His').'_'.basename($rutaMasterAbs), 'dir' => "{$cliente}/Entrada"]],
+                    $deEntidades ? [['ruta' => $deEntidades, 'nombre' => 'destinatarios.json', 'dir' => "{$cliente}/_tmp"]] : []),
                 'resultados' => $cliente, 'post' => 'postProcesarFacturas', 'ctx' => ['cliente' => $cliente, 'enviar' => $enviar && ! $extra],   // con --prueba la fase no avanza
             ]);
             return false;   // la fase avanza cuando el PC termina (postProcesarFacturas)
@@ -584,7 +587,7 @@ class FacturacionPdf extends Component
 
         $args = [$this->pythonBin(), 'procesar_facturas.py', '--client', $cliente, '--input', $rutaCopia];
         $args[] = $enviar ? '--send' : '--no-mail';
-        $args = array_merge($args, $extra);
+        $args = array_merge($args, $deEntidades ? ['--destinatarios', $deEntidades] : [], $extra);
 
         $inicio = strlen($this->salida);
         $this->salida .= "\n\n===== ".date('H:i:s')." {$etiqueta} =====\n";
@@ -1120,7 +1123,7 @@ class FacturacionPdf extends Component
             return;
         }
         if ($this->remoto()) {
-            $this->lanzarEnCola([['script' => 'herramientas/listar_destinatarios.py', 'args' => ['--client', $cliente], 'timeout' => 60,
+            $this->lanzarEnCola([['script' => 'herramientas/listar_destinatarios.py', 'args' => array_merge(['--client', $cliente], self::usaEntidades($cliente) ? ['--solo-lote'] : []), 'timeout' => 60,
                 'etiqueta' => "Acciones PDF · {$cliente} · destinatarios"]],
                 ['post' => 'postDestinatarios', 'ctx' => ['cliente' => $cliente, 'ini' => strlen($this->salida)]]);
             return;
@@ -1132,7 +1135,7 @@ class FacturacionPdf extends Component
 
         try {
             $result = Process::path($this->scriptDir())->timeout(60)
-                ->run([$this->pythonBin(), 'herramientas/listar_destinatarios.py', '--client', $cliente]);
+                ->run(array_merge([$this->pythonBin(), 'herramientas/listar_destinatarios.py', '--client', $cliente], self::usaEntidades($cliente) ? ['--solo-lote'] : []));
 
             if (! $result->successful()) {
                 $this->destinatarios[$cliente] = ['error' => trim($result->errorOutput()."\n".$result->output())];
@@ -1145,13 +1148,7 @@ class FacturacionPdf extends Component
                 return;
             }
 
-            $this->destinatarios[$cliente] = [
-                'filas' => $data['filas'] ?? [],
-                'xlsxPathWindows' => $this->rutaWindows($data['xlsx_path'] ?? ''),
-                'xlsxUrl' => $this->fileUrl($data['xlsx_path'] ?? ''),
-                'avisos' => $data['avisos'] ?? [],
-                'lote' => $this->contrastarConEntidades($data['lote'] ?? null),
-            ];
+            $this->destinatarios[$cliente] = $this->listaDestinatarios($cliente, $data);
         } catch (\Throwable $e) {
             $this->destinatarios[$cliente] = ['error' => $e->getMessage()];
         }
@@ -1169,46 +1166,37 @@ class FacturacionPdf extends Component
             $this->destinatarios[$cliente] = ['error' => is_array($data) && isset($data['error']) ? $data['error'] : ($texto ?: 'Respuesta no reconocida del PC.')];
             return;
         }
-        $this->destinatarios[$cliente] = [
+        $this->destinatarios[$cliente] = $this->listaDestinatarios($cliente, $data);
+    }
+
+    /** Suma: los destinatarios salen de Entidades (4-dic-2026). Balerga sigue con su Excel. */
+    public static function usaEntidades(string $cliente): bool
+    {
+        return $cliente === 'Suma';
+    }
+
+    /** Lo que se enseña en la columna Destinatarios a partir de lo que devuelve listar_destinatarios.py. */
+    protected function listaDestinatarios(string $cliente, array $data): array
+    {
+        if (self::usaEntidades($cliente)) {
+            return EnvioFacturas::pantalla($data['lote'] ?? null) + ['avisos' => $data['avisos'] ?? [], 'xlsxPathWindows' => '', 'xlsxUrl' => ''];
+        }
+
+        return [
             'filas' => $data['filas'] ?? [],
             'xlsxPathWindows' => $this->rutaWindows($data['xlsx_path'] ?? ''),
             'xlsxUrl' => $this->fileUrl($data['xlsx_path'] ?? ''),
             'avisos' => $data['avisos'] ?? [],
-            'lote' => $this->contrastarConEntidades($data['lote'] ?? null),
+            'lote' => $data['lote'] ?? null,
         ];
     }
 
-    /**
-     * Las facturas del lote se contrastan contra Entidades (4-dic-2026), no contra el Excel: primero por CIF y, si no, por nombre o alias.
-     * Añade 'sin_entidad' (no son ninguna entidad) y 'sin_envio' (son entidad pero no tienen fila en la lista de envío del Excel).
-     */
-    protected function contrastarConEntidades(?array $lote): ?array
+    /** Fichero con los destinatarios de Entidades que acompaña a la tarea de envío (carpeta privada de Appmos). */
+    protected function ficheroDestinatarios(): string
     {
-        if (! $lote || empty($lote['dir'])) {
-            return $lote;
-        }
-        $nif = fn ($v) => preg_replace('/^ES/', '', preg_replace('/[^A-Z0-9]/', '', mb_strtoupper((string) $v)));
-        $nombre = fn ($v) => preg_replace('/(SLU|SLP|SL|SAU|SA)$/', '', preg_replace('/[^A-Z0-9]/', '', mb_strtoupper(Str::ascii((string) $v))));
-        $nifs = $nombres = [];
-        foreach (DB::table('entidades')->whereNull('deleted_at')->get(['entidad', 'alias', 'nif']) as $e) {   // todas, sin el filtro por usuario del modelo
-            $nifs[$nif($e->nif)] = true;
-            $nombres[$nombre($e->entidad)] = true;
-            $nombres[$nombre($e->alias)] = true;
-        }
-        unset($nifs[''], $nombres['']);
-        $sinCliente = $lote['sin_cliente'] ?? [];
-        // un PC con el script antiguo no manda 'facturas': solo se pueden contrastar por nombre las que no están en el Excel
-        $facturas = $lote['facturas'] ?? array_map(fn ($n) => ['empresa' => $n, 'cif' => ''], $sinCliente);
-        $sin = [];
-        foreach ($facturas as $f) {
-            if (! isset($nifs[$nif($f['cif'] ?? '')]) && ! isset($nombres[$nombre($f['empresa'] ?? '')])) {
-                $sin[] = $f['empresa'] ?: ($f['factura'] ?? '?');
-            }
-        }
-        $lote['sin_entidad'] = array_values(array_unique($sin));
-        $lote['sin_envio'] = array_values(array_diff($sinCliente, $lote['sin_entidad']));
+        Storage::disk('local')->put('facturacion-pdf/destinatarios-suma.json', json_encode(['entidades' => EnvioFacturas::paraTarea()], JSON_UNESCAPED_UNICODE));
 
-        return $lote;
+        return Storage::disk('local')->path('facturacion-pdf/destinatarios-suma.json');
     }
 
     /**
@@ -1272,6 +1260,12 @@ class FacturacionPdf extends Component
             $lista[] = ['fila' => (int) $fila, 'cliente' => $c['cliente']] + array_intersect_key($c, ['mail' => 1, 'enviar' => 1, 'estado' => 1, 'idioma' => 1]);
         }
         if (! isset($this->clientes()[$cliente]) || ! $lista) {
+            return;
+        }
+        if (self::usaEntidades($cliente)) {
+            $n = EnvioFacturas::guardar($this->cambios[$cliente]);
+            unset($this->cambios[$cliente]);
+            $this->salida .= "\n\n[".date('H:i:s')."] ✔ {$cliente}: guardado en Entidades ({$n} entidad(es)).";
             return;
         }
         $args = ['--client', $cliente, '--cambios', json_encode($lista, JSON_UNESCAPED_UNICODE)];

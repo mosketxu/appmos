@@ -477,10 +477,10 @@
                                     class="text-xs text-gray-500 underline hover:text-gray-700">Descartar</button>
                             @endif
                             <button type="button" wire:click="guardarCambios('{{ $id }}')" wire:loading.attr="disabled" @disabled(! $nCambios)
-                                title="Aquí se cambia si se envía a cada cliente (pulsa «sí/no»), su correo (escríbelo en la casilla), su idioma (ES/EN), o se le da de baja (pulsa sobre su estado: va rotando activo, baja, inactivo, liquidada). Los cambios quedan marcados en amarillo y NO se escriben en el Excel ToDO Alex hasta que pulses este botón: entonces un PC abre el Excel, aplica todos los cambios de una vez y lo guarda. Hasta guardarlos, el envío de correos no los usa{{ $nCambios ? ' (ahora hay '.$nCambios.' pendiente(s))' : ' (ahora no hay nada pendiente)' }}."
+                                title="{{ $id === 'Suma' ? 'Los cambios marcados en amarillo (enviar, correo, idioma) se guardan en Entidades al pulsar este botón. El estado, CC, CCO y contacto se cambian en la ficha de la entidad.' : 'Aquí se cambia si se envía a cada cliente, su correo, su idioma o su estado. Los cambios en amarillo se escriben en el Excel al pulsar este botón; hasta entonces el envío no los usa.' }}"
                                 class="px-3 py-1.5 text-sm font-semibold rounded-md shadow"
                                 style="{{ $nCambios ? 'background:#f59e0b;color:#fff' : 'background:#e5e7eb;color:#9ca3af;cursor:default' }}">
-                                💾 Guardar en TODO{{ $nCambios ? " ({$nCambios})" : '' }}
+                                💾 {{ $id === 'Suma' ? 'Guardar en Entidades' : 'Guardar en TODO' }}{{ $nCambios ? " ({$nCambios})" : '' }}
                             </button>
                         </div>
                     </div>
@@ -517,7 +517,7 @@
                             <p class="mb-1 text-xs text-red-600">⚠️ {{ count($d['lote']['sin_entidad']) }} factura(s) del lote {{ $d['lote']['dir'] }} no casan (ni por CIF ni por nombre) con ninguna entidad de Appmos: {{ implode(' · ', $d['lote']['sin_entidad']) }}</p>
                         @endif
                         @if (! empty($d['lote']['sin_envio']))
-                            <p class="mb-1 text-xs text-amber-600">ℹ️ En Entidades pero sin fila en la lista de envío (ToDO Alex), no se les manda correo: {{ implode(' · ', $d['lote']['sin_envio']) }}</p>
+                            <p class="mb-1 text-xs text-amber-600">ℹ️ {{ count($d['lote']['sin_envio']) }} factura(s) sin envío (la entidad no tiene «enviar factura» o no tiene correo): {{ implode(' · ', $d['lote']['sin_envio']) }}</p>
                         @endif
                         @if (! empty($d['xlsxPathWindows']))
                             <div class="mb-2">
@@ -561,9 +561,13 @@
                                                 @php($ciclo = ['activo' => 'baja', 'baja' => 'inactivo', 'inactivo' => 'liquidada'])
                                                 @php($sig = $activa ? 'baja' : ($ciclo[$est] ?? 'activo'))
                                                 @php($col = $activa ? ['#dcfce7', '#86efac', '#166534'] : (str_starts_with($est, 'baja') ? ['#fee2e2', '#fca5a5', '#991b1b'] : (str_starts_with($est, 'liquid') ? ['#e5e7eb', '#9ca3af', '#374151'] : ['#fef3c7', '#fcd34d', '#92400e'])))
+                                                @if ($id === 'Suma')
+                                                <span title="El estado se cambia en la ficha de la entidad" style="display:inline-block;padding:1px 10px;border-radius:9999px;font-size:.75rem;font-weight:600;border:1px solid {{ $col[1] }};background:{{ $col[0] }};color:{{ $col[2] }}">{{ $activa ? 'activo' : $fila['estado'] }}</span>
+                                                @else
                                                 <button type="button" wire:click="cambiarEstado('{{ $id }}', {{ $fila['fila'] }}, '{{ $sig }}')"
                                                     title="Pulsa para cambiar a «{{ $sig }}» (activo → baja → inactivo → liquidada → activo)"
                                                     style="display:inline-block;padding:1px 10px;border-radius:9999px;font-size:.75rem;font-weight:600;border:1px solid {{ $col[1] }};background:{{ $col[0] }};color:{{ $col[2] }}">{{ $activa ? 'activo' : $fila['estado'] }}</button>
+                                                @endif
                                             </td>
                                         </tr>
                                     @empty

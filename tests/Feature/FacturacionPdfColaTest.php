@@ -57,6 +57,7 @@ class FacturacionPdfColaTest extends TestCase
 
     public function test_separar_y_enviar_pasan_por_el_pc(): void
     {
+        $this->tablaEntidades();
         $c = Livewire::test(FacturacionPdf::class)
             ->set('archivo.Suma', UploadedFile::fake()->create('listado.pdf', 20, 'application/pdf'))
             ->call('separarPdf', 'Suma')
@@ -73,12 +74,12 @@ class FacturacionPdfColaTest extends TestCase
             'salida' => '12 facturas separadas', 'ficheros' => [['ruta' => '/mnt/f/OneDrive/Facturas/2026-09', 'nombre' => '2026-09', 'subido' => false]]]]]);
         $c->call('revisarTareas')
             ->assertSet('estado.Suma.fase', 'separado')
-            ->assertSee('12 facturas separadas')
-            ->assertSee('F:\OneDrive\Facturas\2026-09');
+            ->assertSee('12 facturas separadas');
 
-        $c->call('enviarCorreos', 'Suma');
+        $c->call('enviarCorreos', 'Suma')->call('enviarCorreos', 'Suma');   // envío real en dos pasos
         $p2 = json_decode(DB::table('tareas')->where('proceso', 'pc.script')->orderByDesc('id')->first()->parametros, true);
-        $this->assertSame(['--client', 'Suma', '--input', '{E0}', '--send'], $p2['pasos'][0]['args']);
+        $this->assertSame(['--client', 'Suma', '--input', '{E0}', '--send', '--destinatarios', '{E1}'], $p2['pasos'][0]['args']);
+        $this->assertSame('Suma/_tmp', $p2['entradas'][1]['dir']);
         $this->trabajar(['ok' => true, 'pasos' => [['script' => 'procesar_facturas.py', 'ok' => true, 'codigo' => 0, 'salida' => 'enviados', 'ficheros' => []]]]);
         $c->call('revisarTareas')->assertSet('estado.Suma.fase', 'enviado');
     }
@@ -124,33 +125,47 @@ class FacturacionPdfColaTest extends TestCase
 
     public function test_cargar_destinatarios_lee_el_json_del_pc_sin_ensuciar_la_salida(): void
     {
-        $c = Livewire::test(FacturacionPdf::class)->call('cargarDestinatarios', 'Suma');
+        $c = Livewire::test(FacturacionPdf::class)->call('cargarDestinatarios', 'Balerga');
         $json = json_encode(['filas' => [['enviar' => true, 'cliente' => 'X', 'mail' => 'x@y.es', 'idioma' => '']], 'xlsx_path' => '/mnt/f/OneDrive/ToDO.xlsx', 'avisos' => []]);
         $this->trabajar(['ok' => true, 'pasos' => [['script' => 'herramientas/listar_destinatarios.py', 'ok' => true, 'codigo' => 0, 'salida' => $json, 'ficheros' => []]]]);
         $c->call('revisarTareas');
-        $this->assertSame('F:\OneDrive\ToDO.xlsx', $c->get('destinatarios.Suma.xlsxPathWindows'));
-        $this->assertCount(1, $c->get('destinatarios.Suma.filas'));
+        $this->assertSame('F:\OneDrive\ToDO.xlsx', $c->get('destinatarios.Balerga.xlsxPathWindows'));
+        $this->assertCount(1, $c->get('destinatarios.Balerga.filas'));
         $this->assertStringNotContainsString('filas', $c->get('salida'));
         $this->assertStringNotContainsString('pedido a los PCs', $c->get('salida'));
     }
 
-    public function test_las_facturas_del_lote_se_contrastan_con_entidades(): void
+    private function tablaEntidades(): void
     {
         Schema::dropIfExists('entidades');
         Schema::create('entidades', function ($t) {
             $t->id();
-            $t->string('entidad');
-            $t->string('alias')->nullable();
-            $t->string('nif')->nullable();
+            foreach (['entidad', 'alias', 'nif', 'idioma', 'factura_mail', 'factura_cc', 'factura_bcc', 'factura_contacto', 'factura_sexo'] as $c) {
+                $t->string($c)->nullable();
+            }
+            $t->boolean('enviar_factura')->default(false);
+            $t->boolean('facturar')->default(true);
+            $t->integer('estado')->default(1);
             $t->softDeletes();
+            $t->timestamps();
         });
-        DB::table('entidades')->insert([['entidad' => 'Forza Andina Capital SL', 'alias' => null, 'nif' => 'B-11111111'], ['entidad' => 'Otra, S.L.', 'alias' => null, 'nif' => null]]);
-        $m = new \ReflectionMethod(FacturacionPdf::class, 'contrastarConEntidades');
-        $l = $m->invoke(new FacturacionPdf(), ['dir' => '2026-11', 'sin_cliente' => ['FORZA ANDINA CAPITAL, S.L.', 'Nadie SA'], 'facturas' => [
+        DB::table('entidades')->insert([
+            ['id' => 1, 'entidad' => 'Forza Andina Capital SL', 'nif' => 'B-11111111', 'enviar_factura' => false, 'factura_mail' => null],
+            ['id' => 2, 'entidad' => 'Otra, S.L.', 'nif' => null, 'enviar_factura' => true, 'factura_mail' => 'a@otra.es'],
+        ]);
+    }
+
+    public function test_las_facturas_del_lote_se_contrastan_con_entidades(): void
+    {
+        $this->tablaEntidades();
+        $r = \App\Support\EnvioFacturas::pantalla(['dir' => '2026-11', 'facturas' => [
             ['empresa' => 'FORZA ANDINA CAPITAL, S.L.', 'cif' => 'ESB11111111'], ['empresa' => 'OTRA SL', 'cif' => ''], ['empresa' => 'Nadie SA', 'cif' => 'B22222222'],
         ]]);
-        $this->assertSame(['Nadie SA'], $l['sin_entidad']);
-        $this->assertSame(['FORZA ANDINA CAPITAL, S.L.'], $l['sin_envio']);
+        $this->assertSame(['Nadie SA'], $r['lote']['sin_entidad']);
+        $this->assertSame(['FORZA ANDINA CAPITAL, S.L.'], $r['lote']['sin_envio']);
+        $this->assertCount(2, array_filter($r['filas'], fn ($f) => $f['en_lote']));
+        \App\Support\EnvioFacturas::guardar([1 => ['enviar' => '1', 'mail' => 'b@forza.es', 'cliente' => 'x']]);
+        $this->assertSame('b@forza.es', collect(\App\Support\EnvioFacturas::paraTarea())->firstWhere('id', 1)['mail']);
     }
 
     public function test_generico_acepta_pdf_con_cabeceras_delante_y_las_quita(): void

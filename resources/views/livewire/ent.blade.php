@@ -175,6 +175,43 @@
             </div>
             <hr class="my-2">
             <div class="px-2 mx-2 mt-2 mb-1 rounded-md bg-blue-50">
+                <h3 class="font-semibold ">Envío de facturas por correo (Suma)</h3>
+            </div>
+            <div class="grid grid-cols-1 gap-4 mx-2 md:grid-cols-7">
+                <div class="w-full form-item">
+                    <x-jet-label class="inline-flex items-center mt-6">
+                        <x-input.checkbox wire:model.defer="entidad.enviar_factura" class="w-4 h-4 form-checkbox"/><span class="ml-2 text-gray-700">Enviar factura</span>
+                    </x-jet-label>
+                </div>
+                <div class="w-full form-item md:col-span-2">
+                    <x-jet-label for="factura_mail">Para</x-jet-label>
+                    <x-jet-input wire:model.defer="entidad.factura_mail" type="text" id="factura_mail" class="w-full" placeholder="uno@x.com; otro@x.com"/>
+                    <x-jet-input-error for="entidad.factura_mail" class="mt-2" />
+                </div>
+                <div class="w-full form-item ">
+                    <x-jet-label for="factura_cc">CC</x-jet-label>
+                    <x-jet-input wire:model.defer="entidad.factura_cc" type="text" id="factura_cc" class="w-full" placeholder=""/>
+                    <x-jet-input-error for="entidad.factura_cc" class="mt-2" />
+                </div>
+                <div class="w-full form-item ">
+                    <x-jet-label for="factura_bcc">CCO</x-jet-label>
+                    <x-jet-input wire:model.defer="entidad.factura_bcc" type="text" id="factura_bcc" class="w-full" placeholder=""/>
+                    <x-jet-input-error for="entidad.factura_bcc" class="mt-2" />
+                </div>
+                <div class="w-full form-item ">
+                    <x-jet-label for="factura_contacto">Contacto (saludo)</x-jet-label>
+                    <x-jet-input wire:model.defer="entidad.factura_contacto" type="text" id="factura_contacto" class="w-full" placeholder=""/>
+                    <x-jet-input-error for="entidad.factura_contacto" class="mt-2" />
+                </div>
+                <div class="w-full form-item">
+                    <x-jet-label for="factura_sexo">Saludo</x-jet-label>
+                    <select wire:model.defer="entidad.factura_sexo" id="factura_sexo" class="w-full text-sm border-gray-300 rounded-md">
+                        <option value="">—</option><option value="M">Apreciado</option><option value="F">Apreciada</option><option value="X">Apreciados</option>
+                    </select>
+                </div>
+            </div>
+            <hr class="my-2">
+            <div class="px-2 mx-2 mt-2 mb-1 rounded-md bg-blue-50">
                 <h3 class="font-semibold ">Datos Facturación</h3>
             </div>
             <div class="grid grid-cols-1 gap-4 mx-2 md:grid-cols-7">

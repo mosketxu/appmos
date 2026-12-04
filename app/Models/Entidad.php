@@ -29,7 +29,8 @@ class Entidad extends Model
                         'tipoiva',
                         'codigo_empresa_sage','contrapartida','retencion','persona_fj','cuentacontable_cliente','digitos_cuenta','codigo_cliente','codigo_proveedor','cuentacontable_proveedor','cnae','epigrafe_iae','observaciones','mail_peticion_check','mail_peticion','mail_peticion_asunto','mail_peticion_cc',
                         'suma_id','suma_id','cliente','proveedor','contacto',
-                        'estado','facturar','enviar','created_at'];
+                        'estado','facturar','enviar','created_at',
+                        'enviar_factura','factura_mail','factura_cc','factura_bcc','factura_contacto','factura_sexo'];
 
     const STATUSES =[
         '0'=>'Baja',
