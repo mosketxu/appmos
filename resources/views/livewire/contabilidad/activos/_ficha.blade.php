@@ -1,0 +1,34 @@
+@php $in = 'w-full text-sm border-gray-300 rounded-md'; @endphp
+<div style="position:fixed;inset:0;z-index:60;background:rgba(17,24,39,.55);display:flex;padding:3vh 12px;overflow-y:auto">
+    <div class="p-4 space-y-3 bg-white rounded-lg shadow-xl" style="width:100%;max-width:760px;margin:auto">
+        <div class="flex justify-between">
+            <h2 class="text-lg font-semibold">{{ $editId ? 'Editar activo' : 'Nuevo activo' }}</h2>
+            <button type="button" wire:click="cerrarFicha" class="px-2 text-xl text-gray-500">✕</button>
+        </div>
+        <datalist id="activo-cuentas">@foreach ($cuentas as $c)<option value="{{ $c['cuenta'] }}">{{ $c['nombre'] }}</option>@endforeach</datalist>
+        <div class="grid gap-2 md:grid-cols-3">
+            @foreach ([
+                ['proveedor', 'Proveedor', 'text', 2], ['num_factura', 'Nº de factura', 'text', 1], ['descripcion', 'Descripción', 'text', 3],
+                ['importe', 'Importe a activar (sin IVA)', 'text', 1], ['fecha_adquisicion', 'Fecha de adquisición', 'date', 1], ['fecha_inicio', 'Comienza a amortizar', 'date', 1],
+                ['cuenta', 'Cuenta de inmovilizado', 'cuenta', 1], ['cuenta_nombre', 'Nombre de la cuenta', 'text', 2],
+                ['cuenta_gasto', 'Cuenta de gasto (68x)', 'text', 1], ['cuenta_amort', 'Amort. acumulada (28x)', 'text', 1], ['valor_residual', 'Valor residual', 'text', 1],
+                ['anios', 'Años de vida útil', 'text', 1], ['meses', 'Meses', 'text', 1], ['empleado', 'Empleado (si es nómina)', 'text', 1],
+                ['fecha_baja', 'Fecha de baja', 'date', 1], ['motivo_baja', 'Motivo de la baja', 'text', 2], ['observaciones', 'Observaciones', 'text', 3],
+            ] as [$k, $t, $tipo, $ancho])
+                <label class="block text-xs text-gray-600" style="grid-column:span {{ $ancho }} / span {{ $ancho }}">{{ $t }}
+                    <input type="{{ $tipo === 'cuenta' ? 'text' : $tipo }}" @if ($tipo === 'cuenta') list="activo-cuentas" @endif
+                           @if (in_array($k, ['cuenta', 'anios', 'meses', 'fecha_adquisicion'])) wire:model.blur="f.{{ $k }}" @else wire:model="f.{{ $k }}" @endif class="{{ $in }}">
+                </label>
+            @endforeach
+        </div>
+        @php $imp = (float) str_replace(',', '.', str_contains($f['importe'] ?? '', ',') ? str_replace('.', '', $f['importe']) : ($f['importe'] ?? '0')); @endphp
+        <p class="text-xs text-gray-500">@if ($imp && (int) ($f['meses'] ?? 0) > 0)Cuota mensual aproximada: <b>{{ number_format($imp / (int) $f['meses'], 2, ',', '.') }} €</b>. @endif Si no empieza el día 1, el primer mes se prorratea por días.</p>
+        @if ($error)<div style="padding:.4rem .6rem; background:#fee2e2; border:1px solid #dc2626; border-radius:.4rem; color:#7f1d1d; font-size:.85rem">{{ $error }}</div>@endif
+        @if ($aviso)<div style="padding:.4rem .6rem; background:#fef3c7; border:1px solid #d97706; border-radius:.4rem; color:#78350f; font-size:.85rem">⚠️ {{ $aviso }}</div>@endif
+        <div class="flex justify-end gap-2">
+            <button type="button" wire:click="cerrarFicha" class="{{ $gris }}">Cancelar</button>
+            @if ($aviso)<button type="button" wire:click="guardar(true)" class="{{ $boton }}">Sí, guardar</button>
+            @else<button type="button" wire:click="guardar" class="{{ $boton }}">Guardar</button>@endif
+        </div>
+    </div>
+</div>

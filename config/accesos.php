@@ -82,6 +82,7 @@ return [
         ]],
         'contabilidad.procesosmensuales' => ['prefijo' => 'proceso.pm.', 'lista' => [
             'certificados' => 'Certificados por caducar',
+            'activos' => 'Activos y amortizaciones',
             'limpieza' => 'Limpieza de OneDrive',
             'nuevo_cliente' => 'Nuevo cliente (alta desde el correo de Marta)',
             'informes_balerga' => 'Informes de Balerga (en la pestaña Balerga)',
