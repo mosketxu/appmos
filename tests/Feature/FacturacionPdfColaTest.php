@@ -134,6 +134,25 @@ class FacturacionPdfColaTest extends TestCase
         $this->assertStringNotContainsString('pedido a los PCs', $c->get('salida'));
     }
 
+    public function test_las_facturas_del_lote_se_contrastan_con_entidades(): void
+    {
+        Schema::dropIfExists('entidades');
+        Schema::create('entidades', function ($t) {
+            $t->id();
+            $t->string('entidad');
+            $t->string('alias')->nullable();
+            $t->string('nif')->nullable();
+            $t->softDeletes();
+        });
+        DB::table('entidades')->insert([['entidad' => 'Forza Andina Capital SL', 'alias' => null, 'nif' => 'B-11111111'], ['entidad' => 'Otra, S.L.', 'alias' => null, 'nif' => null]]);
+        $m = new \ReflectionMethod(FacturacionPdf::class, 'contrastarConEntidades');
+        $l = $m->invoke(new FacturacionPdf(), ['dir' => '2026-11', 'sin_cliente' => ['FORZA ANDINA CAPITAL, S.L.', 'Nadie SA'], 'facturas' => [
+            ['empresa' => 'FORZA ANDINA CAPITAL, S.L.', 'cif' => 'ESB11111111'], ['empresa' => 'OTRA SL', 'cif' => ''], ['empresa' => 'Nadie SA', 'cif' => 'B22222222'],
+        ]]);
+        $this->assertSame(['Nadie SA'], $l['sin_entidad']);
+        $this->assertSame(['FORZA ANDINA CAPITAL, S.L.'], $l['sin_envio']);
+    }
+
     public function test_generico_acepta_pdf_con_cabeceras_delante_y_las_quita(): void
     {
         $f = UploadedFile::fake()->createWithContent('2600245.pdf', "date: Tue, 28 Jul 2026\r\nfrom: x\r\n\r\n%PDF-1.4\n%%EOF\n");

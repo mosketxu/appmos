@@ -1150,8 +1150,7 @@ class FacturacionPdf extends Component
                 'xlsxPathWindows' => $this->rutaWindows($data['xlsx_path'] ?? ''),
                 'xlsxUrl' => $this->fileUrl($data['xlsx_path'] ?? ''),
                 'avisos' => $data['avisos'] ?? [],
-            'lote' => $data['lote'] ?? null,
-                'lote' => $data['lote'] ?? null,
+                'lote' => $this->contrastarConEntidades($data['lote'] ?? null),
             ];
         } catch (\Throwable $e) {
             $this->destinatarios[$cliente] = ['error' => $e->getMessage()];
@@ -1175,8 +1174,41 @@ class FacturacionPdf extends Component
             'xlsxPathWindows' => $this->rutaWindows($data['xlsx_path'] ?? ''),
             'xlsxUrl' => $this->fileUrl($data['xlsx_path'] ?? ''),
             'avisos' => $data['avisos'] ?? [],
-            'lote' => $data['lote'] ?? null,
+            'lote' => $this->contrastarConEntidades($data['lote'] ?? null),
         ];
+    }
+
+    /**
+     * Las facturas del lote se contrastan contra Entidades (4-dic-2026), no contra el Excel: primero por CIF y, si no, por nombre o alias.
+     * Añade 'sin_entidad' (no son ninguna entidad) y 'sin_envio' (son entidad pero no tienen fila en la lista de envío del Excel).
+     */
+    protected function contrastarConEntidades(?array $lote): ?array
+    {
+        if (! $lote || empty($lote['dir'])) {
+            return $lote;
+        }
+        $nif = fn ($v) => preg_replace('/^ES/', '', preg_replace('/[^A-Z0-9]/', '', mb_strtoupper((string) $v)));
+        $nombre = fn ($v) => preg_replace('/(SLU|SLP|SL|SAU|SA)$/', '', preg_replace('/[^A-Z0-9]/', '', mb_strtoupper(Str::ascii((string) $v))));
+        $nifs = $nombres = [];
+        foreach (DB::table('entidades')->whereNull('deleted_at')->get(['entidad', 'alias', 'nif']) as $e) {   // todas, sin el filtro por usuario del modelo
+            $nifs[$nif($e->nif)] = true;
+            $nombres[$nombre($e->entidad)] = true;
+            $nombres[$nombre($e->alias)] = true;
+        }
+        unset($nifs[''], $nombres['']);
+        $sinCliente = $lote['sin_cliente'] ?? [];
+        // un PC con el script antiguo no manda 'facturas': solo se pueden contrastar por nombre las que no están en el Excel
+        $facturas = $lote['facturas'] ?? array_map(fn ($n) => ['empresa' => $n, 'cif' => ''], $sinCliente);
+        $sin = [];
+        foreach ($facturas as $f) {
+            if (! isset($nifs[$nif($f['cif'] ?? '')]) && ! isset($nombres[$nombre($f['empresa'] ?? '')])) {
+                $sin[] = $f['empresa'] ?: ($f['factura'] ?? '?');
+            }
+        }
+        $lote['sin_entidad'] = array_values(array_unique($sin));
+        $lote['sin_envio'] = array_values(array_diff($sinCliente, $lote['sin_entidad']));
+
+        return $lote;
     }
 
     /**

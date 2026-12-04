@@ -513,8 +513,11 @@
                                 <input type="checkbox" wire:model.live="verInactivas.{{ $id }}"> Ver inactivas ({{ $nInact }})
                             </label>
                         </div>
-                        @if (! empty($d['lote']['sin_cliente']))
-                            <p class="mb-1 text-xs text-red-600">⚠️ {{ count($d['lote']['sin_cliente']) }} factura(s) del lote {{ $d['lote']['dir'] }} no casan con ningún cliente del Excel y NO se enviarían: {{ implode(' · ', $d['lote']['sin_cliente']) }}</p>
+                        @if (! empty($d['lote']['sin_entidad']))
+                            <p class="mb-1 text-xs text-red-600">⚠️ {{ count($d['lote']['sin_entidad']) }} factura(s) del lote {{ $d['lote']['dir'] }} no casan (ni por CIF ni por nombre) con ninguna entidad de Appmos: {{ implode(' · ', $d['lote']['sin_entidad']) }}</p>
+                        @endif
+                        @if (! empty($d['lote']['sin_envio']))
+                            <p class="mb-1 text-xs text-amber-600">ℹ️ En Entidades pero sin fila en la lista de envío (ToDO Alex), no se les manda correo: {{ implode(' · ', $d['lote']['sin_envio']) }}</p>
                         @endif
                         @if (! empty($d['xlsxPathWindows']))
                             <div class="mb-2">
