@@ -1532,39 +1532,73 @@ class FacturacionPdf extends Component
         return \App\Models\RepartoPersona::orderBy('id')->get(['clave', 'nombre', 'iniciales', 'retencion'])->map(fn ($p) => ['clave' => $p->clave, 'nombre' => $p->nombre, 'iniciales' => $p->iniciales, 'retencion' => (float) $p->retencion])->all();
     }
 
+    /** Paso de confirmación de «Enviar a Susana» (el envío real va en dos clics). */
+    public bool $confirmarEnvioControl = false;
+
+    /** Sin Excel, el control sale de las facturas en PDF del mes (4-dic-2026) y se envía a Susana; con Excel de SAGE, de él. */
     public function generarControl(): void
     {
         $this->controlAviso = '';
-        if (! $this->controlExcel) {
-            $this->controlAviso = 'Sube primero el Excel de SAGE (ResumenCliente…).';
-
+        $this->confirmarEnvioControl = false;
+        if ($this->controlExcel) {
+            $this->validate(['controlExcel' => 'file|max:20480|mimes:xlsx']);
+        }
+        if (! $this->puedeLanzarControl()) {
             return;
         }
-        $this->validate(['controlExcel' => 'file|max:20480|mimes:xlsx']);
-        if ($this->controlEstado()['enCurso']) {
-            $this->controlAviso = 'Ya hay un control de facturación en marcha.';
-
-            return;
+        $params = ['entidades' => ['archivo' => 'entidades.json'], 'personas' => $this->personasReparto(), 'ajustes' => $this->ajustesParaTarea(), 'periodo' => $this->mesSuma];
+        if ($this->controlExcel) {
+            $params['entrada'] = ['archivo' => 'export.xlsx', 'nombre' => basename(str_replace('\\', '/', $this->controlExcel->getClientOriginalName()))];
+        } else {
+            $params['clientes'] = ['archivo' => 'clientes.json'];
+            $lote = $this->destinatarios['Suma']['lote'] ?? [];
+            $params['esperadas'] = ($lote['dir'] ?? '') === $this->mesSuma ? array_values(array_filter(array_column($lote['facturas'] ?? [], 'factura'))) : [];
         }
-        if (DB::table('trabajadores')->where('activo', true)->where('ultimo_latido', '>=', now()->subSeconds(ColaTareas::LATIDO_MAX))->count() === 0) {
-            $this->controlAviso = '⚠️ No hay ningún PC trabajador conectado ahora mismo (mira la barra de arriba).';
-
-            return;
-        }
-        $id = ColaTareas::crear('pc.control_facturacion', [
-            'entrada' => ['archivo' => 'export.xlsx', 'nombre' => basename(str_replace('\\', '/', $this->controlExcel->getClientOriginalName()))],
-            'entidades' => ['archivo' => 'entidades.json'],
-            'personas' => $this->personasReparto(), 'ajustes' => $this->ajustesParaTarea(), 'periodo' => $this->mesSuma,
-        ], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
+        $id = ColaTareas::crear('pc.control_facturacion', $params, ColaTareas::pcElegido() ?: null, auth()->id(), null, null, 'preparando');
         $dir = ColaTareas::carpetaEntradas($id);
         if (! is_dir($dir)) {
             mkdir($dir, 0775, true);
         }
-        copy($this->controlExcel->getRealPath(), $dir.'/export.xlsx');
+        if ($this->controlExcel) {
+            copy($this->controlExcel->getRealPath(), $dir.'/export.xlsx');
+        } else {
+            file_put_contents($dir.'/clientes.json', json_encode(DB::table('entidades')->whereNull('deleted_at')->orderBy('id')->get(['entidad', 'alias', 'nif', 'codigo_cliente']), JSON_UNESCAPED_UNICODE));
+        }
         file_put_contents($dir.'/entidades.json', json_encode($this->entidadesControl(), JSON_UNESCAPED_UNICODE));
         ColaTareas::liberar($id);
         $this->controlExcel = null;
+    }
+
+    /** «Enviar a Susana»: el control que ya está en OneDrive (porque no salió solo o hay que repetirlo). Dos clics. */
+    public function enviarControl(): void
+    {
         $this->controlAviso = '';
+        if (! $this->confirmarEnvioControl) {
+            $this->confirmarEnvioControl = true;
+
+            return;
+        }
+        $this->confirmarEnvioControl = false;
+        if (! $this->puedeLanzarControl()) {
+            return;
+        }
+        ColaTareas::crear('pc.control_facturacion', ['accion' => 'enviar', 'periodo' => $this->mesSuma], ColaTareas::pcElegido() ?: null, auth()->id());
+    }
+
+    protected function puedeLanzarControl(): bool
+    {
+        if ($this->controlEstado()['enCurso']) {
+            $this->controlAviso = 'Ya hay un control de facturación en marcha.';
+
+            return false;
+        }
+        if (DB::table('trabajadores')->where('activo', true)->where('ultimo_latido', '>=', now()->subSeconds(ColaTareas::LATIDO_MAX))->count() === 0) {
+            $this->controlAviso = '⚠️ No hay ningún PC trabajador conectado ahora mismo (mira la barra de arriba).';
+
+            return false;
+        }
+
+        return true;
     }
 
     /** Última tarea de «Regenerar reparto» (Marta/Susana) y enlace del Excel. */

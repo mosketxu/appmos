@@ -594,10 +594,11 @@
                     <div @if ($ctl['enCurso'] || $rep['enCurso']) wire:poll.5s @endif class="text-xs">
                         <h2 class="mb-2 text-lg font-semibold text-gray-900">Control de facturación <span class="text-sm font-normal text-gray-500">· mes {{ $this->etiquetaMes($mesSuma) }}</span></h2>
                         <div class="flex flex-wrap items-center gap-3">
-                            <x-subir-fichero wire:model="controlExcel" accept=".xlsx" :fichero="$controlExcel" texto="Excel de SAGE (ResumenCliente)"
-                                title="El ResumenCliente_….xlsx que exportas de SAGE: deja en OneDrive el «control facturacion AAAA MM.xlsx» del mes de las facturas" />
-                            <button type="button" wire:click="generarControl" wire:loading.attr="disabled" wire:target="controlExcel,generarControl" @disabled($ctl['enCurso'] || ! $controlExcel)
-                                class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">📑 Generar control</button>
+                            <x-subir-fichero wire:model="controlExcel" accept=".xlsx" :fichero="$controlExcel" texto="Excel de SAGE (opcional)"
+                                title="No hace falta: el control sale de las facturas del mes. Solo si prefieres hacerlo con el ResumenCliente_….xlsx de SAGE" />
+                            <button type="button" wire:click="generarControl" wire:loading.attr="disabled" wire:target="controlExcel,generarControl" @disabled($ctl['enCurso'])
+                                title="Lee las facturas del mes en OneDrive, deja el «control facturacion» en la carpeta del año y se lo envía a Susana"
+                                class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">📑 Generar control y enviar a Susana</button>
                             <button type="button" wire:click="regenerarReparto" wire:loading.attr="disabled" wire:target="regenerarReparto" @disabled($rep['enCurso'])
                                 title="Rehace el Excel de reparto Marta/Susana del último control, con el reparto actual de Entidades (por si ha habido cambios)"
                                 class="px-3 py-1 text-white bg-indigo-600 rounded-md hover:bg-indigo-700">🔄 Regenerar reparto</button>
@@ -665,7 +666,13 @@
                                     <span class="text-gray-500">· {{ $ctl['ultima']->r['fecha'] ?? '' }}{{ ! empty($ctl['ultima']->r['pc']) ? ' · '.$ctl['ultima']->r['pc'] : '' }}</span>
                                     @if ($ctl['enlace']) · <a href="{{ $ctl['enlace'] }}" download class="text-indigo-700 underline">⬇ Descargar</a>@endif</p>
                                 @if (! empty($ctl['ultima']->r['apartado']))<p class="text-gray-500">El anterior del mismo mes quedó como «{{ $ctl['ultima']->r['apartado'] }}».</p>@endif
+                                @foreach (array_slice($ctl['ultima']->r['problemas'] ?? [], 0, 15) as $av)<p style="color:#b91c1c">⚠️ {{ $av }}</p>@endforeach
                                 @foreach (array_slice($ctl['ultima']->r['avisos'] ?? [], 0, 15) as $av)<p style="color:#b45309">⚠️ {{ $av }}</p>@endforeach
+                                @if (! empty($ctl['ultima']->r['correo']) && empty($ctl['ultima']->r['solo_envio']))<p class="font-semibold text-gray-800">✉ {{ $ctl['ultima']->r['correo'] }}</p>@endif
+                                <p class="mt-1">
+                                    <button type="button" wire:click="enviarControl" class="px-3 py-1 rounded-md border {{ $confirmarEnvioControl ? 'text-white bg-red-600 border-red-600' : 'text-indigo-700 border-indigo-300' }}">
+                                        {{ $confirmarEnvioControl ? '¿Seguro? Pulsa otra vez: correo real a Susana' : '✉ Enviar a Susana el control de '.$this->etiquetaMes($mesSuma) }}</button>
+                                </p>
                             @else
                                 <p class="mt-2" style="color:#b91c1c">⚠️ No se pudo generar{{ ! empty($ctl['ultima']->r['error']) ? ': '.$ctl['ultima']->r['error'] : ' (mira el aviso de tareas)' }}</p>
                             @endif

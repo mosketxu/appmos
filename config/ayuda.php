@@ -224,7 +224,7 @@ HTML],
 <li>Los destinatarios salen de <b>Entidades</b> («Envío de facturas por correo» en cada ficha): cada factura se casa por CIF o nombre; en rojo las que no son ninguna entidad. Quién no recibe correo se ve filtrando «Enviar = no».</li>
 <li>El envío real va en <b>dos pasos</b> y hay un botón de <b>prueba</b> para mandártelo solo a ti primero.</li>
 <li>Al terminar se guardan copias en las carpetas de cada cliente.</li>
-<li>Más abajo, el <b>control de facturación</b> y el reparto Marta/Susana.</li>
+<li>Más abajo, el <b>control de facturación</b>: «Generar» lo saca de las facturas del mes (sin exportar nada de SAGE), lo deja en <i>_Suma\Facturas\año</i> y se lo envía a Susana. Si falta alguna factura no se envía y sale en rojo. Y el reparto Marta/Susana.</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>Es correo real a terceros: usa siempre el fichero oficial y confirma antes del envío.</li></ul>

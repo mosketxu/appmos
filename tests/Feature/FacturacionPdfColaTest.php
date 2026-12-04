@@ -197,6 +197,34 @@ class FacturacionPdfColaTest extends TestCase
         $this->assertSame('2600245.pdf', $arch[0]['nombre']);
         $this->assertStringStartsWith('%PDF-', file_get_contents($arch[0]['ruta']));
     }
+
+    public function test_el_control_sale_de_las_facturas_y_el_envio_va_en_dos_clics(): void
+    {
+        $this->tablaEntidades();
+        Schema::table('entidades', fn ($t) => $t->string('codigo_cliente')->nullable());
+        DB::table('trabajadores')->update(['activo' => true, 'ultimo_latido' => now()]);
+        $c = new class extends FacturacionPdf
+        {
+            protected function entidadesControl(): array { return []; }
+
+            protected function personasReparto(): array { return []; }
+
+            protected function ajustesParaTarea(): array { return []; }
+        };
+        $c->mesSuma = '2026-11';
+        $c->generarControl();
+        $t = DB::table('tareas')->where('proceso', 'pc.control_facturacion')->first();
+        $p = json_decode($t->parametros, true);
+        $this->assertSame('2026-11', $p['periodo']);
+        $this->assertArrayNotHasKey('entrada', $p);
+        $this->assertFileExists(ColaTareas::carpetaEntradas($t->id).'/clientes.json');
+
+        DB::table('tareas')->update(['estado' => 'ok']);
+        $c->enviarControl();
+        $this->assertSame(1, DB::table('tareas')->count());   // el primer clic solo pide confirmación
+        $c->enviarControl();
+        $this->assertSame('enviar', json_decode(DB::table('tareas')->orderByDesc('id')->first()->parametros, true)['accion']);
+    }
 }
 
 class MenuFalsoFacturacion extends \Livewire\Component
