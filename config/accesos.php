@@ -48,6 +48,7 @@ return [
             'contabilidad.facturacionpdf' => 'Acciones PDF',
             'contabilidad.durcal' => 'Durcal',
             'contabilidad.saldos' => 'Saldos (cuentas 400, 410 y 430 pendientes)',
+            'contabilidad.activos' => 'Activos y amortizaciones',
             'contabilidad.cambio' => 'Cambio (conversor de moneda a una fecha)',
             'contabilidad.bancos' => 'Bancos',
             'contabilidad.facturasocr' => 'Facturas OCR',
@@ -82,7 +83,6 @@ return [
         ]],
         'contabilidad.procesosmensuales' => ['prefijo' => 'proceso.pm.', 'lista' => [
             'certificados' => 'Certificados por caducar',
-            'activos' => 'Activos y amortizaciones',
             'limpieza' => 'Limpieza de OneDrive',
             'nuevo_cliente' => 'Nuevo cliente (alta desde el correo de Marta)',
             'informes_balerga' => 'Informes de Balerga (en la pestaña Balerga)',

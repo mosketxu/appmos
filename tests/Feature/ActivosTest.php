@@ -41,8 +41,9 @@ class ActivosTest extends TestCase
     protected function cliente(): Entidad
     {
         $this->actingAs($this->adminUser(['activo' => 1]));
-        \Spatie\Permission\Models\Permission::findOrCreate('contabilidad.procesosmensuales', 'web');
-        auth()->user()->givePermissionTo('contabilidad.procesosmensuales');
+        \Spatie\Permission\Models\Permission::findOrCreate('contabilidad.activos', 'web');
+        auth()->user()->givePermissionTo('contabilidad.activos');
+        $this->get(route('contabilidad.activos'))->assertOk()->assertSee('Activos y amortizaciones');
         \Spatie\Permission\Models\Permission::findOrCreate('entidades.todas', 'web');
         auth()->user()->givePermissionTo('entidades.todas');
 

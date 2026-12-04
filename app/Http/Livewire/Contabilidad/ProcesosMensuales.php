@@ -34,7 +34,7 @@ class ProcesosMensuales extends Component
     ];
 
     /** Icono de los procesos que no tienen pantalla propia (los de PROCESOS ya llevan el suyo). */
-    public const ICONOS = ['whatsapp' => '💬', 'activos' => '🏗️'];
+    public const ICONOS = ['whatsapp' => '💬'];
 
     /** Orden en que pasa el ciclo de impuestos con cada clic (ids de la tabla ciclos; lo usa Entidades). */
     public const ORDEN_CICLOS = [1, 3, 12, 20, 0];
@@ -259,8 +259,8 @@ class ProcesosMensuales extends Component
     public function abrir(int $id): void
     {
         $p = DB::table('seguimiento_procesos')->find($id);
-        if ($p && in_array($p->clave, ['certificados', 'activos'], true) && $this->visible($p)) {
-            $this->redirect(route('contabilidad.'.$p->clave));   // pantalla entera, con «← Volver» (no modal)
+        if ($p && $p->clave === 'certificados' && $this->visible($p)) {
+            $this->redirect(route('contabilidad.certificados'));   // pantalla entera, con «← Volver» (no modal)
 
             return;
         }

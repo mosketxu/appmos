@@ -1,6 +1,6 @@
 <div>
     @livewire('menu', ['entidad' => new \App\Models\Entidad, 'ruta' => 'contabilidad.activos'])
-    @include('livewire.contabilidad._subnav', ['activa' => 'contabilidad.procesos-mensuales'])
+    @include('livewire.contabilidad._subnav', ['activa' => 'contabilidad.activos'])
 
     @php
         $eur = fn ($v) => abs((float) $v) < 0.005 ? '' : number_format((float) $v, 2, ',', '.');
@@ -12,7 +12,6 @@
     @endphp
 
     <div class="p-4 space-y-4">
-        <div><a href="{{ route('contabilidad.procesos-mensuales') }}" class="text-sm text-indigo-600 underline">← Volver a Procesos mensuales</a></div>
         <h1 class="flex flex-wrap items-center text-2xl font-semibold text-gray-900 gap-x-3 gap-y-2">
             <span>Activos y amortizaciones</span>
             <span class="font-normal" style="display:inline-block"><x-buscador-select model="entidadId" :valor="$entidadId" :opciones="$empresas" ancho="22rem" clase="text-base" placeholder="— elige un cliente —" :max="80" vacio="Ningún cliente coincide" /></span>

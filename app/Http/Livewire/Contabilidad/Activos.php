@@ -20,7 +20,7 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 /**
- * Activos y amortizaciones por cliente (4-dic-2026), proceso mensual de Proc.Mensuales. Altas a mano (facturas), desde el mayor (cargos en
+ * Activos y amortizaciones por cliente (4-dic-2026), pestaña de Contabilidad. Altas a mano (facturas), desde el mayor (cargos en
  * 20x/21x) o desde la nómina del mes (sueldo + SS de empresa repartidos por proyecto, como en Durcal), importación del «Amortizacion» de
  * Durcal, y cuadro del mes con el asiento resumen. Ver Contabilidad/Activos/PLAN.md.
  * Las nóminas no se guardan: se leen y se borran.
@@ -79,9 +79,7 @@ class Activos extends Component
 
     protected function permitido(): bool
     {
-        $u = auth()->user();
-
-        return $u && $u->can('contabilidad.procesosmensuales') && (! Accesos::existe('proceso.pm.activos') || $u->can('proceso.pm.activos'));
+        return (bool) auth()->user()?->can('contabilidad.activos');
     }
 
     protected function empresas()

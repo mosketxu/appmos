@@ -11,6 +11,7 @@
         'contabilidad.whatsapp' => 'contabilidad.whatsapp',
         'contabilidad.procesosmensuales' => 'contabilidad.procesos-mensuales',
         'contabilidad.saldos' => 'contabilidad.saldos',
+        'contabilidad.activos' => 'contabilidad.activos',
         'contabilidad.cambio' => 'contabilidad.cambio',
     ])->first(fn ($ruta, $permiso) => auth()->user()->can($permiso));
 @endphp
