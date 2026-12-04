@@ -522,9 +522,6 @@
                         @if (! empty($d['lote']['sin_entidad']))
                             <p class="mb-1 text-xs text-red-600">⚠️ {{ count($d['lote']['sin_entidad']) }} factura(s) del lote {{ $d['lote']['dir'] }} no casan (ni por CIF ni por nombre) con ninguna entidad de Appmos: {{ implode(' · ', $d['lote']['sin_entidad']) }}</p>
                         @endif
-                        @if (! empty($d['lote']['sin_envio']))
-                            <p class="mb-1 text-xs text-amber-600">ℹ️ {{ count($d['lote']['sin_envio']) }} factura(s) sin envío (la entidad no tiene «enviar factura» o no tiene correo): {{ implode(' · ', $d['lote']['sin_envio']) }}</p>
-                        @endif
                         @if (! empty($d['xlsxPathWindows']))
                             <div class="mb-2">
                                 <x-contabilidad.resultado-fichero :r="['ruta' => $d['xlsxPathWindows']]" />

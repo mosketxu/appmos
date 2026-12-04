@@ -221,7 +221,7 @@ HTML],
 <p>Facturas de <b>Suma Apoyo Empresarial</b>: separa el PDF-listado del mes, las renombra y las <b>envía por correo</b> a cada cliente.</p>
 <ul>
 <li>Sube el PDF maestro; revisa las páginas y los destinatarios (se pueden editar y se guardan).</li>
-<li>Los destinatarios salen de <b>Entidades</b> («Envío de facturas por correo» en cada ficha): cada factura se casa por CIF o nombre; en rojo las que no son ninguna entidad y en ámbar las que no se enviarán.</li>
+<li>Los destinatarios salen de <b>Entidades</b> («Envío de facturas por correo» en cada ficha): cada factura se casa por CIF o nombre; en rojo las que no son ninguna entidad. Quién no recibe correo se ve filtrando «Enviar = no».</li>
 <li>El envío real va en <b>dos pasos</b> y hay un botón de <b>prueba</b> para mandártelo solo a ti primero.</li>
 <li>Al terminar se guardan copias en las carpetas de cada cliente.</li>
 <li>Más abajo, el <b>control de facturación</b> y el reparto Marta/Susana.</li>
