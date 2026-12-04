@@ -513,6 +513,12 @@
                                 <input type="checkbox" wire:model.live="verInactivas.{{ $id }}"> Ver inactivas ({{ $nInact }})
                             </label>
                         </div>
+                        @if (! empty($d['lote']['rutaWindows']))
+                            <div class="mb-2">
+                                <span class="text-xs font-semibold text-gray-700">📂 Carpeta con las {{ $d['lote']['pdfs'] }} facturas separadas (clic para copiar la ruta y pégala en el Explorador):</span>
+                                <x-contabilidad.resultado-fichero :r="['ruta' => $d['lote']['rutaWindows']]" />
+                            </div>
+                        @endif
                         @if (! empty($d['lote']['sin_entidad']))
                             <p class="mb-1 text-xs text-red-600">⚠️ {{ count($d['lote']['sin_entidad']) }} factura(s) del lote {{ $d['lote']['dir'] }} no casan (ni por CIF ni por nombre) con ninguna entidad de Appmos: {{ implode(' · ', $d['lote']['sin_entidad']) }}</p>
                         @endif

@@ -1180,6 +1180,9 @@ class FacturacionPdf extends Component
     {
         if (self::usaEntidades($cliente)) {
             $r = EnvioFacturas::pantalla($data['lote'] ?? null);
+            if (! empty($r['lote']['ruta'])) {
+                $r['lote']['rutaWindows'] = $this->rutaWindows($r['lote']['ruta']);
+            }
             if (! empty($r['lote']['dir'])) {   // de entrada, solo lo que va a salir: con factura en este envío y «enviar = sí»
                 $this->soloLote[$cliente] = true;
                 $this->filtroEnviar[$cliente] = 'si';
