@@ -40,6 +40,16 @@ class FiqIc
         return ($empresa === 'OMC' ? 'OMC' : 'BR').substr((string) $anio, -2);
     }
 
+    /** Alarmas sobre un nº concreto que va a tocar: serie => [número => texto]. Se enseñan antes de emitirlo; no bloquean. */
+    public const ALARMAS = [
+        'BR26' => [13 => 'El nº BR26/00013 ya se usó en SAGE y en el SII con la factura de noviembre (corregida el 4-dic-2026). Es muy probable que SAGE o el SII no la admitan: antes de emitir, revisa si hay que renombrar la serie.'],
+    ];
+
+    public static function alarma(string $serie, int $numero): ?string
+    {
+        return self::ALARMAS[$serie][$numero] ?? null;
+    }
+
     /** Siguiente nº de factura de la serie (el mayor ya emitido + 1). */
     public static function siguienteNumero(string $empresa, int $anio): int
     {

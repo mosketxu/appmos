@@ -11,6 +11,10 @@
     </h2>
     <p class="mt-1 mb-3 text-xs text-gray-500">Apunta las facturas de compra de Plein del mes (abonos en negativo). Appmos suma el 5 % y te da el nº de la factura y el total por tienda; el PDF y los asientos de compra y venta se hacen en SAGE.</p>
 
+    @if (! empty($alarma))
+        <div class="p-3 mb-3 text-sm font-semibold text-red-800 bg-red-100 border border-red-400 rounded" role="alert">🚨 {{ $alarma }}</div>
+    @endif
+
     @unless ($listo)
         <p class="text-sm text-yellow-700">Falta la migración de las tablas fiq_ic_*.</p>
     @else
@@ -66,7 +70,7 @@
                         <input type="date" wire:model="fechaEmision" class="text-sm border-gray-300 rounded shadow-sm">
                     </label>
                     <x-button.secondary wire:click="emitir" wire:loading.attr="disabled" wire:target="emitir"
-                        wire:confirm="Se crea la factura {{ $siguiente }} con las {{ $pendientes->count() }} compras pendientes de {{ $empresa }} ({{ $mesTxt }}), por {{ $fmt($resumenPend['total']) }} €. ¿Seguro?">
+                        wire:confirm="{{ ! empty($alarma) ? '🚨 '.$alarma.' ' : '' }}Se crea la factura {{ $siguiente }} con las {{ $pendientes->count() }} compras pendientes de {{ $empresa }} ({{ $mesTxt }}), por {{ $fmt($resumenPend['total']) }} €. ¿Seguro?">
                         ✓ Emitir {{ $siguiente }} · {{ $fmt($resumenPend['total']) }} €
                     </x-button.secondary>
                 </div>

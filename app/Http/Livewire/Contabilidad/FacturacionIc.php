@@ -179,7 +179,10 @@ class FacturacionIc extends Component
                 $ls = $comp->where('emision_id', $e->id)->values();
                 $datos['resumenes'][$e->id] = ['lineas' => $ls, 'r' => FiqIc::resumen($ls)];
             }
-            $datos['siguiente'] = FiqIc::etiqueta(FiqIc::serie($this->empresa, $this->anio), FiqIc::siguienteNumero($this->empresa, $this->anio));
+            $serie = FiqIc::serie($this->empresa, $this->anio);
+            $num = FiqIc::siguienteNumero($this->empresa, $this->anio);
+            $datos['siguiente'] = FiqIc::etiqueta($serie, $num);
+            $datos['alarma'] = FiqIc::alarma($serie, $num);
         }
 
         return view('livewire.contabilidad.facturacion-ic', $datos);
