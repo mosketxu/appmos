@@ -7,6 +7,7 @@
         $letra = \App\Support\Impuestos::LETRA;
         $etq = \App\Support\Impuestos::ESTADOS;
         $vistas = ['anio' => 'Año', 'T1' => 'T1', 'T2' => 'T2', 'T3' => 'T3', 'T4' => 'T4'];
+        $vistaSel = explode(',', $vista);   // varios periodos con Ctrl+clic
         $sinAsignar = $this->sinAsignar;
         $tarea = $this->tareaPdfsEstado;
     @endphp
@@ -95,7 +96,7 @@
 
     <div class="p-3 space-y-2" id="imp-pagina">
         <div class="imp-solo-print" style="display:none; font-size:12px">
-            <b style="font-size:16px">Impuestos {{ $ejercicio }}</b> · vista: {{ $vista === 'anio' ? 'año completo' : (ctype_digit($vista) ? 'mes '.$vista : $vista) }}
+            <b style="font-size:16px">Impuestos {{ $ejercicio }}</b> · vista: {{ $this->vistaTexto() }}
             @if ($filtroModelo !== '') · impuesto {{ $filtroModelo }} @endif @if ($filtroGrupo !== '') · grupo {{ $filtroGrupo === 'ninguno' ? 'ninguno' : ($grupos->firstWhere('id', (int) $filtroGrupo)->nombre ?? '') }} @endif @if (trim($buscar) !== '') · «{{ $buscar }}» @endif @if ($filtroAviso !== '') · aviso: {{ ['sin_comunicar' => 'sin comunicar', 'comunicado' => 'comunicado', 'respondido' => 'respondido', 'falta' => 'falta comunicar'][$filtroAviso] }} @endif @if ($soloPendientes) · solo con pendientes @endif @if ($filtroEstados) · estados: {{ collect($filtroEstados)->map(fn ($k) => \App\Support\Impuestos::ESTADOS[$k])->implode(', ') }} @endif
             · {{ $verTodos ? 'todos los clientes' : 'mis clientes' }} · impreso el {{ now()->format('d/m/Y H:i') }}
             <div style="display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:3px; font-size:10px">
@@ -117,14 +118,15 @@
             </div>
             <div class="inline-flex">
                 @foreach ($vistas as $k => $t)
-                    <button type="button" wire:click="$set('vista','{{ $k }}')" class="imp-btn {{ $vista === $k ? 'on' : '' }}">{{ $t }}</button>
+                    <button type="button" wire:click="elegirVista('{{ $k }}', $event.ctrlKey || $event.metaKey, $event.shiftKey)" class="imp-btn {{ in_array($k, $vistaSel, true) ? 'on' : '' }}"
+                        title="{{ $k === 'anio' ? 'Año completo' : 'Clic: solo '.$t.' · Ctrl+clic: añadirlo o quitarlo · Mayús+clic: rango desde el último pulsado' }}">{{ $t }}</button>
                 @endforeach
             </div>
             <div class="inline-flex">
                 @foreach (\App\Support\Impuestos::MESES as $i => $t)
                     @php $cierra = ($i + 1) % 3 === 0; @endphp
-                    <button type="button" wire:click="$set('vista','{{ sprintf('%02d', $i + 1) }}')" class="imp-btn {{ $vista === sprintf('%02d', $i + 1) ? 'on' : '' }}" style="padding:3px 7px"
-                        title="{{ $cierra ? 'Mes '.$t.' y, como cierra el trimestre, también los trimestrales T'.(($i + 1) / 3).' y los pagos del 202 que toquen' : 'Solo los impuestos mensuales de '.$t }}">{{ $t }}@if ($cierra) <span style="opacity:.75">+T{{ ($i + 1) / 3 }}</span>@endif</button>
+                    <button type="button" wire:click="elegirVista('{{ sprintf('%02d', $i + 1) }}', $event.ctrlKey || $event.metaKey, $event.shiftKey)" class="imp-btn {{ in_array(sprintf('%02d', $i + 1), $vistaSel, true) ? 'on' : '' }}" style="padding:3px 7px"
+                        title="{{ $cierra ? 'Mes '.$t.' y, como cierra el trimestre, también los trimestrales T'.(($i + 1) / 3).' y los pagos del 202 que toquen' : 'Solo los impuestos mensuales de '.$t }} · Ctrl+clic: añadirlo o quitarlo · Mayús+clic: rango desde el último pulsado">{{ $t }}@if ($cierra) <span style="opacity:.75">+T{{ ($i + 1) / 3 }}</span>@endif</button>
                 @endforeach
             </div>
             {{-- Leyenda: botón junto a los meses; el detalle en un modal --}}

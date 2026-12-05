@@ -191,6 +191,7 @@ HTML],
 <ul>
 <li>Cada casilla cambia de color: <b>rojo</b> pendiente → <b>naranja</b> en revisión → <b>azul</b> revisado → <b>verde</b> presentado (con su PDF).</li>
 <li>Cada uno ve lo suyo; Admin y Suma tienen «ver todos».</li>
+<li><b>Varios periodos a la vez</b>: clic en un trimestre o mes = solo ese; <b>Ctrl+clic</b> en otros botones los añade (o los quita) para verlos juntos y comparar lo hecho (p. ej. T1 + T3, o 03 + 06); <b>Mayús+clic</b> elige el rango desde el último pulsado (clic en feb y Mayús+clic en may = feb a may; T1 y Mayús+clic en T3 = T1 a T3). «Año» vuelve al año completo.</li>
 <li>El icono del documento de cada periodo es la <b>petición de documentación</b> al cliente.</li>
 <li>Qué impuestos presenta cada cliente se define en <b>Entidades</b> (zona Impuestos): si falta una casilla, mira allí.</li>
 <li>Los PDF de presentación los sube solo un PC desde OneDrive.</li>

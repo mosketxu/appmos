@@ -26,7 +26,7 @@ class Impuestos extends Component
 
     public int $ejercicio;
 
-    /** 'anio' | 'T1'..'T4' | '01'..'12' */
+    /** 'anio' | 'T1'..'T4' | '01'..'12', o varios separados por comas («T1,T3», «03,06») para compararlos (Ctrl+clic, 5-dic-2026). */
     public string $vista = 'anio';
 
     public string $buscar = '';
@@ -73,7 +73,7 @@ class Impuestos extends Component
         // Al volver a la pantalla se recuerdan los filtros de la última vez (guardados en el usuario, valen desde cualquier PC)
         $g = (array) (auth()->user()->impuestos_filtros ?? []);
         $this->ejercicio = (int) ($g['ejercicio'] ?? $this->ejercicio);
-        $this->vista = in_array($g['vista'] ?? '', array_merge(['anio', 'T1', 'T2', 'T3', 'T4'], array_map(fn ($m) => sprintf('%02d', $m), range(1, 12))), true) ? $g['vista'] : $this->vista;
+        $this->vista = $this->normalizarVista((string) ($g['vista'] ?? ''));
         $this->buscar = (string) ($g['buscar'] ?? '');
         $this->filtroModelo = (string) ($g['filtroModelo'] ?? '');
         $this->filtroGrupo = (string) ($g['filtroGrupo'] ?? '');
@@ -85,8 +85,95 @@ class Impuestos extends Component
         Imp::asegurarEjercicio($this->ejercicio);
     }
 
+    /** Periodos que se pueden elegir en la vista. */
+    protected function tokensVista(): array
+    {
+        return array_merge(['T1', 'T2', 'T3', 'T4'], array_map(fn ($m) => sprintf('%02d', $m), range(1, 12)));
+    }
+
+    /** Deja la vista en «anio» o en una lista ordenada y sin repetidos de T1..T4 / 01..12 (lo que no valga se quita). */
+    protected function normalizarVista(string $v): string
+    {
+        $ok = array_values(array_intersect($this->tokensVista(), explode(',', $v)));
+
+        return $ok ? implode(',', $ok) : 'anio';
+    }
+
+    /** Último periodo pulsado sin Mayús: punto de partida del rango con Mayús+clic. */
+    public string $anclaVista = '';
+
+    /**
+     * Botón de periodo: clic = solo ese periodo; Ctrl+clic = lo añade o lo quita de los elegidos; Mayús+clic = rango desde el último pulsado
+     * (02→05 = 02 03 04 05; T1→T3 = T1 T2 T3; entre un mes y un trimestre, los meses que van de uno a otro). «Año» siempre deja el año completo.
+     */
+    public function elegirVista(string $k, bool $sumar = false, bool $rango = false): void
+    {
+        $ancla = $this->anclaVista;
+        if ($k === 'anio' || ! in_array($k, $this->tokensVista(), true)) {
+            $this->vista = 'anio';
+            $this->anclaVista = '';
+        } elseif ($rango && $ancla !== '' && $ancla !== $k) {
+            $this->vista = $this->normalizarVista(implode(',', $this->rangoVista($ancla, $k)));
+        } elseif (! $sumar || $this->vista === 'anio') {
+            $this->vista = $k;
+            $this->anclaVista = $k;
+        } else {
+            $this->anclaVista = $k;
+            $sel = explode(',', $this->vista);
+            $sel = in_array($k, $sel, true) ? array_diff($sel, [$k]) : [...$sel, $k];
+            $this->vista = $this->normalizarVista(implode(',', $sel));
+        }
+        $this->recordarFiltros();
+    }
+
+    /** Periodos entre dos botones (ambos incluidos). Dos trimestres → trimestres; si hay algún mes → meses (un trimestre cuenta desde su 1.er o hasta su último mes). */
+    protected function rangoVista(string $a, string $b): array
+    {
+        if (! ctype_digit($a) && ! ctype_digit($b)) {
+            [$x, $y] = [(int) substr($a, 1), (int) substr($b, 1)];
+
+            return array_map(fn ($q) => 'T'.$q, range(min($x, $y), max($x, $y)));
+        }
+        $ini = fn ($t) => ctype_digit($t) ? (int) $t : 3 * (int) substr($t, 1) - 2;
+        $fin = fn ($t) => ctype_digit($t) ? (int) $t : 3 * (int) substr($t, 1);
+        [$desde, $hasta] = $ini($a) <= $ini($b) ? [$ini($a), $fin($b)] : [$ini($b), $fin($a)];
+
+        return array_map(fn ($m) => sprintf('%02d', $m), range($desde, max($desde, $hasta)));
+    }
+
+    /** Periodos elegidos: [meses sueltos (int), trimestres completos (int)]. «anio» = los 4 trimestres. */
+    protected function seleccion(): array
+    {
+        if ($this->vista === 'anio') {
+            return [[], [1, 2, 3, 4]];
+        }
+        $meses = $qs = [];
+        foreach (explode(',', $this->vista) as $t) {
+            ctype_digit($t) ? $meses[] = (int) $t : $qs[] = (int) substr($t, 1);
+        }
+
+        return [$meses, $qs];
+    }
+
+    /** Meses del trimestre $q que se ven: los 3 si el trimestre está elegido entero; si no, solo los meses elegidos de ese trimestre. */
+    protected function mesesDeTrimestre(int $q): array
+    {
+        [$meses, $qs] = $this->seleccion();
+
+        return in_array($q, $qs, true) ? range(3 * $q - 2, 3 * $q) : array_values(array_filter($meses, fn ($m) => (int) ceil($m / 3) === $q));
+    }
+
+    /** Texto de la vista para la impresión y el Excel: «año completo», «mes 03», «T1 + T3»… */
+    public function vistaTexto(): string
+    {
+        return $this->vista === 'anio' ? 'año completo' : collect(explode(',', $this->vista))->map(fn ($t) => ctype_digit($t) ? 'mes '.$t : $t)->implode(' + ');
+    }
+
     public function updated($propiedad): void
     {
+        if ($propiedad === 'vista') {
+            $this->vista = $this->normalizarVista($this->vista);
+        }
         if (str_starts_with($propiedad, 'filtroEstados')) {
             $this->filtroEstados = array_values(array_intersect(array_keys(Imp::COLOR), $this->filtroEstados));
             $this->recordarFiltros();
@@ -121,11 +208,6 @@ class Impuestos extends Component
 
     // ------------------------------------------------------------------ datos
 
-    protected function esMes(): bool
-    {
-        return ctype_digit($this->vista);
-    }
-
     /** Bloques plegados (T1..T4, A). */
     public array $plegados = [];
 
@@ -139,12 +221,9 @@ class Impuestos extends Component
     protected function anualEnVista(object $m): bool
     {
         $mes = Imp::mesDe('A', $m->mes_anual);
+        [$meses, $qs] = $this->seleccion();
 
-        return match (true) {
-            $this->vista === 'anio' => true,
-            $this->esMes() => $mes === (int) $this->vista,
-            default => (int) ceil($mes / 3) === (int) substr($this->vista, 1),
-        };
+        return in_array($mes, $meses, true) || in_array((int) ceil($mes / 3), $qs, true);
     }
 
     /**
@@ -154,8 +233,9 @@ class Impuestos extends Component
      */
     protected function bloques(array $modelos, array $tiene): array
     {
-        $mesSel = $this->esMes() ? (int) $this->vista : null;
-        $qs = $this->vista === 'anio' ? [1, 2, 3, 4] : [$mesSel ? (int) ceil($mesSel / 3) : (int) substr($this->vista, 1)];
+        [$mesesSel, $qsSel] = $this->seleccion();
+        $qs = array_values(array_unique(array_merge($qsSel, array_map(fn ($m) => (int) ceil($m / 3), $mesesSel))));
+        sort($qs);
         $mens = array_filter($modelos, fn ($m) => isset($tiene['M'][$m->codigo]));
         $trim = array_filter($modelos, fn ($m) => isset($tiene['T'][$m->codigo]) || isset($tiene['P'][$m->codigo]));
         $anuales = array_filter($modelos, fn ($m) => isset($tiene['A'][$m->codigo]) && $this->anualEnVista($m));
@@ -163,7 +243,7 @@ class Impuestos extends Component
         foreach ($qs as $q) {
             $cols = [];
             $pagos = [1 => 'P1', 3 => 'P2', 4 => 'P3'][$q] ?? null;
-            foreach ($mesSel ? [$mesSel] : range(3 * $q - 2, 3 * $q) as $m) {
+            foreach ($this->mesesDeTrimestre($q) as $m) {
                 // El mes que cierra el trimestre y el trimestre comparten columnas (03 / T1): un 303 mensual y uno trimestral van en la misma
                 $cierra = $m % 3 === 0;
                 $mods = $cierra ? $mens + $trim : $mens;
@@ -462,7 +542,7 @@ class Impuestos extends Component
             return [];
         }
         $q = (int) $m[1];
-        $meses = $this->esMes() ? [(int) $this->vista] : range(3 * $q - 2, 3 * $q);
+        $meses = $this->mesesDeTrimestre($q);
         $per = fn ($mes) => sprintf('%d-%02d', $this->ejercicio, $mes);
         $hoy = now()->format('Y-m');
         $hayDatos = fn ($p) => isset($pet['estado'][$entId.'|'.$p]) || isset($pet['mail'][$entId.'|'.$p]);
@@ -795,7 +875,7 @@ class Impuestos extends Component
     {
         abort_unless($this->puedeTodos(), 403);
         if (! preg_match('/^\d{2}$/', (string) $this->vista)) {
-            $this->aviso = 'Elige primero un mes (ene…dic) para agrupar sus vencimientos.';
+            $this->aviso = 'Elige primero un solo mes (ene…dic) para agrupar sus vencimientos.';
 
             return;
         }
@@ -998,7 +1078,7 @@ class Impuestos extends Component
         $hoja = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $ws = $hoja->getActiveSheet()->setTitle('Impuestos '.$this->ejercicio);
         $fila0 = 1;
-        $ws->setCellValue([1, 1], 'Impuestos '.$this->ejercicio.' · vista '.($this->vista === 'anio' ? 'año' : $this->vista).' · '.($this->verTodos ? 'todos los clientes' : 'mis clientes').' · '.now()->format('d/m/Y H:i'));
+        $ws->setCellValue([1, 1], 'Impuestos '.$this->ejercicio.' · vista '.$this->vistaTexto().' · '.($this->verTodos ? 'todos los clientes' : 'mis clientes').' · '.now()->format('d/m/Y H:i'));
         $ws->getStyle([1, 1])->getFont()->setBold(true)->setSize(12);
         $h1 = 3; $h2 = 4; $h3 = 5; $primeraDatos = 6;
         $ws->setCellValue([1, $h3], 'Cliente');
@@ -1083,7 +1163,7 @@ class Impuestos extends Component
         $ley->setCellValue([2, $i], 'Casilla vacía: no tiene que presentarlo');
         $ley->getColumnDimension('B')->setWidth(42);
         $hoja->setActiveSheetIndex(0);
-        $nombre = 'Impuestos_'.$this->ejercicio.'_'.($this->vista === 'anio' ? 'año' : $this->vista).'.xlsx';
+        $nombre = 'Impuestos_'.$this->ejercicio.'_'.($this->vista === 'anio' ? 'año' : str_replace(',', '-', $this->vista)).'.xlsx';
 
         return response()->streamDownload(function () use ($hoja) {
             (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($hoja))->save('php://output');
