@@ -736,22 +736,27 @@
                                 @if ($id === 'laboral')@include('livewire.contabilidad._staff-faltan')@endif
                             @elseif ($auto === 'cash-in-store')
                                 <div class="flex flex-wrap items-center gap-1">
-                                    <button type="button" class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50 disabled:opacity-50" wire:click="buscarCashInStore" wire:loading.attr="disabled" wire:target="buscarCashInStore,pedirCashInStore,recordarCashInStore,grabarCashInStore">
+                                    <button type="button" class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50 disabled:opacity-50" wire:click="buscarCashInStore" wire:loading.attr="disabled" wire:target="buscarCashInStore,pedirCashInStore,recordarCashInStore,grabarCashInStore,leerCtrolCashInStore">
                                         <span wire:loading.remove wire:target="buscarCashInStore">🔎 Buscar</span>
                                         <span wire:loading wire:target="buscarCashInStore">⏳…</span>
                                     </button>
+                                    <button type="button" class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50 disabled:opacity-50" wire:click="leerCtrolCashInStore" wire:loading.attr="disabled" wire:target="buscarCashInStore,pedirCashInStore,recordarCashInStore,grabarCashInStore,leerCtrolCashInStore"
+                                        title="Trae a esta tabla lo escrito a mano en la hoja Cash End Month de Ctrol Dinamico (manda Ctrol); con las 5 tiendas marca el check">
+                                        <span wire:loading.remove wire:target="leerCtrolCashInStore">📥 Leer de Ctrol</span>
+                                        <span wire:loading wire:target="leerCtrolCashInStore">⏳…</span>
+                                    </button>
                                     @if ($this->cisFaltan)
-                                        <button type="button" class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50 disabled:opacity-50" wire:click="pedirCashInStore" wire:loading.attr="disabled" wire:target="buscarCashInStore,pedirCashInStore,recordarCashInStore,grabarCashInStore"
+                                        <button type="button" class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50 disabled:opacity-50" wire:click="pedirCashInStore" wire:loading.attr="disabled" wire:target="buscarCashInStore,pedirCashInStore,recordarCashInStore,grabarCashInStore,leerCtrolCashInStore"
                                             wire:confirm="¿Mandar YA el correo pidiendo el efectivo a {{ implode(', ', $this->cisFaltan) }}?">
                                             ✉ Pedir ({{ implode(', ', $this->cisFaltan) }})
                                         </button>
-                                        <button type="button" class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50 disabled:opacity-50" wire:click="recordarCashInStore" wire:loading.attr="disabled" wire:target="buscarCashInStore,pedirCashInStore,recordarCashInStore,grabarCashInStore"
+                                        <button type="button" class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50 disabled:opacity-50" wire:click="recordarCashInStore" wire:loading.attr="disabled" wire:target="buscarCashInStore,pedirCashInStore,recordarCashInStore,grabarCashInStore,leerCtrolCashInStore"
                                             title="Responder a la petición ya enviada: deja el borrador en Outlook para revisarlo y enviarlo">
                                             🔔 Recordatorio (borrador)
                                         </button>
                                     @endif
                                     @if ($cisFilas)
-                                        <button type="button" class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white bg-indigo-600 border border-indigo-600 rounded shadow-sm hover:bg-indigo-700 disabled:opacity-50" wire:click="grabarCashInStore" wire:loading.attr="disabled" wire:target="buscarCashInStore,pedirCashInStore,recordarCashInStore,grabarCashInStore"
+                                        <button type="button" class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-white bg-indigo-600 border border-indigo-600 rounded shadow-sm hover:bg-indigo-700 disabled:opacity-50" wire:click="grabarCashInStore" wire:loading.attr="disabled" wire:target="buscarCashInStore,pedirCashInStore,recordarCashInStore,grabarCashInStore,leerCtrolCashInStore"
                                             wire:confirm="¿Escribir estos importes en Cash End Month de Ctrol Dinamico? (cierra antes el Excel si lo tienes abierto)">
                                             💾 Grabar
                                         </button>
@@ -1347,6 +1352,7 @@
                                             </td>
                                             <td class="px-2 py-0.5 text-xs border">
                                                 @if ($r['encontrado'])
+                                                    @if ($r['ctrol'] ?? false)<div class="font-medium text-indigo-700">📥 De Ctrol Dinamico (escrito a mano)</div>@endif
                                                     <div class="font-medium">«{{ $r['asunto'] }}» · {{ $r['recibido'] }}</div>
                                                     <pre class="text-xs text-gray-600 whitespace-pre-wrap" style="max-height:6rem;overflow:auto">{{ $r['texto'] }}</pre>
                                                 @else

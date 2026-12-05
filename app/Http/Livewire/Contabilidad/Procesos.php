@@ -2759,6 +2759,32 @@ class Procesos extends Component
             ['post' => 'postBuscarCashInStore', 'ctx' => ['mes' => $this->mes]]);
     }
 
+    /**
+     * Al revés que Grabar (6-dic-2026, Alex: «lo he rellenado yo en Ctrol pero Appmos no lo ve»): lee la fila del mes
+     * de «Cash End Month» de Ctrol Dinamico y la pone en la tabla (manda Ctrol). Con las 5 tiendas, marca el check.
+     */
+    public function leerCtrolCashInStore(): void
+    {
+        if (! $this->autorizar('cash_in_store')) {
+            return;
+        }
+        $etiqueta = "Cash in store {$this->cisMm()} · leer de Ctrol Dinamico";
+        $this->lanzar([['script' => 'CashInStore/cashInStore.py', 'args' => [(string) $this->mes, '--leer-ctrol'], 'timeout' => 120, 'etiqueta' => $etiqueta]],
+            ['post' => 'postLeerCtrolCashInStore', 'ctx' => ['mes' => $this->mes]]);
+    }
+
+    protected function postLeerCtrolCashInStore(array $ctx, int $desde, array $oks): void
+    {
+        $completo = str_contains(substr($this->salida, $desde), 'CTROL_COMPLETO');
+        $this->salida = preg_replace('/^(CASH_JSON:.*|CTROL_COMPLETO\s*)(\r?\n)?/m', '', $this->salida);
+        if (! in_array(false, $oks, true) && $completo) {
+            $this->marcarChecklist('cash_in_store', $ctx['mes']);
+        }
+        if ($ctx['mes'] === $this->mes) {
+            $this->cargarCashInStore(true);
+        }
+    }
+
     protected function postBuscarCashInStore(array $ctx, int $desde, array $oks): void
     {
         $this->salida = preg_replace('/^CASH_JSON:.*(\r?\n)?/m', '', $this->salida);
@@ -2789,6 +2815,7 @@ class Procesos extends Component
                 'encontrado' => ! empty($r['lineas']),
                 'anterior' => $this->cisEur($r['anterior'][1] ?? null),
                 'msg' => (string) ($r['msg'] ?? ''),
+                'ctrol' => ($r['origen'] ?? '') === 'ctrol',
             ];
         }
     }
