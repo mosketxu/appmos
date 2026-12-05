@@ -41,7 +41,7 @@
         <input type="number" wire:model.live.debounce.600ms="ejercicio" min="2024" max="2099" class="w-24 text-base font-normal border-gray-300 rounded-md shadow-sm">
     </h1>
 
-    @include('livewire._ficheros_base', ['eid' => (int) $entidadId, 'clave' => 'is'])
+    @include('livewire._ficheros_base', ['eid' => (int) $entidadId, 'clave' => 'is', 'periodo' => ((int) $ejercicio).'-12'])
 
     <div x-data="{ ayuda: false }" x-on:keydown.escape.window="ayuda = false">
         <div class="flex flex-wrap items-center gap-3 px-3 py-2 text-sm border rounded-md text-amber-900 border-amber-300 bg-amber-50">
@@ -129,17 +129,24 @@
                             @if ($obligatorio)<span class="text-red-600">*</span>@else<span class="text-xs font-normal text-gray-400">(opcional)</span>@endif
                         </div>
                         <div class="text-xs text-gray-500">{{ $ayuda }}</div>
+                        @php $deBase = in_array($clave, ['sumas_saldos', 'mayor'], true); @endphp
                         @if ($estado[$clave])
                             <div class="mt-1 text-xs text-green-700">✔ {{ $estado[$clave]['nombre'] }} · {{ $estado[$clave]['fecha'] }}</div>
+                        @elseif ($deBase)
+                            {{-- 5-dic-2026: el SyS y el mayor solo se suben en «📂 Ficheros base» (arriba); aquí se traen solos --}}
+                            <div class="mt-1 text-xs {{ $obligatorio ? 'text-amber-700' : 'text-gray-500' }}">{{ $obligatorio ? 'Falta: ' : '' }}súbelo arriba en «📂 Ficheros base de SAGE de esta empresa»
+                                ({{ $clave === 'mayor' ? 'mayor del ejercicio '.$ejercicio : 'sumas y saldos con mes 12/'.$ejercicio }}) y se trae aquí solo.</div>
                         @elseif ($obligatorio)
                             <div class="mt-1 text-xs text-amber-700">Falta</div>
                         @endif
                         @error('subida.'.$clave)<div class="mt-1 text-xs text-red-600">{{ $message }}</div>@enderror
                     </div>
+                    @unless ($deBase)
                     <x-boton-subir como="label" :vacio="! $estado[$clave] && $obligatorio" target="subida.{{ $clave }}">
                         <input type="file" class="hidden" wire:model="subida.{{ $clave }}" accept="{{ collect($exts)->map(fn ($x) => '.'.$x)->implode(',') }}">
                         {{ $estado[$clave] ? 'Cambiar' : 'Subir' }} ({{ implode(' / ', $exts) }})
                     </x-boton-subir>
+                    @endunless
                     @if ($clave === 'mayor' && $mayoresCentrales)
                         <div class="flex items-center gap-1" x-data="{ m: '' }">
                             <select x-model="m" class="py-1 text-xs border-gray-300 rounded-md" title="Mayores de esta empresa guardados en los ficheros base (los subió otro proceso)">

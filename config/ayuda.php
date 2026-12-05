@@ -261,7 +261,7 @@ HTML],
     'contabilidad.is' => ['titulo' => 'Impuesto sobre Sociedades (M200)', 'html' => <<<'HTML'
 <p>Prepara el fichero del <b>modelo 200</b> a partir de los datos contables.</p>
 <ul>
-<li>Sube los ficheros base de SAGE de la empresa (recuadro de arriba) y sigue los pasos de la pantalla.</li>
+<li>El <b>sumas y saldos</b> (con mes 12 del ejercicio) y el <b>mayor</b> se suben solo en el recuadro «📂 Ficheros base de SAGE» de arriba: el apartado 1 los coge de ahí al momento. Datos fiscales y modelos 200 se suben en el apartado 1.</li>
 <li>Los datos buenos están en el servidor (no en tu PC). Revisa los avisos antes de presentar.</li>
 </ul>
 HTML],

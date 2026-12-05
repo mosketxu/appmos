@@ -218,6 +218,13 @@ class Is extends Component
         }
     }
 
+    /** Al subir algo en el recuadro «📂 Ficheros base» de esta pantalla, se trae al momento (5-dic-2026: el SyS y el mayor ya solo se suben allí). */
+    #[\Livewire\Attributes\On('ficheros-base-cambiados')]
+    public function alCambiarFicherosBase(): void
+    {
+        $this->traerFicherosBase();
+    }
+
     protected function publicarFicheroBase(string $clave, string $ruta, string $nombre): void
     {
         $eid = (int) $this->entidadId;
