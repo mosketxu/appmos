@@ -138,7 +138,7 @@ class Activos extends Component
     protected function vacia(): array
     {
         return ['cuenta' => '', 'cuenta_nombre' => '', 'cuenta_gasto' => '', 'cuenta_amort' => '', 'proveedor' => '', 'num_factura' => '', 'descripcion' => '',
-            'empleado' => '', 'fecha_adquisicion' => '', 'fecha_inicio' => '', 'importe' => '', 'valor_residual' => '', 'anios' => '', 'meses' => '',
+            'empleado' => '', 'fecha_adquisicion' => '', 'fecha_inicio' => '', 'importe' => '', 'valor_residual' => '', 'amort_inicial' => '', 'primer_mes' => '', 'anios' => '', 'meses' => '',
             'fecha_baja' => '', 'motivo_baja' => '', 'observaciones' => ''];
     }
 
@@ -160,6 +160,7 @@ class Activos extends Component
             $this->f[$k] = $v instanceof \DateTimeInterface ? $v->format('Y-m-d') : (string) $v;
         }
         $this->f['meses'] = (string) $a->meses;
+        $this->f['amort_inicial'] = $a->amort_inicial ? (string) $a->amort_inicial : '';
         $this->f['anios'] = (string) round($a->meses / 12, 2);
         $this->editId = $a->id;
         $this->editando = true;
@@ -204,6 +205,39 @@ class Activos extends Component
         return (int) Activo::withTrashed()->where('entidad_id', $eid)->max('codigo') + 1;
     }
 
+    /** Lo que sale en el primer mes del cuadro con lo que hay escrito en la ficha, o '' si aún no se puede calcular. */
+    public function previa(): string
+    {
+        $f = $this->f;
+        $importe = $this->numero($f['importe'] ?? '');
+        $meses = (int) ($f['meses'] ?? 0);
+        if (! $importe || $meses < 1 || $meses > 1200 || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $f['fecha_inicio'] ?? '')) {
+            return '';
+        }
+        $a = new Activo(['importe' => $importe, 'valor_residual' => $this->numero($f['valor_residual'] ?? ''), 'meses' => $meses, 'fecha_inicio' => $f['fecha_inicio'],
+            'amort_inicial' => $this->numero($f['amort_inicial'] ?? ''), 'primer_mes' => ($f['primer_mes'] ?? '') ?: null]);
+        $c = Amortizacion::cuadro($a);
+        if (! $c) {
+            return 'No queda nada por amortizar.';
+        }
+        $e = fn ($v) => number_format($v, 2, ',', '.').' €';
+        $mm = fn ($k) => substr($k, 5).'/'.substr($k, 0, 4);
+
+        return 'Cuota mensual: '.$e(Amortizacion::mensual($a->importe, $a->valor_residual, $meses)).'. Primer mes '.$mm(array_key_first($c)).': '.$e(reset($c))
+            .'. Último mes '.$mm(array_key_last($c)).'. El cuadro suma '.$e(array_sum($c)).'.';
+    }
+
+    /** Nombres para el combo de empleado: el personal del cliente y los que ya tienen activos. [nombre => nombre] */
+    public function empleadosCombo(): array
+    {
+        $eid = $this->eid();
+        $n = ActivoEmpleado::where('entidad_id', $eid)->pluck('nombre')
+            ->merge(Activo::where('entidad_id', $eid)->whereNotNull('empleado')->distinct()->pluck('empleado'))
+            ->push($this->f['empleado'] ?? '')->filter()->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
+
+        return ['' => '— No es nómina —'] + $n->combine($n)->all();
+    }
+
     /** Guarda la ficha. Con avisos (posible duplicado…) pide confirmar y no impide. */
     public function guardar(bool $seguro = false): void
     {
@@ -226,6 +260,7 @@ class Activos extends Component
             'proveedor' => $d['proveedor'] ?: null, 'num_factura' => $d['num_factura'] ?: null, 'descripcion' => $d['descripcion'] ?: null, 'empleado' => $d['empleado'] ?: null,
             'fecha_adquisicion' => $d['fecha_adquisicion'], 'fecha_inicio' => $d['fecha_inicio'], 'importe' => $importe,
             'valor_residual' => round($this->numero($d['valor_residual']), 2), 'meses' => $meses,
+            'amort_inicial' => round($this->numero($d['amort_inicial']), 2), 'primer_mes' => preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $d['primer_mes']) ? $d['primer_mes'] : null,
             'fecha_baja' => $fecha($d['fecha_baja']), 'motivo_baja' => $d['motivo_baja'] ?: null, 'observaciones' => $d['observaciones'] ?: null];
         $avisos = [];
         if ($d['fecha_inicio'] < $d['fecha_adquisicion']) {
@@ -234,9 +269,16 @@ class Activos extends Component
         if ($d['num_factura'] !== '' && Activo::where('entidad_id', $eid)->where('num_factura', $d['num_factura'])->when($a->id, fn ($q) => $q->where('id', '!=', $a->id))->exists()) {
             $avisos[] = 'ya hay un activo con la factura '.$d['num_factura'];
         }
+        if (abs($datos['amort_inicial']) > abs($importe - $datos['valor_residual']) + 0.005) {
+            $avisos[] = 'la amortización inicial es mayor que lo que hay que amortizar';
+        }
+        if ($datos['primer_mes'] && $datos['primer_mes'] < substr($d['fecha_inicio'], 0, 7)) {
+            $avisos[] = 'el primer mes que se contabiliza es anterior al comienzo (no tendrá efecto)';
+        }
         // El histórico importado lleva sus cuotas literales: si cambia lo que las determina, se recalculan
         $recalcula = $a->id && $a->cuotas && (abs($a->importe - $importe) >= 0.005 || $a->meses != $meses
-            || $a->fecha_inicio->format('Y-m-d') !== $d['fecha_inicio'] || abs($a->valor_residual - $datos['valor_residual']) >= 0.005);
+            || $a->fecha_inicio->format('Y-m-d') !== $d['fecha_inicio'] || abs($a->valor_residual - $datos['valor_residual']) >= 0.005
+            || abs($a->amort_inicial - $datos['amort_inicial']) >= 0.005);
         if ($recalcula) {
             $avisos[] = 'las cuotas importadas del Excel se sustituirán por las calculadas';
         }
@@ -631,7 +673,7 @@ class Activos extends Component
         $fx = fn ($d) => $d ? \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($d->format('Y-m-d')) : null;
         foreach ($activos as $a) {
             $s = Amortizacion::situacion($a, $anio.'-12');
-            $antes = round(array_sum(array_filter($s['cuadro'], fn ($k) => $k < $meses[0], ARRAY_FILTER_USE_KEY)), 2);
+            $antes = round($a->amort_inicial + array_sum(array_filter($s['cuadro'], fn ($k) => $k < $meses[0], ARRAY_FILTER_USE_KEY)), 2);
             $delAnio = array_map(fn ($k) => $s['cuadro'][$k] ?? null, $meses);
             $filas[] = array_merge([$a->codigo, $a->origen, $a->empleado ?: $a->proveedor, $a->num_factura, $a->descripcion, $a->cuenta, $a->cuenta_nombre, $a->cuenta_gasto, $a->cuenta_amort,
                 $fx($a->fecha_adquisicion), $fx($a->fecha_inicio), $fx($a->fecha_baja), $a->importe, round($a->meses / 12, 2),

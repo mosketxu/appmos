@@ -18,7 +18,7 @@
 <div class="overflow-x-auto bg-white border rounded-lg shadow">
     <table class="w-full text-sm">
         <thead><tr>
-            @foreach (['sID', 'Proveedor / empleado', 'Factura / descripción', 'Cuenta', 'Adquisición', 'Comienzo', 'Años', 'Importe', 'Cuota del mes', 'Amortizado', 'Pendiente', 'Fin', ''] as $i => $t)
+            @foreach (['sID', 'Proveedor / empleado', 'Factura', 'Cuenta', 'Adquisición', 'Comienzo', 'Años', 'Importe', 'Cuota del mes', 'Amortizado', 'Pendiente', 'Fin', ''] as $i => $t)
                 <th style="{{ $th }}{{ $i >= 7 && $i <= 10 ? '; text-align:right' : '' }}">{{ $t }}</th>
             @endforeach
         </tr></thead>
@@ -28,7 +28,7 @@
             <tr wire:key="a-{{ $a->id }}" class="hover:bg-gray-50" @if ($a->fecha_baja) style="color:#9ca3af" @endif>
                 <td style="{{ $td }}">{{ $a->codigo }}</td>
                 <td style="{{ $td }}">{{ $a->empleado ?: $a->proveedor }} @if ($a->origen === 'nomina' || $a->empleado)<span title="Activación de nómina">👤</span>@endif</td>
-                <td style="{{ $td }}">{{ $a->num_factura }} <span class="text-xs text-gray-500">{{ $a->empleado ? ($a->porcentaje ? $eur($a->porcentaje).' %' : '') : $a->descripcion }}</span></td>
+                <td style="{{ $td }}" @if ($a->descripcion) title="{{ $a->descripcion }}" @endif>{{ $a->num_factura ?: ($a->descripcion && ! $a->empleado ? 'ⓘ' : '') }} @if ($a->empleado && $a->porcentaje)<span class="text-xs text-gray-500">{{ $eur($a->porcentaje) }} %</span>@endif</td>
                 <td style="{{ $td }}; white-space:nowrap">{{ $a->cuenta }} <span class="text-xs text-gray-500">{{ $a->cuenta_nombre }}</span></td>
                 <td style="{{ $td }}">{{ $a->fecha_adquisicion->format('d/m/Y') }}</td>
                 <td style="{{ $td }}">{{ $a->fecha_inicio->format('d/m/Y') }}</td>
@@ -58,6 +58,7 @@
                             </div>
                         @endforeach
                     </div>
+                    @if ($a->amort_inicial)<div class="mt-1 text-xs text-gray-600">Amortización inicial (fuera del cuadro): {{ $eur($a->amort_inicial) }}</div>@endif
                     @if ($a->observaciones)<div class="mt-1 text-xs text-gray-600">{{ $a->observaciones }}</div>@endif
                 </td></tr>
             @endif

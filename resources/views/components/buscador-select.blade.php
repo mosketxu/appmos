@@ -1,16 +1,17 @@
 {{--
-    Desplegable con buscador: se escribe y la lista se va filtrando (sin acentos, por palabras en cualquier orden). La lista es flotante (position:fixed, se abre hacia arriba si abajo no cabe) para que no la recorte una tabla con scroll. Esc con la lista abierta solo la cierra (no cierra el modal de alrededor). Teclado: escribir filtra, flechas mueven (la primera coincidencia queda marcada), Intro o Tab eligen, Esc cierra. Props opcionales: placeholder, clase (tamaño de texto), max (tope de filas). Es el modelo por defecto
+    Desplegable con buscador: se escribe y la lista se va filtrando (sin acentos, por palabras en cualquier orden). La lista es flotante (position:fixed, se abre hacia arriba si abajo no cabe) para que no la recorte una tabla con scroll. Esc con la lista abierta solo la cierra (no cierra el modal de alrededor). Teclado: escribir filtra, flechas mueven (la primera coincidencia queda marcada), Intro o Tab eligen, Esc cierra. Props opcionales: placeholder, clase (tamaño de texto), max (tope de filas). Con :nuevo="true" se puede usar lo escrito aunque no esté en la lista (id = texto). Es el modelo por defecto
     cuando hay muchas opciones (decisión de Alex, 10-oct-2026). Uso:
         <x-buscador-select model="entidadId" :valor="$entidadId" :opciones="$empresas" ancho="22rem" />
     $opciones = [id => texto]. Al elegir, se escribe el id en la propiedad Livewire $model (con petición inmediata, como wire:model.live).
 --}}
-@props(['model', 'valor' => '', 'opciones' => [], 'ancho' => '22rem', 'vacio' => 'Sin resultados', 'placeholder' => 'Escribe para buscar…', 'clase' => 'text-sm', 'max' => 0])
+@props(['model', 'valor' => '', 'opciones' => [], 'ancho' => '22rem', 'vacio' => 'Sin resultados', 'placeholder' => 'Escribe para buscar…', 'clase' => 'text-sm', 'max' => 0, 'nuevo' => false])
 @php $lista = collect($opciones)->map(fn ($n, $id) => ['id' => (string) $id, 'n' => (string) $n])->values(); @endphp
 <div wire:key="bs-{{ $model }}-{{ md5($lista->toJson()) }}-{{ $valor }}" style="position:relative; display:inline-block; width:{{ $ancho }}; max-width:100%"
     x-data="{
         abierto: false, q: '', i: 0, pos: {}, ops: @js($lista), sel: @js((string) $valor),
         norm(t) { return (t || '').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() },
-        get filtradas() { const p = this.norm(this.q).split(/\s+/).filter(Boolean); const r = this.ops.filter(o => p.every(w => this.norm(o.n).includes(w))); return {{ (int) $max }} ? r.slice(0, {{ (int) $max }}) : r },
+        get filtradas() { const p = this.norm(this.q).split(/\s+/).filter(Boolean); let r = this.ops.filter(o => p.every(w => this.norm(o.n).includes(w))); r = {{ (int) $max }} ? r.slice(0, {{ (int) $max }}) : r;
+            const t = this.q.trim(); if ({{ $nuevo ? 'true' : 'false' }} && t && !this.ops.some(o => this.norm(o.n) === this.norm(t))) r = r.concat([{ id: t, n: '➕ Usar «' + t + '»' }]); return r },
         get actual() { const o = this.ops.find(o => o.id === this.sel); return o ? o.n : '' },
         colocar() { const r = this.$refs.q.getBoundingClientRect(); const abajo = innerHeight - r.bottom; const arriba = abajo < 290 && r.top > abajo;
             this.pos = arriba ? { left: r.left + 'px', width: r.width + 'px', top: 'auto', bottom: (innerHeight - r.top + 2) + 'px', maxHeight: Math.min(288, r.top - 8) + 'px' }

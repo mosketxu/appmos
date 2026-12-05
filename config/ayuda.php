@@ -326,7 +326,7 @@ HTML],
 <p>Control de los <b>activos</b> de cada cliente y su <b>amortización</b> mensual.</p>
 <ul>
 <li>Elige el cliente; arriba tienes los ficheros base de SAGE. El selector <b>Mes</b> manda en las cuotas, los acumulados y el asiento.</li>
-<li><b>Activos</b>: «Nuevo activo» para una factura (proveedor, número, importe sin IVA, fecha de adquisición, fecha en que empieza a amortizar, cuenta y años). 📊 enseña su cuadro; ✏️ edita o da de baja.</li>
+<li><b>Activos</b>: «Nuevo activo» para una factura (proveedor, número, importe sin IVA, fecha de adquisición, fecha en que empieza a amortizar, cuenta y años). 📊 enseña su cuadro; ✏️ edita o da de baja. La descripción aparece al pasar el ratón por la factura. El empleado se elige en un desplegable (o se escribe uno nuevo).</li>
 <li><b>Importar Excel de amortización</b>: trae el histórico (modelo Durcal, hoja «Amortizacion») con sus cuotas tal cual. Volver a subirlo sustituye lo importado antes.</li>
 <li><b>Activar nómina</b>: eliges el mes y subes el Excel de nóminas; sale lo que se activa de cada empleado (devengado + SS de empresa, por su % en cada cuenta). Al dar de alta, queda fechado el día 28 y empieza a amortizar el mes siguiente. El fichero no se guarda.</li>
 <li><b>Desde el mayor</b>: cargos en cuentas 20x y 21x que aún no tienen activo; «Activar» rellena la ficha.</li>
@@ -334,7 +334,10 @@ HTML],
 <li><b>Cuentas y personal</b>: años de cada cuenta, sus cuentas 68x y 28x, y quién se activa y en qué porcentaje (se puede importar «personal.xlsx»).</li>
 </ul>
 <h4>Cálculo</h4>
-<ul><li>Lineal por meses. Si empieza un día que no es el 1, el primer mes se prorratea; el último mes recoge lo que falte.</li></ul>
+<ul><li>Lineal por meses. Si empieza un día que no es el 1, el primer mes se prorratea; el último mes recoge lo que falte.</li>
+<li><b>Amortización inicial</b>: lo ya amortizado antes y que no sale en el cuadro. La cuota no cambia; «Comienza a amortizar» es desde cuándo sigue.</li>
+<li><b>Factura que llega tarde</b>: pon el comienzo real y en <b>Se contabiliza desde</b> el mes en que la registras; ese mes junta los atrasados y el final no cambia.</li>
+<li><b>Cuenta 28x</b>: la de amortización acumulada (Haber del asiento; el Debe es la 68x).</li></ul>
 HTML],
 
     'contabilidad.saldos' => ['titulo' => 'Saldos', 'html' => <<<'HTML'

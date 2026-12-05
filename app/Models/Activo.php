@@ -13,5 +13,5 @@ class Activo extends Model
     protected $guarded = ['id'];
 
     protected $casts = ['fecha_adquisicion' => 'date', 'fecha_inicio' => 'date', 'fecha_baja' => 'date', 'cuotas' => 'array',
-        'importe' => 'float', 'valor_residual' => 'float', 'bruto' => 'float', 'ssocial' => 'float', 'porcentaje' => 'float'];
+        'importe' => 'float', 'valor_residual' => 'float', 'amort_inicial' => 'float', 'bruto' => 'float', 'ssocial' => 'float', 'porcentaje' => 'float'];
 }

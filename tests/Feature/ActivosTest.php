@@ -38,6 +38,20 @@ class ActivosTest extends TestCase
         $this->assertSame(0.0, Amortizacion::situacion($a, '2026-04')['pendiente']);
     }
 
+    public function test_amortizacion_inicial_y_factura_que_llega_tarde(): void
+    {
+        $a = new Activo(['importe' => 1200, 'valor_residual' => 0, 'meses' => 12, 'fecha_inicio' => '2026-01-01', 'amort_inicial' => 905]);
+        $this->assertSame(['2026-01' => 100.0, '2026-02' => 100.0, '2026-03' => 95.0], Amortizacion::cuadro($a));
+        $this->assertSame(1005.0, Amortizacion::situacion($a, '2026-01')['acumulado']);
+        $this->assertSame(0.0, Amortizacion::situacion($a, '2026-03')['pendiente']);
+        $b = new Activo(['importe' => 1200, 'valor_residual' => 0, 'meses' => 12, 'fecha_inicio' => '2026-01-01', 'primer_mes' => '2026-04']);
+        $c = Amortizacion::cuadro($b);
+        $this->assertSame('2026-04', array_key_first($c));
+        $this->assertSame(400.0, $c['2026-04']);
+        $this->assertSame('2026-12', array_key_last($c));
+        $this->assertEqualsWithDelta(1200, array_sum($c), 0.001);
+    }
+
     protected function cliente(): Entidad
     {
         $this->actingAs($this->adminUser(['activo' => 1]));
@@ -53,9 +67,9 @@ class ActivosTest extends TestCase
     public function test_alta_de_una_factura_avisa_del_duplicado_pero_deja_guardar(): void
     {
         $e = $this->cliente();
-        $t = Livewire::test(Activos::class)->set('entidadId', $e->id)->call('nuevo')
+        $t = Livewire::test(Activos::class)->set('entidadId', $e->id)->call('nuevo')->assertSeeHtml('bs-f.empleado-')
             ->set('f.proveedor', 'Proveedor SA')->set('f.num_factura', 'F-1')->set('f.cuenta', '217001')->set('f.anios', '4')
-            ->set('f.fecha_adquisicion', '2026-10-01')->set('f.importe', '1.200,00')->call('guardar')->assertSet('error', '');
+            ->set('f.fecha_adquisicion', '2026-10-01')->set('f.importe', '1.200,00')->set('f.primer_mes', '2026-12')->assertSee('Primer mes 12/2026: 75,00 €')->call('guardar')->assertSet('error', '');
         $a = Activo::first();
         $this->assertSame(48, (int) $a->meses);
         $this->assertSame(1200.0, $a->importe);
