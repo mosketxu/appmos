@@ -67,7 +67,7 @@ class Impuestos
     {
         return match ($periodo[0] ?? '') {
             'T' => (int) substr($periodo, 1),
-            'P' => [1 => 1, 2 => 3, 3 => 4][(int) substr($periodo, 1)] ?? null,
+            'P' => [1 => 2, 2 => 4, 3 => 4][(int) substr($periodo, 1)] ?? null,   // trimestre del mes en que se presenta (abril, octubre, diciembre)
             'A' => null,
             default => (int) ceil(((int) $periodo) / 3),
         };
@@ -78,7 +78,7 @@ class Impuestos
     {
         return match ($periodo[0] ?? '') {
             'T' => 3 * (int) substr($periodo, 1),
-            'P' => [1 => 3, 2 => 9, 3 => 12][(int) substr($periodo, 1)] ?? 12,
+            'P' => [1 => 4, 2 => 10, 3 => 12][(int) substr($periodo, 1)] ?? 12,   // se presenta en abril, octubre y diciembre (el mes anterior sale una réplica)
             'A' => $mesAnual ?: 12,
             default => (int) $periodo,
         };

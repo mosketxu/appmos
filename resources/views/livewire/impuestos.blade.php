@@ -35,6 +35,8 @@
         .imp-m { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px; border: 1px solid transparent;
                  color: #fff; font-weight: 700; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; }
         .imp-m.no { background: #fff; border: 1px dashed transparent; }
+        .imp-fantasma { display: inline-flex; align-items: center; opacity: .45; outline: 1px dashed #6b7280; outline-offset: 1px; border-radius: 4px; }
+        .imp-fantasma:hover { opacity: .8; }
         .imp-cel:hover .imp-m.no { border-color: #9ca3af; }
         .imp-m:hover { filter: brightness(1.12); }
         .imp-pdf { display: inline-flex; padding: 0; margin: 0; background: none; border: 0; cursor: pointer; line-height: 0; }
@@ -109,7 +111,7 @@
             <h1 class="text-2xl font-semibold text-gray-900">Impuestos</h1>
             <x-neteges-info>Una fila por cliente. Orden: trimestre → mes → impuesto (01 02 03 | T1, 04 05 06 | T2…; el D2 entre T1 y 04) y al final las anuales. Pulsa el título de un trimestre
             o de «Anuales» para comprimirlo (queda una casilla con lo peor que haya dentro: rojo con el nº de pendientes). Los meses solo salen si algún cliente declara por meses.
-            IS, depósito de cuentas y legalización muestran el ejercicio anterior (IS {{ $ejercicio - 1 }} se sigue en {{ $ejercicio }}). 202: pagos 1P (T1), 2P (T3) y 3P (T4).
+            IS, depósito de cuentas y legalización muestran el ejercicio anterior (IS {{ $ejercicio - 1 }} se sigue en {{ $ejercicio }}). 202: pagos 1P (abril), 2P (octubre) y 3P (diciembre); el mes anterior sale una réplica difuminada (la misma casilla, se marca en cualquiera de las dos).
             Si un cliente tiene dos declaraciones del mismo impuesto, la segunda lleva delante las 3 primeras letras de su etiqueta.</x-neteges-info>
             <div class="flex items-center gap-1">
                 <button type="button" wire:click="cambiarEjercicio(-1)" class="px-2 py-0.5 bg-white border border-gray-300 rounded hover:bg-gray-50">◀</button>
@@ -468,8 +470,14 @@
                                                 <span style="display:inline-flex; align-items:center; min-width:26px">@if ($conImp($bl['k'])) @include('livewire._impuesto-peticion', ['entId' => $entId, 'bl' => $bl, 'pet' => $pet]) @endif</span><span style="display:inline-flex; align-items:center; min-width:30px">@if ($conImp($bl['k'])) @include('livewire._impuesto-aviso', ['entId' => $entId, 'bl' => $bl, 'avisos' => $avisos, 'avisoCom' => $avisoCom]) @endif</span>
                                             @elseif ($loop->first && $conImp($bl['k'])) @include('livewire._impuesto-peticion', ['entId' => $entId, 'bl' => $bl, 'pet' => $pet]) @include('livewire._impuesto-aviso', ['entId' => $entId, 'bl' => $bl, 'avisos' => $avisos, 'avisoCom' => $avisoCom]) @endif
                                             @if ($doble)<span style="display:inline-flex; align-items:center">@endif
-                                            @foreach ($mostrar as [$ob, $per, $e])
-                                                @include('livewire._impuesto-celda-fila')
+                                            @foreach ($mostrar as $x)
+                                                @php [$ob, $per, $e] = $x; @endphp
+                                                @if (! empty($x[3]))
+                                                    {{-- réplica fantasma del pago del 202 (mes anterior al de presentación): la misma casilla, se marca aquí o allí --}}
+                                                    <span class="imp-fantasma" title="Réplica para que no se escape: el {{ $per }} se presenta el mes siguiente. Es la misma casilla: marcarla aquí o allí es lo mismo.">@include('livewire._impuesto-celda-fila')</span>
+                                                @else
+                                                    @include('livewire._impuesto-celda-fila')
+                                                @endif
                                             @endforeach
                                             @if ($doble)</span>@endif
                                             @if ($doble)</div>@endif

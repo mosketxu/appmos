@@ -231,6 +231,9 @@ class Impuestos extends Component
      * T1 [01 02 03 | T1] (con los impuestos mensuales bajo cada mes y los trimestrales bajo T1), …, y al final las «Anuales».
      * Un anual con `despues_de` (D2) va justo después de ese trimestre. $tiene = [kind => [codigo => true]] de las obligaciones visibles.
      */
+    /** Mes → [pago del 202, ¿réplica fantasma?]. Se presenta en abril, octubre y diciembre; el mes anterior sale la réplica. */
+    protected const PAGOS_202 = [3 => ['P1', true], 4 => ['P1', false], 9 => ['P2', true], 10 => ['P2', false], 11 => ['P3', true], 12 => ['P3', false]];
+
     protected function bloques(array $modelos, array $tiene): array
     {
         [$mesesSel, $qsSel] = $this->seleccion();
@@ -238,15 +241,18 @@ class Impuestos extends Component
         sort($qs);
         $mens = array_filter($modelos, fn ($m) => isset($tiene['M'][$m->codigo]));
         $trim = array_filter($modelos, fn ($m) => isset($tiene['T'][$m->codigo]) || isset($tiene['P'][$m->codigo]));
+        $conPagos = array_filter($modelos, fn ($m) => isset($tiene['P'][$m->codigo]));
         $anuales = array_filter($modelos, fn ($m) => isset($tiene['A'][$m->codigo]) && $this->anualEnVista($m));
         $out = [];
         foreach ($qs as $q) {
             $cols = [];
-            $pagos = [1 => 'P1', 3 => 'P2', 4 => 'P3'][$q] ?? null;
             foreach ($this->mesesDeTrimestre($q) as $m) {
                 // El mes que cierra el trimestre y el trimestre comparten columnas (03 / T1): un 303 mensual y uno trimestral van en la misma
                 $cierra = $m % 3 === 0;
-                $mods = $cierra ? $mens + $trim : $mens;
+                // Pagos del 202 (5-dic-2026): en el mes en que se presentan (1P abril, 2P octubre, 3P diciembre) y, como réplica fantasma
+                // para que no se escape, en el mes anterior (marzo, septiembre, noviembre). Es la misma casilla: se marca en cualquiera de las dos.
+                [$pago, $fantasma] = self::PAGOS_202[$m] ?? [null, false];
+                $mods = $cierra ? $mens + $trim : ($pago ? $mens + $conPagos : $mens);
                 uasort($mods, fn ($x, $y) => $x->orden <=> $y->orden);
                 foreach ($mods as $mod) {
                     $ps = [];
@@ -256,11 +262,11 @@ class Impuestos extends Component
                     if ($cierra && isset($tiene['T'][$mod->codigo])) {
                         $ps['T'] = 'T'.$q;
                     }
-                    if ($cierra && $pagos && isset($tiene['P'][$mod->codigo])) {
-                        $ps['P'] = $pagos;
+                    if ($pago && isset($tiene['P'][$mod->codigo])) {
+                        $ps['P'] = $pago;
                     }
                     if ($ps) {
-                        $cols[] = ['ps' => $ps, 'g' => $cierra ? sprintf('%02d / T%d', $m, $q) : sprintf('%02d', $m), 'cod' => $mod->codigo];
+                        $cols[] = ['ps' => $ps, 'g' => $cierra ? sprintf('%02d / T%d', $m, $q) : sprintf('%02d', $m), 'cod' => $mod->codigo, 'fantasma' => $fantasma && isset($ps['P'])];
                     }
                 }
             }
@@ -1016,11 +1022,12 @@ class Impuestos extends Component
                         if ($e === null || ($this->filtroEstados && ! in_array($e, $this->filtroEstados, true))) {
                             continue;
                         }
-                        $matriz[$bl['k']][$ci][] = [$ob, $per, $e];
+                        $fantasma = ! empty($col['fantasma']) && $ob->periodicidad === 'P';   // réplica del pago del 202 en el mes anterior: no cuenta dos veces
+                        $matriz[$bl['k']][$ci][] = [$ob, $per, $e, $fantasma];
                         $resumen[$bl['k']][$e] = ($resumen[$bl['k']][$e] ?? 0) + 1;
                         $hay = true;
                         $pend = $pend || $e === 'pendiente';
-                        if (isset($cuenta[$e])) {
+                        if (isset($cuenta[$e]) && ! $fantasma) {
                             $cuenta[$e]++;
                         }
                     }
@@ -1132,7 +1139,10 @@ class Impuestos extends Component
                     }
                     $ws->setCellValue([$c, $r], trim(implode(' ', $txt)));
                     $estado = $lista[0][2];
-                    if ($estado !== 'no') {
+                    if (! empty($lista[0][3])) {   // réplica fantasma del 202: sin relleno, en gris
+                        $ws->setCellValue([$c, $r], trim(implode(' ', $txt)).' (réplica)');
+                        $ws->getStyle([$c, $r])->getFont()->setItalic(true)->getColor()->setARGB('FF9CA3AF');
+                    } elseif ($estado !== 'no') {
                         $ws->getStyle([$c, $r])->applyFromArray(['font' => ['bold' => true, 'color' => ['argb' => 'FFFFFFFF']],
                             'fill' => ['fillType' => 'solid', 'startColor' => ['argb' => 'FF'.strtoupper(ltrim(Imp::COLOR[$estado], '#'))]]]);
                     }
