@@ -8,7 +8,6 @@
     <select wire:model.live="filtroEstado" class="text-sm border-gray-300 rounded-md">
         <option value="vivos">Amortizando</option><option value="amortizados">Ya amortizados</option><option value="baja">De baja</option><option value="todos">Todos</option>
     </select>
-    <button type="button" wire:click="$toggle('comprimida')" class="{{ $gris }}" title="Comprimida: solo activo, cuenta, contrapartida, fecha de activación y control, junto a los periodos">{{ $comprimida ? '⇥ Ver todas las columnas' : '⇤ Comprimir' }}</button>
     <span class="inline-flex items-center gap-1 text-sm text-gray-600">Desplegar:
         @foreach (['anios' => 'Años', 'trimestres' => 'Trimestres', 'meses' => 'Meses'] as $k => $t)<button type="button" wire:click="nivel('{{ $k }}')" class="{{ $gris }}">{{ $t }}</button>@endforeach
     </span>
@@ -33,7 +32,7 @@
         $info[$n]['fija'] = $n < $fijas;
         $izq += $n < $fijas ? $c[2] : 0;
     }
-    $nCols = count($info) + count($periodos['cols']);
+    $nCols = count($info) + count($periodos);
     $cab = $th.'; border-right:1px solid #e5e7eb';
     $valor = fn (array $cuadro, array $meses) => array_sum(array_map(fn ($m) => $cuadro[$m] ?? 0, $meses));
     $fondo = fn (array $c) => $c['tipo'] === 'a' ? '#e0e7ff' : ($c['tipo'] === 't' ? '#f3f4f6' : ($c['meses'][0] === $per ? '#fef9c3' : ''));
@@ -44,38 +43,26 @@
 <div class="bg-white border rounded-lg shadow" style="overflow:auto; max-height:80vh">
     <table class="text-sm" style="border-collapse:separate; border-spacing:0; min-width:100%; white-space:nowrap">
         <thead style="position:sticky; top:0; z-index:2">
+            {{-- Una sola fila de títulos: se despliega pulsando en el año o en el trimestre --}}
             <tr>
                 @foreach ($info as $c)
-                    <th rowspan="3" style="{{ $cab }}; vertical-align:bottom{{ $c[3] ? '; text-align:right' : '' }}; {{ $c['estilo'] }}{{ $c['fija'] ? '; z-index:3' : '' }}">{{ $c[1] }}</th>
-                @endforeach
-                @foreach ($periodos['anios'] as $y)
-                    <th wire:key="ha-{{ $y['anio'] }}" @if ($y['abierto']) colspan="{{ $y['ancho'] }}" @else rowspan="3" @endif style="{{ $cab }}; vertical-align:{{ $y['abierto'] ? 'middle' : 'bottom' }}; text-align:{{ $y['abierto'] ? 'left' : 'right' }}; background:#e0e7ff">
-                        <button type="button" wire:click="plegarAnio({{ $y['anio'] }})" style="{{ $plegar }}; position:sticky; left:{{ $izq + .5 }}rem" title="{{ $y['abierto'] ? 'Plegar' : 'Desplegar' }} {{ $y['anio'] }}">{{ $y['abierto'] ? '▾' : '▸' }} {{ $y['anio'] }}</button>
+                    <th style="{{ $cab }}{{ $c[3] ? '; text-align:right' : '' }}; {{ $c['estilo'] }}{{ $c['fija'] ? '; z-index:3' : '' }}">{{ $c[1] }}
+                        @if ($c[0] === 'activo')
+                            {{-- Contraer / ver los datos del activo, desde la propia tabla --}}
+                            <button type="button" wire:click="$toggle('comprimida')" class="ml-2 px-2 text-white bg-indigo-600 rounded hover:bg-indigo-700" title="{{ $comprimida ? 'Ver todas las columnas del activo' : 'Contraer: solo activo, cuenta, contrapartida, fecha de activación y control' }}">{{ $comprimida ? '⇥ Expandir' : '⇤ Contraer' }}</button>
+                        @endif
                     </th>
                 @endforeach
-            </tr>
-            <tr>
-                @foreach ($periodos['anios'] as $y)
-                    @if ($y['abierto'])
-                        @foreach ($y['trims'] as $q => $ab)
-                            <th wire:key="ht-{{ $y['anio'] }}-{{ $q }}" @if ($ab) colspan="4" @else rowspan="2" @endif style="{{ $cab }}; vertical-align:{{ $ab ? 'middle' : 'bottom' }}; text-align:{{ $ab ? 'left' : 'right' }}">
-                                <button type="button" wire:click="plegarTrim({{ $y['anio'] }}, {{ $q }})" style="{{ $plegar }}; position:sticky; left:{{ $izq + .5 }}rem" title="{{ $ab ? 'Ocultar' : 'Ver' }} los meses">{{ $ab ? '▾' : '▸' }} T{{ $q }}-{{ substr($y['anio'], 2) }}</button>
-                            </th>
-                        @endforeach
-                        <th rowspan="2" style="{{ $cab }}; vertical-align:bottom; text-align:right; background:#e0e7ff">Total {{ $y['anio'] }}</th>
-                    @endif
-                @endforeach
-            </tr>
-            <tr>
-                @foreach ($periodos['anios'] as $y)
-                    @foreach ($y['trims'] as $q => $ab)
-                        @if ($ab)
-                            @for ($m = $q * 3 - 2; $m <= $q * 3; $m++)
-                                <th style="{{ $cab }}; text-align:right{{ sprintf('%d-%02d', $y['anio'], $m) === $per ? '; background:#fef9c3' : '' }}">{{ ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][$m - 1] }}-{{ substr($y['anio'], 2) }}</th>
-                            @endfor
-                            <th style="{{ $cab }}; text-align:right">Total T{{ $q }}</th>
+                @foreach ($periodos as $c)
+                    <th wire:key="h-{{ $c['tipo'] }}-{{ $c['meses'][0] }}" style="{{ $cab }}; text-align:right{{ $fondo($c) ? '; background:'.$fondo($c) : '' }}">
+                        @if ($c['tipo'] === 'm')
+                            {{ ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][(int) substr($c['meses'][0], 5) - 1] }}-{{ substr($c['anio'], 2) }}
+                        @elseif ($c['tipo'] === 't')
+                            <button type="button" wire:click="plegarTrim({{ $c['anio'] }}, {{ $c['q'] }})" style="{{ $plegar }}" title="{{ $c['abierto'] ? 'Ocultar' : 'Ver' }} los meses">{{ $c['abierto'] ? '▾' : '▸' }} T{{ $c['q'] }}-{{ substr($c['anio'], 2) }}</button>
+                        @else
+                            <button type="button" wire:click="plegarAnio({{ $c['anio'] }})" style="{{ $plegar }}" title="{{ $c['abierto'] ? 'Ocultar' : 'Ver' }} los trimestres">{{ $c['abierto'] ? '▾' : '▸' }} {{ $c['anio'] }}</button>
                         @endif
-                    @endforeach
+                    </th>
                 @endforeach
             </tr>
             @if ($filtrados->count())
@@ -87,7 +74,7 @@
                             @endif
                         </td>
                     @endforeach
-                    @foreach ($periodos['cols'] as $c)
+                    @foreach ($periodos as $c)
                         <td style="{{ $num }}; background:#eef2ff; border-bottom:1px solid #9ca3af">{{ $eur($valor($porMes, $c['meses'])) }}</td>
                     @endforeach
                 </tr>
@@ -131,7 +118,7 @@
                         @endswitch
                     </td>
                 @endforeach
-                @foreach ($periodos['cols'] as $c)
+                @foreach ($periodos as $c)
                     <td style="{{ $num }}{{ $peso($c) }}{{ $fondo($c) ? '; background:'.$fondo($c) : '' }}">{{ $eur($valor($s['cuadro'], $c['meses'])) }}</td>
                 @endforeach
             </tr>

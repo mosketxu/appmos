@@ -78,7 +78,7 @@ class ActivosTest extends TestCase
         $this->assertSame(1, Activo::count());
         $t->call('guardar', true);
         $this->assertSame(2, Activo::count());
-        $t->call('ir', 'activos')->set('periodo', '2026-12')->assertSee('dic-26')->assertSee('Total T4')->assertSee('2030')
+        $t->call('ir', 'activos')->set('periodo', '2026-12')->assertSee('dic-26')->assertSee('T4-26')->assertSee('2030')
             ->call('plegarTrim', 2026, 4)->assertDontSee('dic-26')->assertSee('T4-26')
             ->call('plegarAnio', 2026)->assertDontSee('T4-26')->call('nivel', 'meses')->assertSee('ene-28')
             ->set('comprimida', true)->assertSee('Contrapartida')->assertDontSee('Cuota del mes');
