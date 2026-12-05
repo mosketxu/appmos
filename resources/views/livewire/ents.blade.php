@@ -1,6 +1,10 @@
 <div class="">
 <style>
     .ent-toggle { display:none }
+    /* 5-dic-2026 (Alex): en portátil los iconos de acciones se salían por la derecha; en pantalla grande la columna tiene ancho fijo y no se encoge */
+    @media (min-width: 1024px) {
+        .ent-acc-col { width:17.5rem !important; flex:none !important }
+    }
     @media (max-width: 767px) {
         /* Móvil: el nombre de la entidad y los botones PU y Editar */
         .ent-fila { flex-wrap:wrap }
@@ -85,7 +89,7 @@
                 <div class="hidden lg:flex" style="width:4rem;flex:none;justify-content:center;text-align:center;align-self:stretch;align-items:center;background:rgba(59,130,246,.08)" title="Ciclo de impuestos">{{ __('C.Imp.') }}</div>
                 <div class="hidden lg:flex" style="width:3.5rem;flex:none;justify-content:center;text-align:center;align-self:stretch;align-items:center;background:rgba(148,163,184,.16)" title="Ciclo de facturación">{{ __('C.Fact.') }}</div>
                 <div class="hidden lg:flex" style="width:4.5rem;flex:none;justify-content:center;text-align:center;align-self:stretch;align-items:center;background:rgba(59,130,246,.08)">{{ __('Estado') }}</div>
-                <div class="w-5/12 md:w-4/12 lg:w-2/12"></div>
+                <div class="w-5/12 md:w-4/12 ent-acc-col"></div>
             </div>
             @forelse ($entidades as $entidad)
             <div class="w-full py-0 text-sm font-thin text-gray-500 border-b border-gray-100 lg:border-0 hover:bg-blue-50" x-data="{ abierta: false }" :class="abierta ? 'ent-abierta' : ''" wire:key="ent-{{ $entidad->id }}" wire:loading.class.delay="opacity-50">
@@ -117,8 +121,8 @@
                 </div>
                 <div class="items-center hidden lg:flex" style="width:4.5rem;flex:none;justify-content:center;text-align:center;align-self:stretch;align-items:center;background:rgba(59,130,246,.08)">@include('livewire.ents._control', ['e' => $entidad, 'c' => 'estado'])</div>
                 <button type="button" class="ent-toggle" x-on:click="abierta = ! abierta" x-bind:aria-expanded="abierta" title="Acciones y estado">⋯</button>
-                <div class="w-5/12 md:w-4/12 lg:w-2/12 ent-acc">
-                    <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 lg:flex-nowrap lg:space-x-3">
+                <div class="w-5/12 md:w-4/12 ent-acc ent-acc-col">
+                    <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 lg:flex-nowrap">
                         <x-icon.key href="{{ route('entidad.pu',$entidad) }}" title="Pus"/>
                         <a href="{{ route('entidad.fichas',$entidad) }}" title="Fichas" class="text-lg leading-none">🗂</a>
                         <x-icon.usergroup href="{{ route('entidad.contacto',$entidad) }}"  title="Contactos" class="ent-solo-pc"/>
