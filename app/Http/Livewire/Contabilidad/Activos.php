@@ -16,6 +16,7 @@ use App\Support\MayorLector;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Session;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -42,7 +43,8 @@ class Activos extends Component
     public string $filtroEstado = 'vivos';
     public int $limite = 100;
     public ?int $ver = null;
-    /** Vista en horizontal: solo Activo, cuenta, contrapartida, fecha de activación y control */
+    /** Vista en horizontal: solo Activo, cuenta, contrapartida, fecha de activación y control. Se recuerda en la sesión */
+    #[Session(key: 'activos.comprimida')]
     public bool $comprimida = false;
     /** Años y trimestres («AAAA-T») desplegados; null = el año del mes elegido, hasta sus meses */
     public ?array $aniosAbiertos = null;
