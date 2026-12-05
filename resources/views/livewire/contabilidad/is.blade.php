@@ -115,9 +115,9 @@
 
     @if ($carpeta)
     {{-- 1. Ficheros --}}
-    {{-- Apartados 1 y 2 plegables (5-dic-2026): clic en el título; se recuerda en el navegador --}}
+    {{-- Apartados 1 y 2 plegables (5-dic-2026): clic en el título; al entrar, siempre plegados --}}
     @php $faltan = collect($fuentes)->filter(fn ($f, $k) => $f[2] && ! $estado[$k])->count(); @endphp
-    <div class="overflow-hidden bg-white border rounded-lg shadow" x-data="{ abierto: localStorage.getItem('is.seccion1') !== '0' }" x-init="$watch('abierto', v => localStorage.setItem('is.seccion1', v ? '1' : '0'))">
+    <div class="overflow-hidden bg-white border rounded-lg shadow" x-data="{ abierto: false }">
         <div class="p-4 border-b border-gray-200 cursor-pointer select-none bg-gray-50 hover:bg-gray-100" x-on:click="abierto = ! abierto" title="Pulsa para plegar o desplegar">
             <h2 class="text-sm font-semibold text-gray-700"><span x-text="abierto ? '▼' : '▶'" class="inline-block w-4 text-gray-500"></span>1. Ficheros del ejercicio {{ $ejercicio }}
                 @if ($faltan)<span class="ml-2 text-xs font-normal text-amber-700">faltan {{ $faltan }} obligatorios</span>@else<span class="ml-2 text-xs font-normal text-green-700">✔ completos</span>@endif</h2>
@@ -168,7 +168,7 @@
 
     @if ($carpeta)
     {{-- 2. Criterios y ajustes --}}
-    <div class="overflow-hidden bg-white border rounded-lg shadow" x-data="{ abierto: localStorage.getItem('is.seccion2') !== '0' }" x-init="$watch('abierto', v => localStorage.setItem('is.seccion2', v ? '1' : '0'))">
+    <div class="overflow-hidden bg-white border rounded-lg shadow" x-data="{ abierto: false }">
         <div class="p-4 border-b border-gray-200 cursor-pointer select-none bg-gray-50 hover:bg-gray-100" x-on:click="abierto = ! abierto" title="Pulsa para plegar o desplegar">
             <h2 class="text-sm font-semibold text-gray-700"><span x-text="abierto ? '▼' : '▶'" class="inline-block w-4 text-gray-500"></span>2. Criterios y ajustes</h2>
         </div>
