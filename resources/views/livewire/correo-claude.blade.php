@@ -115,14 +115,21 @@
                         @if ($adjuntos)
                             <div class="flex flex-wrap gap-1 mt-2">
                                 @foreach ($adjuntos as $a)
+                                    @php $bajar = route('correo.adjunto.descargar', ['m' => $sel, 'a' => $a['id']]); @endphp
+                                    <span class="inline-flex items-center gap-0.5" wire:key="grupo-{{ md5($a['id']) }}">
                                     @if (str_starts_with($a['tipo'], 'image/'))
                                         <button type="button" wire:key="adj-{{ md5($a['id']) }}" wire:click="verAdjunto('{{ $a['id'] }}')" title="Ver la imagen" class="px-2 py-0.5 text-xs {{ $verAdj === $a['id'] ? 'bg-indigo-100 border-indigo-300' : 'bg-gray-100' }} border rounded hover:bg-indigo-50">🖼 {{ $a['nombre'] }}</button>
                                     @elseif ($a['tipo'] === 'application/pdf' || str_ends_with(mb_strtolower($a['nombre']), '.pdf'))
                                         <button type="button" wire:key="adj-{{ md5($a['id']) }}" wire:click="verAdjunto('{{ $a['id'] }}')" title="Ver el PDF aquí" class="px-2 py-0.5 text-xs {{ $verAdj === $a['id'] ? 'bg-indigo-100 border-indigo-300' : 'bg-gray-100' }} border rounded hover:bg-indigo-50">📄 {{ $a['nombre'] }} <span class="text-gray-400">{{ $a['tamano'] >= 1048576 ? round($a['tamano'] / 1048576, 1).' MB' : max(1, round($a['tamano'] / 1024)).' KB' }}</span></button>
                                     @else
-                                        <span class="px-2 py-0.5 text-xs bg-gray-100 border rounded" title="{{ $a['tipo'] }}">📎 {{ $a['nombre'] }} <span class="text-gray-400">{{ $a['tamano'] >= 1048576 ? round($a['tamano'] / 1048576, 1).' MB' : max(1, round($a['tamano'] / 1024)).' KB' }}</span></span>
+                                        <a href="{{ $bajar }}" download class="px-2 py-0.5 text-xs bg-gray-100 border rounded hover:bg-indigo-50" title="Descargar">📎 {{ $a['nombre'] }} <span class="text-gray-400">{{ $a['tamano'] >= 1048576 ? round($a['tamano'] / 1048576, 1).' MB' : max(1, round($a['tamano'] / 1024)).' KB' }}</span></a>
                                     @endif
+                                    <a href="{{ $bajar }}" download class="bajar-adj px-1 py-0.5 text-xs border rounded hover:bg-indigo-50" title="Descargar «{{ $a['nombre'] }}»" aria-label="Descargar">⬇</a>
+                                    </span>
                                 @endforeach
+                                @if (count($adjuntos) > 1)
+                                    <button type="button" class="btn-bajar-todos px-2 py-0.5 text-xs text-indigo-700 border border-indigo-300 rounded hover:bg-indigo-50">⬇ Descargar todos</button>
+                                @endif
                             </div>
                         @endif
                         @if ($vistaAdj)
@@ -345,6 +352,23 @@
             ev.preventDefault(); c.classList.remove('bg-green-100');
             const id = ev.dataTransfer.getData('text/plain'); if (!id) return;
             const raiz = c.closest('[wire\\:id]'); if (raiz && window.Livewire) window.Livewire.find(raiz.getAttribute('wire:id')).moverId(c.dataset.carpeta, id);
+        });
+
+        // Flechas arriba/abajo: correo anterior o siguiente (salvo escribiendo en un cuadro o eligiendo en un desplegable)
+        document.addEventListener('keydown', (ev) => {
+            if ((ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return;
+            const g = grid(); if (!g || !window.Livewire) return;
+            const t = ev.target;
+            if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+            ev.preventDefault();
+            window.Livewire.find(g.closest('[wire\\:id]').getAttribute('wire:id')).paso(ev.key === 'ArrowUp' ? -1 : 1);
+        });
+        window.addEventListener('correo-sel', () => setTimeout(() => { const f = document.querySelector('#correo-grid [data-correo].bg-indigo-100'); if (f) f.scrollIntoView({ block: 'nearest' }); }, 60));
+
+        // «Descargar todos»: uno tras otro (el navegador puede pedir permiso para varias descargas)
+        document.addEventListener('click', (ev) => {
+            if (!ev.target.closest || !ev.target.closest('#correo-grid .btn-bajar-todos')) return;
+            document.querySelectorAll('#correo-grid .bajar-adj').forEach((a, i) => setTimeout(() => a.click(), i * 600));
         });
 
         // Dictado por voz (reconocimiento del navegador; Chrome/Edge): un botón 🎤 junto a cada cuadro de texto

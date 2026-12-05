@@ -219,7 +219,19 @@ class GraphMail
     {
         $r = self::api('get', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id).'/attachments?$select=id,name,size,contentType,isInline&$top=50');
 
-        return collect($r['value'] ?? [])->map(fn ($a) => ['id' => $a['id'] ?? '', 'nombre' => $a['name'] ?? 'adjunto', 'tamano' => (int) ($a['size'] ?? 0), 'tipo' => $a['contentType'] ?? '', 'incrustado' => (bool) ($a['isInline'] ?? false)])->values()->all();
+        return collect($r['value'] ?? [])->map(fn ($a) => ['id' => $a['id'] ?? '', 'nombre' => $a['name'] ?? 'adjunto', 'tamano' => (int) ($a['size'] ?? 0), 'tipo' => $a['contentType'] ?? '', 'incrustado' => (bool) ($a['isInline'] ?? false), 'correo' => ($a['@odata.type'] ?? '') === '#microsoft.graph.itemAttachment'])->values()->all();
+    }
+
+    /** Contenido en bruto de un adjunto (lectura). Sirve también para un correo adjunto (llega como .eml). */
+    public static function adjuntoBytes(string $buzon, string $id, string $adjuntoId): string
+    {
+        $r = Http::withToken(self::token())->withHeaders(['Prefer' => 'IdType="ImmutableId"'])->timeout(120)
+            ->get('https://graph.microsoft.com/v1.0/users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id).'/attachments/'.rawurlencode($adjuntoId).'/$value');
+        if (! $r->successful()) {
+            throw new RuntimeException('Microsoft Graph (HTTP '.$r->status().') al bajar el adjunto');
+        }
+
+        return $r->body();
     }
 
     /** Un correo con su cuerpo en HTML (lectura). */

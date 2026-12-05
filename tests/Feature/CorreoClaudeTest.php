@@ -54,6 +54,9 @@ class CorreoClaudeTest extends TestCase
                 ['id' => 'ATT2', 'name' => 'foto.png', 'size' => 2000, 'contentType' => 'image/png', 'isInline' => false],
                 ['id' => 'ATT3', 'name' => 'logo.png', 'size' => 900, 'contentType' => 'image/png', 'isInline' => true],
             ]]),
+            '*messages/BBB/attachments*' => Http::response(['value' => []]),
+            '*messages/BBB?*' => Http::response(['id' => 'BBB', 'subject' => 'Otro', 'from' => ['emailAddress' => ['name' => 'Ana', 'address' => 'a@example.test']],
+                'toRecipients' => [['emailAddress' => ['address' => 'buzon@example.test']]], 'ccRecipients' => [], 'receivedDateTime' => '2026-11-19T11:00:00Z', 'body' => ['contentType' => 'html', 'content' => '<p>x</p>']]),
             '*messages/AAA?*' => Http::response(['id' => 'AAA', 'subject' => 'Factura de prueba', 'from' => ['emailAddress' => ['name' => 'Proveedor Uno', 'address' => 'p@example.test']],
                 'toRecipients' => [['emailAddress' => ['address' => 'buzon@example.test']]], 'ccRecipients' => [], 'receivedDateTime' => '2026-11-19T10:00:00Z',
                 'body' => ['contentType' => 'html', 'content' => '<p>Hola</p><script>alert(1)</script><img src="https://track.example/p.gif">']]),
@@ -233,7 +236,7 @@ class CorreoClaudeTest extends TestCase
     public function test_mover_el_correo_abierto_o_uno_arrastrado(): void
     {
         $this->actingAs($this->adminUser());
-        Livewire::test(CorreoClaude::class)->call('seleccionar', 'AAA')->call('mover', 'F3')->assertSet('sel', 'NUEVO')->assertSee('Correo movido');
+        Livewire::test(CorreoClaude::class)->call('seleccionar', 'AAA')->call('mover', 'F3')->assertSet('sel', 'BBB')->assertSee('Correo movido');      // pasa al siguiente (o al anterior)
         Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/AAA/move') && $r['destinationId'] === 'F3');
         Http::assertSent(fn ($r) => $r->method() === 'PATCH' && str_ends_with($r->url(), 'messages/AAA') && $r['isRead'] === true);   // queda leído
         Livewire::test(CorreoClaude::class)->call('moverId', 'inbox', 'AAA');       // soltarlo en la carpeta donde ya está: no hace nada
@@ -244,7 +247,7 @@ class CorreoClaudeTest extends TestCase
     public function test_sin_correo_abierto_mover_no_hace_nada(): void
     {
         $this->actingAs($this->adminUser());
-        Livewire::test(CorreoClaude::class)->call('mover', 'F3')->assertStatus(422);
+        Livewire::test(CorreoClaude::class)->set('sel', null)->call('mover', 'F3')->assertStatus(422);
     }
 
     public function test_el_cuadro_de_texto_se_ve_desde_el_principio_y_se_conserva_al_anonimizar(): void
@@ -292,7 +295,7 @@ class CorreoClaudeTest extends TestCase
     {
         $this->actingAs($this->adminUser());
         Livewire::test(CorreoClaude::class)->call('seleccionar', 'AAA')->assertSee('Eliminar')->call('eliminar')
-            ->assertSet('sel', null)->assertSee('Elementos eliminados');
+            ->assertSet('sel', 'BBB')->assertSee('Elementos eliminados');
         Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/AAA/move') && $r['destinationId'] === 'FX');
         Http::assertSent(fn ($r) => $r->method() === 'PATCH' && $r['isRead'] === true);
     }
@@ -354,6 +357,15 @@ class CorreoClaudeTest extends TestCase
         $c->call('pedirEnvio')->call('enviarRespuesta')->assertSee('Correo reenviado');
         Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/D1/send'));
         Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/AAA/move') && $r['destinationId'] === 'F2');
+    }
+
+    public function test_se_abre_el_primero_las_flechas_recorren_y_al_borrar_pasa_al_siguiente(): void
+    {
+        $this->actingAs($this->adminUser());
+        $c = Livewire::test(CorreoClaude::class)->assertSet('sel', 'BBB');           // el más reciente
+        $c->call('paso', 1)->assertSet('sel', 'AAA')->call('paso', 1)->assertSet('sel', 'AAA')->call('paso', -1)->assertSet('sel', 'BBB')->call('paso', 1);
+        $c->call('eliminar')->assertSet('sel', 'BBB');                               // se borra el último: queda el anterior
+        $c->call('responder')->set('rTexto', 'a medias')->call('paso', 1)->assertSet('sel', 'BBB')->assertSet('rTexto', 'a medias');
     }
 
     public function test_el_boton_de_dictar_acompana_a_los_cuadros_de_texto(): void
@@ -579,6 +591,25 @@ class CorreoClaudeTest extends TestCase
         $this->assertSame(['f.pdf'], \App\Support\Confidencialidad::leerMeta($d)['borrador_auto']['adjuntados']);
         $this->assertCount(2, Http::recorded(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), 'messages/D1/attachments')));   // logo + f.pdf
         \App\Support\Confidencialidad::borrar($d);
+    }
+
+    public function test_descargar_adjuntos_del_propio_buzon_incluidos_los_correos_adjuntos(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['*attachments/X1/$value' => Http::response('hola'), '*attachments/M1/$value' => Http::response("From: a@example.test\r\n\r\nx"),
+            '*messages/AAA/attachments?*' => Http::response(['value' => [
+                ['@odata.type' => '#microsoft.graph.fileAttachment', 'id' => 'X1', 'name' => 'Año ../informe.xlsx', 'size' => 4],
+                ['@odata.type' => '#microsoft.graph.itemAttachment', 'id' => 'M1', 'name' => 'RE: pedido', 'size' => 30]]]),
+            'login.microsoftonline.com/*' => Http::response(['access_token' => 'x'])]);
+        $this->get('/correo/adjunto/descargar?m=AAA&a=X1')->assertRedirect();
+        $this->actingAs($u = $this->usuarioConCorreo());
+        $r = $this->get('/correo/adjunto/descargar?m=AAA&a=X1')->assertOk()->assertHeader('Content-Type', 'application/octet-stream');
+        $this->assertSame('hola', $r->getContent());
+        $this->assertStringContainsString('attachment;', $r->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('informe.xlsx', $r->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('RE_ pedido.eml', $this->get('/correo/adjunto/descargar?m=AAA&a=M1')->assertOk()->headers->get('Content-Disposition'));
+        $this->get('/correo/adjunto/descargar?m=AAA&a=NOEXISTE')->assertNotFound();
+        Http::assertSent(fn ($q) => str_contains($q->url(), rawurlencode(mb_strtolower($u->email))));
     }
 
     public function test_vista_previa_de_pdf_solo_pdf_y_solo_con_permiso(): void

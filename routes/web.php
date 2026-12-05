@@ -61,6 +61,7 @@ Route::middleware(['auth:sanctum', 'verified', 'activo'])->group(function () {
     Route::get('/correo', fn () => view('correo'))->name('correo')->middleware('can:correo.ver');
     Route::get('/confidencialidad', fn () => view('confidencialidad'))->name('confidencialidad')->middleware('can:confidencialidad.ver');
     Route::get('/correo/adjunto', [\App\Http\Controllers\CorreoAdjuntoController::class, 'pdf'])->name('correo.adjunto')->middleware('can:correo.ver');
+    Route::get('/correo/adjunto/descargar', [\App\Http\Controllers\CorreoAdjuntoController::class, 'descargar'])->name('correo.adjunto.descargar')->middleware('can:correo.ver');
     Route::get('/confidencialidad/{id}/archivo/{n}', [\App\Http\Controllers\ConfidencialidadArchivoController::class, 'ver'])->whereNumber(['id', 'n'])->name('confidencialidad.archivo')->middleware('can:correo.ver');
     Route::get('/confidencialidad/{id}/original/{n}', [\App\Http\Controllers\ConfidencialidadArchivoController::class, 'original'])->whereNumber(['id', 'n'])->name('confidencialidad.original')->middleware('can:confidencialidad.ver');
     Route::get('/todo/mejoras', fn () => view('todo.mejoras'))->name('todo.mejoras')->middleware('can:todo.ver');

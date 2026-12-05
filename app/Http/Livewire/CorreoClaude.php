@@ -22,6 +22,7 @@ class CorreoClaude extends Component
     public string $busqueda = '';
     public int $max = 40;
     public ?string $sel = null;
+    public bool $autoPrimero = true;     // al entrar (o cambiar de carpeta) se abre el primer correo de la lista
     /** Carpeta que se ve: «inbox» o el id de Graph. */
     public string $carpeta = 'inbox';
     /** Carpetas con las subcarpetas desplegadas (ids). */
@@ -113,6 +114,8 @@ class CorreoClaude extends Component
 
     public function alternarConv(): void
     {
+        $this->cerrarRespuesta();
+        $this->autoPrimero = true;
         $this->soloConv = ! $this->soloConv;
         auth()->user()->forceFill(['correo_solo_conv' => $this->soloConv])->save();
         $this->convCarpeta = '';
@@ -180,6 +183,8 @@ class CorreoClaude extends Component
 
     public function irACarpeta(string $id): void
     {
+        $this->cerrarRespuesta();
+        $this->autoPrimero = true;
         $this->carpeta = $id;
         $this->convCarpeta = $this->soloConv ? $id : '';
         $this->sel = null;
@@ -224,24 +229,62 @@ class CorreoClaude extends Component
 
             return;
         }
-        $abierto = $id === $this->sel;
         $this->aviso = '';
         $this->moverId($destino, $id);
         if ($this->aviso === 'Correo movido.') {
-            if ($abierto) {
-                $this->cerrarRespuesta();
-                $this->sel = null;         // eliminado: se cierra (el que se mueve a una carpeta sigue abierto)
-            }
             $this->aviso = 'Correo enviado a Elementos eliminados.';
         }
     }
 
     /** Mueve un correo concreto (el que se arrastra a una carpeta). Graph le da un id nuevo: se cierra el abierto y se refresca todo. */
+    /** La lista que se está viendo. */
+    protected function listaActual(array $idsConversacion): array
+    {
+        return $this->soloConv
+            ? $this->listaConConversacion($idsConversacion)
+            : $this->cache()->remember($this->claveLista(), 30, fn () => GraphMail::recientes($this->buzon(), $this->max, $this->busqueda, $this->carpeta));
+    }
+
+    protected function idsDeLaLista(): array
+    {
+        try {
+            return array_column($this->listaActual($this->idsConConversacion()), 'id');
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /** Flechas arriba (-1) y abajo (+1): correo anterior o siguiente de la lista. */
+    public function paso(int $d): void
+    {
+        if ($this->respondiendo && trim($this->rTexto) !== '') {
+            $this->aviso = 'No cambio de correo para no perder lo que estás escribiendo: envíalo, guárdalo o descártalo.';
+
+            return;
+        }
+        $ids = $this->idsDeLaLista();
+        if (! $ids) {
+            return;
+        }
+        $i = array_search($this->sel, $ids, true);
+        $j = $i === false ? 0 : max(0, min(count($ids) - 1, $i + ($d < 0 ? -1 : 1)));
+        if ($ids[$j] !== $this->sel) {
+            $this->seleccionar($ids[$j]);
+            $this->dispatch('correo-sel');
+        }
+    }
+
     public function moverId(string $destino, string $id, bool $leer = true): void
     {
         abort_unless($id !== '' && $destino !== '', 422);
         if ($destino === $this->carpeta) {
             return;                                   // soltarlo en la carpeta donde ya está
+        }
+        $siguiente = null;
+        if ($id === $this->sel) {                     // al mover o borrar el abierto se pasa al siguiente de la lista (o al anterior si era el último)
+            $ids = $this->idsDeLaLista();
+            $i = array_search($id, $ids, true);
+            $siguiente = $i === false ? null : ($ids[$i + 1] ?? $ids[$i - 1] ?? null);
         }
         try {
             try {
@@ -260,7 +303,16 @@ class CorreoClaude extends Component
             ConfidencialidadDoc::where('user_id', auth()->id())->where('correo_id', $id)->update(['correo_id' => $nuevo]);
         }
         if ($id === $this->sel) {
-            $this->sel = $nuevo !== '' ? $nuevo : null;      // sigue abierto el mismo correo, ya en su carpeta nueva
+            if ($this->respondiendo && trim($this->rTexto) !== '') {
+                $this->sel = $nuevo !== '' ? $nuevo : $id;   // a medio escribir: sigue abierto para no perder el texto
+            } elseif ($siguiente !== null) {
+                $this->seleccionar($siguiente);
+                $this->dispatch('correo-sel');
+            } else {
+                $this->cerrarRespuesta();
+                $this->sel = null;
+                $this->autoPrimero = true;
+            }
         }
         $this->mostrarMover = false;
         Cache::forever('correo_claude_v', $this->v() + 1);     // listas y recuentos de carpetas: se vuelven a pedir
@@ -845,9 +897,11 @@ class CorreoClaude extends Component
         $cerrado = ! GraphMail::configurado();
         if (! $cerrado) {
             try {
-                $lista = $this->soloConv
-                    ? $this->listaConConversacion($idsConversacion)
-                    : $this->cache()->remember($this->claveLista(), 30, fn () => GraphMail::recientes($this->buzon(), $this->max, $this->busqueda, $this->carpeta));
+                $lista = $this->listaActual($idsConversacion);
+                if ($this->autoPrimero && ! $this->sel && $lista) {
+                    $this->sel = $lista[0]['id'];
+                    $this->autoPrimero = false;
+                }
             } catch (\App\Support\GraphSinPermiso $e) {
                 $sinPermiso = $e->getMessage();        // el buzón de este usuario aún no está en el grupo de Exchange de Appmos: el texto dice qué hacer
             } catch (\Throwable $e) {
