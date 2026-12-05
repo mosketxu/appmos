@@ -25,20 +25,35 @@
 @endphp
 <nav x-data="{ open: false }" class="relative bg-white border-b border-gray-100">
     <!-- Primary Navigation Menu -->
-    {{-- La barra pasa a dos líneas solo cuando no cabe (en vez de solaparse). Orden fijo: enlaces · campana · Claude · iconos/PCs/usuario,
-         así la campana queda siempre a la izquierda de los botones (15-oct-2026; el buscador de entidad está ahora junto al nombre, en la cabecera) --}}
+    {{-- Una sola línea (5-dic-2026). Si no cabe, «Ejecutar en» y el tema pasan al desplegable del usuario (clase «estrecha»); si aun así no
+         cabe, la barra salta de línea («envuelve») en vez de solaparse. Orden fijo: enlaces · campana · Workers · iconos/PCs/usuario --}}
     <style>
         .ico-act { background:#fff; border-radius:.25rem; box-shadow:0 0 0 2px #a5b4fc; width:1.5rem !important; margin-right:.5rem !important }
+        .pcs-en-menu { display:none }
+        .estrecha .pcs-en-barra { display:none }
+        .estrecha .pcs-en-menu { display:block }
+        .estrecha .barra-izq > div + div { column-gap:.6rem !important; margin-left:.75rem !important }
+        .barra-sup.estrecha > .barra-der { margin-left:0 !important }
+        .barra-sup.estrecha > .barra-der > div:last-child { margin-left:0 !important }
+        .barra-sup.estrecha > .barra-der button { padding-left:.4rem; padding-right:.4rem }
+        .barra-sup.estrecha > div { margin-right:0 !important }
+        .barra-sup.estrecha > .barra-claude { margin-left:.25rem !important }
         @media (min-width:640px) {
-            .barra-sup { flex-wrap:wrap; height:auto !important; min-height:3.5rem; row-gap:.25rem }
-            .barra-sup > .barra-izq { min-width:0; flex-wrap:wrap; min-height:3.5rem }
-            .barra-sup > .barra-campana { order:2; margin-left:auto !important }
-            .barra-sup > .barra-claude { order:3 }
-            .barra-sup > .barra-der { order:4; margin-left:auto; flex-wrap:wrap; row-gap:.25rem; justify-content:flex-end; min-height:3.5rem }
+            .barra-sup > * { flex-shrink:0 }
+            .barra-sup > .barra-campana { margin-left:auto !important }
+            .barra-sup.envuelve { flex-wrap:wrap; height:auto !important; min-height:3.5rem; row-gap:.25rem }
+            .barra-sup.envuelve > .barra-izq { flex-shrink:1; min-width:0; flex-wrap:wrap }
+            .barra-sup.envuelve > .barra-der { margin-left:auto }
         }
     </style>
     <div class="max-w-full px-4 mx-auto">
-        <div class="flex justify-between h-14 barra-sup">
+        <div class="flex justify-between h-14 barra-sup"
+             x-data="{ ajustar(b) { b.classList.remove('estrecha', 'envuelve');
+                        if (b.scrollWidth > b.clientWidth + 1) b.classList.add('estrecha');
+                        if (b.scrollWidth > b.clientWidth + 1) b.classList.add('envuelve') } }"
+             x-init="const b = $el; const medir = () => requestAnimationFrame(() => ajustar(b));
+                     const ro = new ResizeObserver(medir); ro.observe(b); Array.from(b.children).forEach(h => ro.observe(h)); medir()"
+             x-on:resize.window.debounce.100ms="ajustar($root)">
             <div class="flex barra-izq">
                 <!-- Logo -->
                 <div class="flex items-center flex-shrink-0">
@@ -136,7 +151,7 @@
                     </div>
                 @endif
                 {{-- PCs de trabajo (cola de tareas): conectados y tareas en curso, para todos los usuarios --}}
-                <div class="mr-2">@livewire('trabajadores-estado')</div>
+                <div class="mr-2 pcs-en-barra">@livewire('trabajadores-estado')</div>
                 <!-- Settings Dropdown -->
                 <div class="relative ml-3">
                     <x-jet-dropdown align="right" width="w-64">
@@ -152,6 +167,10 @@
                         </x-slot>
 
                         <x-slot name="content">
+                            {{-- Cuando no cabe en la barra, «Ejecutar en» y el tema van aquí --}}
+                            <div class="px-4 py-2 border-b border-gray-100 pcs-en-menu" x-on:click.stop>
+                                @livewire('trabajadores-estado', [], key('pcs-menu'))
+                            </div>
                             <!-- Account Management -->
                             <div class="block px-4 py-2 text-xs text-gray-400">
                                 {{ __('Manage Account') }}

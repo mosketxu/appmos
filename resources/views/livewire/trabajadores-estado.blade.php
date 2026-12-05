@@ -1,4 +1,4 @@
-<div wire:poll.30s style="display:flex; flex-direction:column; align-items:flex-start; gap:2px; line-height:1.1">
+<div wire:poll.30s style="display:flex; align-items:center; gap:.3rem; line-height:1.1">
     <div style="display:flex; align-items:center; gap:.3rem">
     @if ($e)
         @php
@@ -24,9 +24,10 @@
                 ->map(fn ($p) => ['n' => $p['nombre'], 'c' => $corto[$p['nombre']] ?? $p['nombre'], 'on' => $p['en_linea']])->all();
         @endphp
         <span wire:ignore class="relative inline-flex items-center text-xs text-gray-600 whitespace-nowrap" data-sin-tema
+              x-on:appmos-pc.window="pc = $event.detail"
               x-data="{ open: false, pcs: @js($lista),
                         pc: (document.cookie.match(/(?:^|; )appmos_pc=([^;]*)/) || [])[1] ? decodeURIComponent(document.cookie.match(/(?:^|; )appmos_pc=([^;]*)/)[1]) : '',
-                        elegir(v) { this.pc = v; this.open = false; document.cookie = 'appmos_pc=' + encodeURIComponent(v) + '; path=/; max-age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); },
+                        elegir(v) { this.pc = v; this.open = false; window.dispatchEvent(new CustomEvent('appmos-pc', { detail: v })); document.cookie = 'appmos_pc=' + encodeURIComponent(v) + '; path=/; max-age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); },
                         actual() { return this.pcs.find(p => p.n === this.pc) },
                         etiqueta() { return this.pc ? (this.actual() ? this.actual().c : this.pc) : 'Auto' } }"
               x-on:click.outside="open = false" x-on:keydown.escape="open = false">

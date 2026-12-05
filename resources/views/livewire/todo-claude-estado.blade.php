@@ -16,38 +16,47 @@
             }
             $color = fn ($v) => $v === null ? 'text-gray-500' : ($v >= $ec['freno'] ? 'text-red-600' : ($v >= 60 ? 'text-amber-600' : 'text-gray-800'));
         @endphp
-        {{-- Compacto (4-oct-2026): dos líneas sin crecer en vertical: arriba Claude y los PCs, debajo el uso del plan; a la derecha el botón de pausa --}}
-        <div class="flex items-center px-2 text-xs bg-gray-50 border border-gray-200 rounded-lg whitespace-nowrap" style="gap:.5rem; padding-top:.12rem; padding-bottom:.12rem; line-height:1.15">
-            <div style="display:flex; flex-direction:column; gap:1px">
-                <div class="flex items-center" style="gap:.6rem">
-            <span class="font-semibold text-gray-700" title="{{ $hoverClaude }}">🤖 Claude</span>
-            @foreach ($pcs as $w)
-                <span title="{{ $w['nombre'] }}: {{ $w['en_linea'] ? 'en línea' : 'sin señal' }}{{ $w['principal'] ? ' · PC principal' : ' · PC secundario' }}">
-                    <span style="display:inline-block;width:.55rem;height:.55rem;border-radius:9999px;background:{{ $w['en_linea'] ? '#16a34a' : '#9ca3af' }}"></span>
-                    <span class="{{ $w['principal'] ? 'font-semibold' : '' }}">{{ $corto[$w['nombre']] ?? $w['nombre'] }}</span>
-                </span>
-            @endforeach
+        @php
+            // Naranja si algo va mal; un PC marcado «apagado a propósito» no cuenta
+            $mal = $pcs->filter(fn ($w) => ! $w['en_linea'] && ! ($w['apagado'] ?? false))->map(fn ($w) => $w['nombre'].' sin señal')->values()->all();
+            if (! $pcs->contains('en_linea', true)) { $mal[] = 'ningún PC en línea'; }
+            if ($ec['pausado']) { $mal[] = 'Claude en pausa'; } elseif ($ec['agotado']) { $mal[] = 'FRENO por uso del plan (más del '.$ec['freno'].' %)'; }
+            if (! $p) { $mal[] = 'sin datos del uso del plan'; }
+            $estilo = $mal ? 'background:#ffedd5; border:1px solid #f97316; color:#9a3412' : 'background:#dcfce7; border:1px solid #16a34a; color:#166534';
+        @endphp
+        {{-- Desplegable (5-dic-2026): en la barra solo «Workers», para que quepa todo en una línea --}}
+        <div class="relative" x-data="{ abierto: false }" x-on:click.outside="abierto = false" x-on:keydown.escape.window="abierto = false">
+            <button type="button" x-on:click="abierto = ! abierto" data-sin-tema class="inline-flex items-center text-sm font-semibold rounded-md whitespace-nowrap"
+                    style="{{ $estilo }}; padding:.15rem .6rem; gap:.35rem" title="{{ $mal ? 'Revisar: '.implode(' · ', $mal) : 'Todo en orden' }}">
+                Workers @if ($ec['en_curso'])<span style="font-size:.7rem">▶</span>@endif <span style="font-size:.6rem">▾</span>
+            </button>
+            <div x-show="abierto" x-cloak class="absolute right-0 p-3 text-xs bg-white border border-gray-200 rounded-md shadow-lg" style="display:none; top:2.1rem; z-index:60; width:19rem; line-height:1.5">
+                @if ($mal)<div class="mb-2 font-semibold" style="color:#c2410c">⚠️ {{ implode(' · ', $mal) }}</div>@endif
+                <div class="font-semibold text-gray-700" title="{{ $hoverClaude }}">🤖 Claude automático</div>
+                @foreach ($pcs as $w)
+                    <div class="flex items-center" style="gap:.4rem">
+                        <span style="display:inline-block;width:.55rem;height:.55rem;border-radius:9999px;background:{{ $w['en_linea'] ? '#16a34a' : (($w['apagado'] ?? false) ? '#9ca3af' : '#f97316') }}"></span>
+                        <span class="{{ $w['principal'] ? 'font-semibold' : '' }} text-gray-800">{{ $w['nombre'] }}</span>
+                        <span class="text-gray-500">{{ $w['en_linea'] ? 'en línea' : (($w['apagado'] ?? false) ? 'apagado a propósito' : 'sin señal') }}{{ $w['principal'] ? ' · principal' : '' }}</span>
+                    </div>
+                @endforeach
+                <div class="pt-2 mt-2 border-t border-gray-200" title="{{ $hoverClaude }}">
+                    @if ($p)
+                        <div>Uso de sesión <b class="{{ $color($p['sesion']) }}">{{ $p['sesion'] ?? '?' }} %</b><span class="text-gray-500"> (↻ {{ preg_match('/\d{1,2}:\d{2}\s*$/', (string) ($p['sesion_reinicia'] ?? ''), $hm) ? $hm[0] : ($p['sesion_reinicia'] ?? '?') }})</span></div>
+                        <div>Uso semana <b class="{{ $color($p['semana']) }}">{{ $p['semana'] ?? '?' }} %</b><span class="text-gray-500"> (↻ {{ $p['semana_reinicia'] ?? '?' }})</span></div>
+                    @else
+                        <div class="text-gray-400">Uso del plan: sin datos</div>
+                    @endif
+                    <div class="text-gray-500">Tareas hechas hoy por su cuenta: {{ $ec['hoy'] }} (máx. {{ $ec['limite'] }})</div>
+                    @if ($ec['en_curso'])<div class="text-indigo-600">▶ {{ implode(' · ', $ec['en_curso']) }}</div>@endif
                 </div>
-                <div>
-            @if ($p)
-                <span>
-                    <span title="% Uso de sesión">Ss</span> <b class="{{ $color($p['sesion']) }}">{{ $p['sesion'] ?? '?' }} %</b><span class="text-gray-500"> (↻ {{ preg_match('/\d{1,2}:\d{2}\s*$/', (string) ($p['sesion_reinicia'] ?? ''), $hm) ? $hm[0] : ($p['sesion_reinicia'] ?? '?') }})</span>
-                    · <span title="% Uso semana">Sm</span> <b class="{{ $color($p['semana']) }}">{{ $p['semana'] ?? '?' }} %</b><span class="text-gray-500"> (↻ {{ $p['semana_reinicia'] ?? '?' }})</span>
-                    @if ($ec['en_curso']) <span class="text-indigo-600">▶</span> @endif
-                </span>
-            @else
-                <span class="text-gray-400">Uso del plan: sin datos</span>
-            @endif
+                <div class="pt-2 mt-2 border-t border-gray-200">
+                    @if ($ec['pausado'])
+                        <button type="button" wire:click="pausar(false)" class="w-full px-2 py-1 text-white bg-green-600 rounded hover:bg-green-700">▶ Reanudar</button>
+                    @else
+                        <button type="button" wire:click="pausar(true)" wire:confirm="¿Pausar TODOS los desarrollos automáticos de Claude? (lo que esté en curso termina; nada nuevo empieza)" class="w-full px-2 py-1 text-white bg-red-600 rounded hover:bg-red-700">■ Pausar todos los desarrollos automáticos</button>
+                    @endif
                 </div>
-            </div>
-            <div class="flex items-center" style="gap:.3rem">
-            @if ($ec['pausado'])
-                <span class="px-1.5 py-0.5 font-semibold text-red-700 bg-red-100 rounded">EN PAUSA</span>
-                <button type="button" wire:click="pausar(false)" class="px-2 py-0.5 text-white bg-green-600 rounded hover:bg-green-700">▶ Reanudar</button>
-            @else
-                @if ($ec['agotado']) <span class="px-1.5 py-0.5 font-semibold text-amber-800 bg-amber-100 rounded" title="Uso del plan por encima del {{ $ec['freno'] }} %: Claude no empieza tareas nuevas hasta que baje">FRENO</span> @endif
-                <button type="button" wire:click="pausar(true)" wire:confirm="¿Pausar TODOS los desarrollos automáticos de Claude? (lo que esté en curso termina; nada nuevo empieza)" title="Pausar todos los desarrollos automáticos de Claude: lo que esté en curso termina y no empieza nada nuevo" aria-label="Pausar todos" class="inline-flex items-center justify-center text-white bg-red-600 rounded hover:bg-red-700" style="width:1.6rem;height:1.6rem"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><rect x="1" y="1" width="10" height="10" rx="1.5"/></svg></button>
-            @endif
             </div>
         </div>
     @endif

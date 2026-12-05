@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 /**
- * «Claude automático» en la barra de menú, a la izquierda del usuario (solo Admin): trabajadores en línea, uso de hoy
- * y el botón de pausar/reanudar todos los desarrollos automáticos. Se refresca solo cada 30 s.
+ * Botón «Workers» de la barra de menú (solo gestores): verde si todo va bien, naranja si algo falla. Al abrirlo: trabajadores en línea,
+ * uso del plan de Claude y el botón de pausar/reanudar todos los desarrollos automáticos. Se refresca solo cada 30 s.
  */
 class TodoClaudeEstado extends Component
 {
@@ -28,6 +28,7 @@ class TodoClaudeEstado extends Component
         $trabajadores = DB::table('trabajadores')->where('activo', true)->orderBy('nombre')->get()->map(fn ($w) => [
             'nombre' => $w->nombre, 'en_linea' => $w->ultimo_latido && $w->ultimo_latido >= $limite,
             'principal' => $w->nombre === config('contabilidad.claude_todo_primario'),
+            'apagado' => ! empty($w->silenciado_at),   // apagado a propósito: no cuenta como fallo
         ])->all();
         $enCurso = DB::table('tareas')->where('proceso', 'claude.todo')->where('estado', 'en_curso')->pluck('parametros')
             ->map(fn ($p) => \App\Models\TodoTarea::find((int) (json_decode($p, true)['tarea_id'] ?? 0))?->titulo)->filter()->values()->all();

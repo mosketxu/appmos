@@ -18,11 +18,20 @@
 {{-- La tabla tiene su propio scroll para que los títulos queden siempre a la vista --}}
 <div class="bg-white border rounded-lg shadow" style="overflow:auto; max-height:80vh">
     <table class="w-full text-sm">
-        <thead><tr>
+        {{-- Títulos y totales arriba, siempre a la vista --}}
+        <thead style="position:sticky; top:0; z-index:1; background:#f3f4f6"><tr>
             @foreach (['sID', 'Proveedor / empleado', 'Factura', 'Cuenta', 'Adquisición', 'Comienzo', 'Años', 'Importe', 'Cuota del mes', 'Amortizado', 'Pendiente', 'Fin', ''] as $i => $t)
-                <th style="{{ $th }}; position:sticky; top:0; z-index:1; box-shadow:0 1px 0 #d1d5db{{ $i >= 7 && $i <= 10 ? '; text-align:right' : '' }}">{{ $t }}</th>
+                <th style="{{ $th }}{{ $i >= 7 && $i <= 10 ? '; text-align:right' : '' }}">{{ $t }}</th>
             @endforeach
-        </tr></thead>
+        </tr>
+        @if ($filtrados->count())
+            <tr class="font-bold" style="background:#eef2ff; box-shadow:0 1px 0 #d1d5db">
+                <td colspan="7" style="{{ $td }}; background:#eef2ff">Total · {{ $filtrados->count() }} activos</td>
+                @foreach (['importe', 'cuota', 'acumulado', 'pendiente'] as $k)<td style="{{ $num }}; background:#eef2ff">{{ $eur($totales[$k]) }}</td>@endforeach
+                <td colspan="2" style="{{ $td }}; background:#eef2ff"></td>
+            </tr>
+        @endif
+        </thead>
         <tbody>
         @forelse ($filtrados->take($limite) as $a)
             @php $s = $sit[$a->id]; @endphp
@@ -67,13 +76,6 @@
             <tr><td colspan="13" class="p-4 text-center text-gray-500">{{ $hay ? 'Ningún activo coincide con el filtro.' : 'Este cliente no tiene activos todavía: dalos de alta o importa su Excel de amortización.' }}</td></tr>
         @endforelse
         </tbody>
-        @if ($filtrados->count())
-            <tfoot><tr class="font-bold bg-gray-50">
-                <td colspan="7" style="{{ $td }}">{{ $filtrados->count() }} activos</td>
-                @foreach (['importe', 'cuota', 'acumulado', 'pendiente'] as $k)<td style="{{ $num }}">{{ $eur($totales[$k]) }}</td>@endforeach
-                <td colspan="2" style="{{ $td }}"></td>
-            </tr></tfoot>
-        @endif
     </table>
 </div>
 @if ($filtrados->count() > $limite)<button type="button" wire:click="masFilas" class="{{ $gris }}">Ver más ({{ $filtrados->count() - $limite }} sin mostrar)</button>@endif
