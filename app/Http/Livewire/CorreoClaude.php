@@ -3,8 +3,11 @@
 namespace App\Http\Livewire;
 
 use App\Http\Livewire\Concerns\BotonesCorreo;
+use App\Http\Livewire\Concerns\SeleccionCorreo;
 use App\Models\ConfidencialidadDoc;
 use App\Support\Confidencialidad as Conf;
+use App\Support\CorreoDirecciones;
+use App\Support\CorreoHtml;
 use App\Support\GraphMail;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
@@ -17,7 +20,7 @@ use Livewire\WithFileUploads;
  */
 class CorreoClaude extends Component
 {
-    use BotonesCorreo, WithFileUploads;
+    use BotonesCorreo, SeleccionCorreo, WithFileUploads;
 
     public string $busqueda = '';
     public int $max = 40;
@@ -64,6 +67,8 @@ class CorreoClaude extends Component
     public string $rPara = '';
     public string $rCc = '';
     public string $rTexto = '';
+    public string $rHtml = '';           // el mismo texto con formato (negritas, listas, imágenes pegadas)
+    public string $rCampo = '';          // campo de direcciones en el que se está escribiendo (para sugerir)
     public $rSubidas = [];
     public string $rModo = 'respuesta';  // respuesta | reenvio | nuevo
     public string $rAsunto = '';
@@ -115,6 +120,7 @@ class CorreoClaude extends Component
     public function alternarConv(): void
     {
         $this->cerrarRespuesta();
+        $this->limpiarMarcas();
         $this->autoPrimero = true;
         $this->soloConv = ! $this->soloConv;
         auth()->user()->forceFill(['correo_solo_conv' => $this->soloConv])->save();
@@ -184,6 +190,7 @@ class CorreoClaude extends Component
     public function irACarpeta(string $id): void
     {
         $this->cerrarRespuesta();
+        $this->limpiarMarcas();
         $this->autoPrimero = true;
         $this->carpeta = $id;
         $this->convCarpeta = $this->soloConv ? $id : '';
@@ -257,7 +264,7 @@ class CorreoClaude extends Component
     /** Flechas arriba (-1) y abajo (+1): correo anterior o siguiente de la lista. */
     public function paso(int $d): void
     {
-        if ($this->respondiendo && trim($this->rTexto) !== '') {
+        if ($this->hayTextoEscrito()) {
             $this->aviso = 'No cambio de correo para no perder lo que estás escribiendo: envíalo, guárdalo o descártalo.';
 
             return;
@@ -280,30 +287,15 @@ class CorreoClaude extends Component
         if ($destino === $this->carpeta) {
             return;                                   // soltarlo en la carpeta donde ya está
         }
-        $siguiente = null;
-        if ($id === $this->sel) {                     // al mover o borrar el abierto se pasa al siguiente de la lista (o al anterior si era el último)
-            $ids = $this->idsDeLaLista();
-            $i = array_search($id, $ids, true);
-            $siguiente = $i === false ? null : ($ids[$i + 1] ?? $ids[$i - 1] ?? null);
-        }
-        try {
-            try {
-                if ($leer) {
-                    GraphMail::marcarLeido($this->buzon(), $id);
-                }                                                 // al archivarlo queda como leído (si falla, no impide moverlo)
-            } catch (\Throwable $e) {
-            }
-            $nuevo = GraphMail::mover($this->buzon(), $id, $destino);
-        } catch (\Throwable $e) {
+        $siguiente = $id === $this->sel ? $this->siguienteTras([$id]) : null;
+        $nuevo = $this->moverUno($destino, $id, $leer);
+        if ($nuevo === null) {
             $this->aviso = 'No se ha podido mover el correo.';
 
             return;
         }
-        if ($nuevo !== '') {      // al moverse, Graph le da otro id al correo: las conversaciones con Claude de este correo pasan a su nueva ubicación (no se pierden)
-            ConfidencialidadDoc::where('user_id', auth()->id())->where('correo_id', $id)->update(['correo_id' => $nuevo]);
-        }
         if ($id === $this->sel) {
-            if ($this->respondiendo && trim($this->rTexto) !== '') {
+            if ($this->hayTextoEscrito()) {
                 $this->sel = $nuevo !== '' ? $nuevo : $id;   // a medio escribir: sigue abierto para no perder el texto
             } elseif ($siguiente !== null) {
                 $this->seleccionar($siguiente);
@@ -370,7 +362,7 @@ class CorreoClaude extends Component
         };
         $anadir($raiz, 0);
 
-        return ['plana' => $plana, 'inbox' => array_search(0, $conocidas, true), 'eliminados' => array_search(3, $conocidas, true)];
+        return ['plana' => $plana, 'inbox' => array_search(0, $conocidas, true), 'borradores' => array_search(1, $conocidas, true), 'eliminados' => array_search(3, $conocidas, true)];
     }
 
     /** Todas las carpetas con su ruta (para el selector de «Mover a…»), recorridas por niveles; tope de 300 por si el buzón es enorme. */
@@ -532,6 +524,11 @@ class CorreoClaude extends Component
     /** Abre el cuadro para reenviar el correo abierto o para escribir uno nuevo (desde un botón). */
     protected function abrirCorreo(string $modo, string $para, string $asunto, ?int $boton): void
     {
+        if ($this->hayTextoEscrito()) {
+            $this->aviso = 'No abro otro correo para no perder lo que estás escribiendo: envíalo, guárdalo o descártalo.';
+
+            return;
+        }
         $this->cerrarRespuesta();
         $this->respondiendo = true;
         $this->rModo = $modo;
@@ -548,7 +545,7 @@ class CorreoClaude extends Component
         $this->rAsunto = '';
         $this->rBoton = null;
         $this->respondiendo = $this->rTodos = false;
-        $this->rPara = $this->rCc = $this->rTexto = $this->rConfirmar = '';
+        $this->rPara = $this->rCc = $this->rTexto = $this->rHtml = $this->rCampo = $this->rConfirmar = '';
         $this->rSubidas = [];
     }
 
@@ -556,9 +553,9 @@ class CorreoClaude extends Component
     protected function validarRespuesta(): ?array
     {
         abort_unless($this->respondiendo && ($this->sel || $this->rModo === 'nuevo'), 422);
-        $texto = $this->rModo === 'respuesta' ? 'required|string|min:2|max:20000' : 'nullable|string|max:20000';      // reenvío o correo nuevo pueden ir sin texto, como en Outlook
-        $this->validate(['rTexto' => $texto, 'rAsunto' => 'nullable|string|max:250', 'rPara' => 'required|string|max:2000', 'rCc' => 'nullable|string|max:2000', 'rSubidas.*' => 'file|max:12288'],
-            ['rTexto.required' => 'Escribe la respuesta.', 'rTexto.min' => 'Escribe la respuesta.', 'rPara.required' => 'Falta el destinatario.', 'rSubidas.*.max' => 'Cada fichero puede pesar hasta 12 MB.']);
+        $texto = $this->rModo === 'respuesta' && ! str_contains($this->rHtml, '<img') ? 'required|string|min:2|max:20000' : 'nullable|string|max:20000';      // reenvío o correo nuevo pueden ir sin texto, como en Outlook
+        $this->validate(['rHtml' => 'nullable|string|max:4000000', 'rTexto' => $texto, 'rAsunto' => 'nullable|string|max:250', 'rPara' => 'required|string|max:2000', 'rCc' => 'nullable|string|max:2000', 'rSubidas.*' => 'file|max:12288'],
+            ['rHtml.max' => 'El texto pesa demasiado: quita alguna imagen pegada y adjúntala como fichero.', 'rTexto.required' => 'Escribe la respuesta.', 'rTexto.min' => 'Escribe la respuesta.', 'rPara.required' => 'Falta el destinatario.', 'rSubidas.*.max' => 'Cada fichero puede pesar hasta 12 MB.']);
         $out = [];
         foreach (['rPara', 'rCc'] as $campo) {
             $trozos = array_values(array_filter(array_map(fn ($t) => trim($t, " \t<>"), preg_split('/[,;\n]+/', $this->{$campo}) ?: []), fn ($t) => $t !== ''));
@@ -576,7 +573,7 @@ class CorreoClaude extends Component
 
     protected function huellaRespuesta(): string
     {
-        return sha1(json_encode([$this->rModo === 'nuevo' ? null : $this->sel, $this->rModo, $this->rAsunto, $this->rPara, $this->rCc, trim($this->rTexto), array_map(fn ($f) => $f->getClientOriginalName(), (array) $this->rSubidas)]));
+        return sha1(json_encode([$this->rModo === 'nuevo' ? null : $this->sel, $this->rModo, $this->rAsunto, $this->rPara, $this->rCc, trim($this->rTexto), sha1($this->rHtml), array_map(fn ($f) => $f->getClientOriginalName(), (array) $this->rSubidas)]));
     }
 
     /** Primer paso del envío: se enseña a quién va y hay que confirmar. */
@@ -588,13 +585,26 @@ class CorreoClaude extends Component
     /** Monta la respuesta en Borradores (con la cita, la firma y los adjuntos) y devuelve su id. */
     protected function montarRespuesta(array $para, array $cc): string
     {
-        $html = GraphMail::html(rtrim($this->rTexto)."\n\n".$this->firma()).GraphMail::pieRgpd();
-        if ($this->rModo === 'nuevo') {
+        $imagenes = [];
+        if (trim($this->rHtml) !== '') {
+            ['html' => $cuerpo, 'imagenes' => $imagenes] = CorreoHtml::limpiar($this->rHtml);
+            $html = '<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">'.$cuerpo.'</div>'.GraphMail::html("\n".$this->firma()).GraphMail::pieRgpd();
+        } else {
+            $html = GraphMail::html(rtrim($this->rTexto)."\n\n".$this->firma()).GraphMail::pieRgpd();
+        }
+        if ($this->rModo === 'borrador') {                    // el borrador ya existe: solo destinatarios, asunto y adjuntos nuevos
+            $id = (string) $this->sel;
+            GraphMail::destinatarios($this->buzon(), $id, $para, $cc, trim($this->rAsunto), true);
+            $imagenes = [];
+        } elseif ($this->rModo === 'nuevo') {
             $id = GraphMail::crearBorradorHtml($this->buzon(), $para, $cc, trim($this->rAsunto) ?: '(sin asunto)', $html);
         } else {
             $reenvio = $this->rModo === 'reenvio';
             $id = GraphMail::crearBorradorRespuesta($this->buzon(), $this->sel, $html, $this->rTodos, $reenvio);      // al reenviar, Graph lleva los adjuntos del original
             GraphMail::destinatarios($this->buzon(), $id, $para, $cc, ($reenvio ? 'RV: ' : 'RE: ').($this->mensaje()['asunto'] ?? ''));
+        }
+        foreach ($imagenes as $i) {
+            GraphMail::adjuntarInline($this->buzon(), $id, $i['cid'], $i['tipo'], $i['base64']);
         }
         foreach ((array) $this->rSubidas as $f) {
             GraphMail::adjuntar($this->buzon(), $id, $f->getClientOriginalName(), $f->getRealPath());
@@ -659,17 +669,103 @@ class CorreoClaude extends Component
             return;
         }
         $a = implode(', ', array_merge(...$d));
-        $que = ['respuesta' => 'Respuesta enviada', 'reenvio' => 'Correo reenviado', 'nuevo' => 'Correo enviado'][$this->rModo] ?? 'Enviado';
+        try {
+            CorreoDirecciones::usadas($this->buzon(), array_merge(...$d));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+        $que = ['respuesta' => 'Respuesta enviada', 'reenvio' => 'Correo reenviado', 'nuevo' => 'Correo enviado', 'borrador' => 'Borrador enviado'][$this->rModo] ?? 'Enviado';
+        $eraBorrador = $this->rModo === 'borrador';
+        $siguiente = $eraBorrador ? $this->siguienteTras([$this->sel]) : null;
         $boton = $this->rBoton && $this->rModo === 'reenvio' ? $this->misBotones()->find($this->rBoton) : null;
         $original = $this->sel;
         $this->cerrarRespuesta();
         Cache::forever('correo_claude_v', $this->v() + 1);
+        if ($eraBorrador) {                     // ya no está en Borradores
+            $this->sel = $siguiente;
+            $this->autoPrimero = $siguiente === null;
+        }
         $fallo = $boton && ! $this->aplicarBoton($boton, $original) ? ' '.$this->aviso : '';
         $this->aviso = $que.' a '.$a.'.'.$fallo;
     }
 
+    protected function hayTextoEscrito(): bool
+    {
+        return $this->respondiendo && $this->rModo !== 'borrador' && (trim($this->rTexto) !== '' || str_contains($this->rHtml, '<img'));
+    }
+
+    /** «✉ Nuevo» */
+    public function nuevoCorreo(): void
+    {
+        $this->abrirCorreo('nuevo', '', '', null);
+    }
+
+    /** «➜ Reenviar» el correo abierto. */
+    public function reenviar(): void
+    {
+        abort_unless($this->sel, 422);
+        $this->abrirCorreo('reenvio', '', '', null);
+    }
+
+    /** En Borradores: revisar destinatarios y asunto y enviar el borrador tal como está. */
+    public function abrirBorrador(): void
+    {
+        abort_unless($this->sel, 422);
+        $m = $this->mensaje();
+        abort_unless($m['borrador'] ?? false, 422);
+        $this->abrirCorreo('borrador', $m['para'], $m['asunto'], null);
+        $this->rCc = $m['cc'];
+    }
+
+    public function updatedRPara(): void
+    {
+        $this->rCampo = 'rPara';
+    }
+
+    public function updatedRCc(): void
+    {
+        $this->rCampo = 'rCc';
+    }
+
+    public function elegirDireccion(string $email): void
+    {
+        abort_unless(in_array($this->rCampo, ['rPara', 'rCc'], true), 422);
+        $t = $this->{$this->rCampo};
+        $corte = max((int) strrpos(','.$t, ','), (int) strrpos(';'.$t, ';'));
+        $antes = rtrim(substr($t, 0, $corte), " ,;");
+        $this->{$this->rCampo} = ($antes === '' ? '' : $antes.', ').$email.', ';
+        $this->rCampo = '';
+        $this->rConfirmar = '';
+    }
+
+    /** ✕ junto a una sugerencia: no vuelve a salir. */
+    public function olvidarDireccion(string $email): void
+    {
+        CorreoDirecciones::ocultar($this->buzon(), $email);
+    }
+
+    protected function sugerencias(): array
+    {
+        if (! $this->respondiendo || ! in_array($this->rCampo, ['rPara', 'rCc'], true)) {
+            return [];
+        }
+        $trozos = preg_split('/[,;]/', $this->{$this->rCampo}) ?: [''];
+        $q = trim((string) array_pop($trozos));
+        if (mb_strlen($q) < 2) {
+            return [];
+        }
+        try {
+            CorreoDirecciones::cosechar($this->buzon());
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return CorreoDirecciones::sugerir($this->buzon(), $q, array_merge($this->direcciones($this->rPara), $this->direcciones($this->rCc)));
+    }
+
     public function seleccionar(string $id): void
     {
+        $this->limpiarMarcas();
         $this->cerrarRespuesta();
         $this->sel = $id;
         $this->verImagenes = false;
@@ -680,6 +776,7 @@ class CorreoClaude extends Component
         $this->bTodos = false;
         $this->instruccion = '';
         $this->aviso = '';
+        $this->marcarAlAbrir($id);
     }
 
     public function masCorreos(): void
@@ -909,12 +1006,12 @@ class CorreoClaude extends Component
             }
         }
         $idsConversacion = $this->idsConConversacion();      // otra vez: la lista pudo dar por perdidas conversaciones cuyo correo ya no existe
-        $carpetas = ['plana' => [], 'inbox' => null, 'eliminados' => null];
+        $carpetas = ['plana' => [], 'inbox' => null, 'eliminados' => null, 'borradores' => null];
         $destinos = [];
         if (! $cerrado) {
             try {
                 $carpetas = $this->arbol($this->soloConv ? $this->convCarpetas : null);
-                if ($this->mostrarMover) {
+                if ($this->mostrarMover || $this->mostrarMoverVarios) {
                     $f = mb_strtolower(trim($this->filtroCarpeta));
                     $destinos = array_slice(array_values(array_filter($this->todasLasCarpetas(), fn ($c) => $f === '' || str_contains(mb_strtolower($c['ruta']), $f))), 0, 40);
                 }
@@ -989,6 +1086,7 @@ class CorreoClaude extends Component
         $seguro = $m ? self::documentoSeguro($m, $cid, $this->verImagenes) : null;
         $this->aviso = $this->aviso ?: $aviso;
 
+        $sugerencias = $this->sugerencias();
         $botones = $this->misBotones()->get();
         $destinosBoton = [];
         if ($this->editandoBotones && ! $cerrado) {
@@ -1001,6 +1099,6 @@ class CorreoClaude extends Component
             }
         }
 
-        return view('livewire.correo-claude', compact('botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
+        return view('livewire.correo-claude', compact('sugerencias', 'botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
     }
 }

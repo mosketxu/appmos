@@ -36,7 +36,8 @@
                         @endif
                         <button type="button" wire:click="irACarpeta('{{ $f['id'] }}')" class="flex items-baseline justify-between flex-1 gap-1 py-1 pr-2 text-left" style="min-width:0">
                             <span class="truncate">{{ $f['nombre'] }}</span>
-                            @if ($f['noLeidos'] > 0)<span class="text-xs font-semibold text-blue-700">{{ $f['noLeidos'] }}</span>@endif
+                            @if ($f['id'] === ($carpetas['borradores'] ?? null))<span class="text-xs text-gray-500">{{ $f['total'] ?: '' }}</span>
+                            @elseif ($f['noLeidos'] > 0)<span class="text-xs font-semibold text-blue-700">{{ $f['noLeidos'] }}</span>@endif
                         </button>
                     </div>
                 @endforeach
@@ -55,13 +56,37 @@
                             title="Muestra solo los correos con los que has hablado con Claude, estén en la carpeta que estén">💬 Solo con conversación con Claude ({{ $soloConv ? count($lista) : count($idsConversacion) }}){{ $soloConv ? ' ✓' : '' }}</button>
                     @if ($soloConv)<div class="mt-1 text-xs text-gray-500">{{ count($idsConversacion) }} {{ count($idsConversacion) === 1 ? 'conversación guardada' : 'conversaciones guardadas' }}; las carpetas de la izquierda son solo las que tienen alguna. @if ($convCarpeta !== '')<button type="button" wire:click="$set('convCarpeta','')" class="text-indigo-600 underline">Ver de todas las carpetas</button>@endif</div>@endif
                 </div>
+                @if ($marcados)
+                    <div class="relative flex flex-wrap items-center gap-1 px-2 py-1 text-xs border-b bg-indigo-50">
+                        <b>{{ count($marcados) }} marcados</b>
+                        <button type="button" wire:click="eliminarVarios" class="px-2 py-0.5 text-red-700 bg-white border rounded">🗑 Eliminar</button>
+                        <button type="button" wire:click="$toggle('mostrarMoverVarios')" class="px-2 py-0.5 bg-white border rounded">📁 Mover a…</button>
+                        <button type="button" wire:click="marcarComo(true)" class="px-2 py-0.5 bg-white border rounded">Leídos</button>
+                        <button type="button" wire:click="marcarComo(false)" class="px-2 py-0.5 bg-white border rounded">No leídos</button>
+                        <button type="button" wire:click="marcarTodos" class="underline">todos</button>
+                        <button type="button" wire:click="limpiarMarcas" class="underline">ninguno</button>
+                        @if ($mostrarMoverVarios)
+                            <div class="absolute z-10 bg-white border rounded shadow-lg" style="top:100%; left:0; right:0">
+                                <input type="text" wire:model.live.debounce.300ms="filtroCarpeta" placeholder="Buscar carpeta…" class="w-full text-sm border-0 border-b">
+                                <div style="max-height:18rem; overflow-y:auto">
+                                    @forelse ($destinos as $d)
+                                        <button type="button" wire:key="dv-{{ md5($d['id']) }}" wire:click="moverVarios('{{ $d['id'] }}')" class="block w-full px-3 py-1 text-left truncate hover:bg-indigo-50">{{ $d['ruta'] }}</button>
+                                    @empty
+                                        <div class="p-2 text-gray-400">Sin resultados.</div>
+                                    @endforelse
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                @endif
                 <div style="overflow-y:auto; flex:1">
                     @forelse ($lista as $c)
                         @php $f = \Carbon\Carbon::parse($c['fecha'])->timezone('Europe/Madrid'); @endphp
                         <div draggable="true" role="button" tabindex="0" data-correo="{{ $c['id'] }}" wire:key="c-{{ md5($c['id']) }}" wire:click="seleccionar('{{ $c['id'] }}')"
                                 class="block w-full px-3 py-2 text-left border-b cursor-pointer hover:bg-indigo-50 {{ $sel === $c['id'] ? 'bg-indigo-100' : '' }}" style="user-select:none; -webkit-user-drag:element">
                             <div class="flex items-baseline justify-between gap-2">
-                                <span class="text-sm truncate {{ $c['leido'] ? 'text-gray-700' : 'font-bold text-blue-700' }}">{{ $c['nombre'] }}</span>
+                                <input type="checkbox" wire:click.stop="alternarMarca('{{ $c['id'] }}')" @checked(in_array($c['id'], $marcados, true)) wire:key="chk-{{ md5($c['id']) }}-{{ in_array($c['id'], $marcados, true) ? 1 : 0 }}" class="self-center border-gray-300 rounded" aria-label="Marcar">
+                                <span class="flex-1 text-sm truncate {{ $c['leido'] ? 'text-gray-700' : 'font-bold text-blue-700' }}">{{ $carpeta === ($carpetas['borradores'] ?? null) && ! $soloConv ? 'Para: '.(($c['para'] ?? '') ?: '—') : $c['nombre'] }}</span>
                                 <span class="text-xs text-gray-400 whitespace-nowrap">{{ $f->isToday() ? $f->format('H:i') : ($f->isCurrentYear() ? $f->format('d/m H:i') : $f->format('d/m/Y')) }}
                                     @if ($soloConv || $carpeta !== ($carpetas['eliminados'] ?? null))
                                         <button type="button" wire:click.stop="eliminarId('{{ $c['id'] }}')" class="px-1 rounded hover:bg-red-50" title="Eliminar (va a Elementos eliminados)" aria-label="Eliminar">🗑</button>
@@ -90,6 +115,11 @@
                         <div class="mt-1 text-sm text-gray-700"><b>{{ $m['nombre'] ?: $m['de'] }}</b> <span class="text-gray-500">&lt;{{ $m['de'] }}&gt;</span>
                             <span class="float-right text-xs text-gray-400">{{ \Carbon\Carbon::parse($m['fecha'])->timezone('Europe/Madrid')->format('d/m/Y H:i') }}</span></div>
                         <div class="relative flex flex-wrap gap-1 mt-1">
+                            @if ($m['borrador'] ?? false)
+                                <button type="button" wire:click="abrirBorrador" class="px-2 py-0.5 text-xs text-white bg-green-600 rounded hover:bg-green-700">✉ Revisar y enviar</button>
+                            @endif
+                            <button type="button" wire:click="reenviar" class="px-2 py-0.5 text-xs border border-indigo-300 text-indigo-700 rounded hover:bg-indigo-50">➜ Reenviar</button>
+                            <button type="button" wire:click="marcarComo(false)" class="px-2 py-0.5 text-xs border rounded hover:bg-gray-50" title="Marcar como no leído">● No leído</button>
                             <button type="button" wire:click="responder(false)" class="px-2 py-0.5 text-xs text-white bg-indigo-600 rounded hover:bg-indigo-700">↩ Responder</button>
                             <button type="button" wire:click="responder(true)" class="px-2 py-0.5 text-xs border border-indigo-300 text-indigo-700 rounded hover:bg-indigo-50">↩ Responder a todos</button>
                             <button type="button" wire:click="abrirMover" class="px-2 py-0.5 text-xs border rounded hover:bg-gray-50">📁 Mover a…</button>
@@ -351,17 +381,18 @@
             const c = ev.target.closest && ev.target.closest('#correo-grid [data-carpeta]'); if (!c) return;
             ev.preventDefault(); c.classList.remove('bg-green-100');
             const id = ev.dataTransfer.getData('text/plain'); if (!id) return;
-            const raiz = c.closest('[wire\\:id]'); if (raiz && window.Livewire) window.Livewire.find(raiz.getAttribute('wire:id')).moverId(c.dataset.carpeta, id);
+            const raiz = c.closest('[wire\\:id]'); if (raiz && window.Livewire) window.Livewire.find(raiz.getAttribute('wire:id')).soltar(c.dataset.carpeta, id);
         });
 
         // Flechas arriba/abajo: correo anterior o siguiente (salvo escribiendo en un cuadro o eligiendo en un desplegable)
         document.addEventListener('keydown', (ev) => {
-            if ((ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return;
+            if ((ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown' && ev.key !== 'Delete') || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return;
             const g = grid(); if (!g || !window.Livewire) return;
             const t = ev.target;
-            if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+            if (t && (t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName) || (t.tagName === 'INPUT' && t.type !== 'checkbox'))) return;
             ev.preventDefault();
-            window.Livewire.find(g.closest('[wire\\:id]').getAttribute('wire:id')).paso(ev.key === 'ArrowUp' ? -1 : 1);
+            const w = window.Livewire.find(g.closest('[wire\\:id]').getAttribute('wire:id'));
+            if (ev.key === 'Delete') { if (!ev.repeat) w.supr(); } else w.paso(ev.key === 'ArrowUp' ? -1 : 1);
         });
         window.addEventListener('correo-sel', () => setTimeout(() => { const f = document.querySelector('#correo-grid [data-correo].bg-indigo-100'); if (f) f.scrollIntoView({ block: 'nearest' }); }, 60));
 
@@ -369,6 +400,40 @@
         document.addEventListener('click', (ev) => {
             if (!ev.target.closest || !ev.target.closest('#correo-grid .btn-bajar-todos')) return;
             document.querySelectorAll('#correo-grid .bajar-adj').forEach((a, i) => setTimeout(() => a.click(), i * 600));
+        });
+
+        // Ctrl+clic y Mayús+clic en la lista: marcar varios (se atiende antes que el clic normal)
+        window.addEventListener('click', (ev) => {
+            if (!(ev.ctrlKey || ev.metaKey || ev.shiftKey) || !ev.target.closest) return;
+            const f = ev.target.closest('#correo-grid [data-correo]'); if (!f || ev.target.closest('button,input')) return;
+            ev.preventDefault(); ev.stopImmediatePropagation();
+            const w = window.Livewire.find(f.closest('[wire\\:id]').getAttribute('wire:id'));
+            ev.shiftKey ? w.marcarRango(f.dataset.correo) : w.marcarCtrl(f.dataset.correo);
+        }, true);
+
+        // Editor con formato de las respuestas: barra, imágenes pegadas (se reducen) y copia al componente sin recargar
+        const sincro = (ed) => { const w = window.Livewire.find(ed.closest('[wire\\:id]').getAttribute('wire:id')); const vacio = !ed.innerText.trim() && !ed.querySelector('img'); w.set('rTexto', vacio ? '' : ed.innerText, false); w.set('rHtml', vacio ? '' : ed.innerHTML, false); };
+        document.addEventListener('input', (ev) => { const ed = ev.target.closest && ev.target.closest('.editor-correo'); if (ed) sincro(ed); });
+        document.addEventListener('mousedown', (ev) => { if (ev.target.closest && ev.target.closest('.barra-editor button')) ev.preventDefault(); });
+        document.addEventListener('click', (ev) => {
+            const b = ev.target.closest && ev.target.closest('.barra-editor button'); if (!b) return;
+            const ed = b.closest('.caja-editor').querySelector('.editor-correo'); ed.focus();
+            let v = null; if (b.dataset.cmd === 'createLink') { v = prompt('Dirección del enlace (https://…)'); if (!v) return; }
+            document.execCommand(b.dataset.cmd, false, v); sincro(ed);
+        });
+        document.addEventListener('paste', (ev) => {
+            const ed = ev.target.closest && ev.target.closest('.editor-correo'); if (!ed || !ev.clipboardData) return;
+            const f = Array.from(ev.clipboardData.items || []).find(i => i.type.startsWith('image/'));
+            if (!f || ev.clipboardData.types.includes('text/plain')) return;
+            ev.preventDefault();
+            const url = URL.createObjectURL(f.getAsFile()), img = new Image();
+            img.onload = () => {
+                const k = Math.min(1, 1100 / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+                const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+                let d = c.toDataURL('image/png'); if (d.length > 700000) d = c.toDataURL('image/jpeg', 0.85);
+                ed.focus(); document.execCommand('insertImage', false, d); sincro(ed);
+            };
+            img.src = url;
         });
 
         // Dictado por voz (reconocimiento del navegador; Chrome/Edge): un botón 🎤 junto a cada cuadro de texto

@@ -368,6 +368,72 @@ class CorreoClaudeTest extends TestCase
         $c->call('responder')->set('rTexto', 'a medias')->call('paso', 1)->assertSet('sel', 'BBB')->assertSet('rTexto', 'a medias');
     }
 
+    public function test_abrir_marca_leido_y_se_puede_devolver_a_no_leido(): void
+    {
+        $this->actingAs($this->adminUser());
+        $leidos = fn (bool $v) => Http::recorded(fn ($r) => $r->method() === 'PATCH' && str_ends_with($r->url(), 'messages/AAA') && ($r['isRead'] ?? null) === $v)->count();
+        $c = Livewire::test(CorreoClaude::class);                 // abre BBB solo (ya leído)
+        $this->assertSame(0, $leidos(true));
+        $c->call('seleccionar', 'AAA');
+        $this->assertSame(1, $leidos(true));
+        $c->call('marcarComo', false)->assertSee('Marcado como no leído');
+        $this->assertSame(1, $leidos(false));
+    }
+
+    public function test_varios_marcados_se_eliminan_a_la_vez_y_con_boton_propio(): void
+    {
+        $u = $this->adminUser();
+        $this->actingAs($u);
+        Http::fake(['*messages/BBB/move' => Http::response(['id' => 'BBB2']), '*messages/BBB' => Http::response(['id' => 'BBB'])]);
+        $c = Livewire::test(CorreoClaude::class)->call('marcarRango', 'AAA')->assertSet('marcados', ['BBB', 'AAA'])->assertSee('2 marcados')->call('supr')
+            ->assertSet('marcados', [])->assertSee('2 correos enviados a Elementos eliminados');
+        $this->assertCount(2, Http::recorded(fn ($r) => str_ends_with($r->url(), '/move') && $r['destinationId'] === 'FX'));
+        $b = \App\Models\CorreoBoton::create(['user_id' => $u->id, 'nombre' => 'Fras', 'tipo' => 'reenviar', 'para' => 'x@example.test']);
+        $c->call('alternarMarca', 'AAA')->call('alternarMarca', 'BBB')->call('ejecutarBoton', $b->id)->assertSee('de uno en uno')->assertSet('respondiendo', false);
+    }
+
+    public function test_nuevo_correo_con_formato_e_imagen_pegada_sale_limpio(): void
+    {
+        $this->actingAs($this->adminUser());
+        Http::fake(['*messages/D2/send' => Http::response('', 202), '*messages/D2' => Http::response(['id' => 'D2'])]);
+        $png = base64_encode('png');
+        Livewire::test(CorreoClaude::class)->call('nuevoCorreo')->set('rPara', 'x@example.test')->set('rAsunto', 'Hola')->set('rTexto', 'Hola negrita')
+            ->set('rHtml', '<b onclick="x()">Hola negrita</b><script>malo()</script><img src="data:image/png;base64,'.$png.'"><img src="https://rastreo.example/p.gif"><a href="javascript:x()">no</a>')
+            ->call('pedirEnvio')->call('enviarRespuesta')->assertSee('Correo enviado');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/messages') && str_contains($r['body']['content'] ?? '', '<b>Hola negrita</b>') && str_contains($r['body']['content'], 'cid:pegada1')
+            && ! preg_match('/onclick|malo|rastreo|javascript/', $r['body']['content']));
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/D2/attachments') && ($r['contentId'] ?? '') === 'pegada1' && $r['contentBytes'] === $png);
+    }
+
+    public function test_las_direcciones_se_sugieren_y_las_quitadas_no_vuelven(): void
+    {
+        $tmp = sys_get_temp_dir().'/correo_dir_'.uniqid();
+        mkdir($tmp.'/app/confidencialidad', 0700, true);
+        touch($tmp.'/app/confidencialidad/.cifrado');
+        $antes = storage_path();
+        $this->app->useStoragePath($tmp);
+        try {
+            Http::swap(new \Illuminate\Http\Client\Factory());
+            Http::fake(['login.microsoftonline.com/*' => Http::response(['access_token' => 'x']),
+                '*sentitems/messages*' => Http::response(['value' => [['toRecipients' => [['emailAddress' => ['address' => 'marta@example.test', 'name' => 'Marta Ruiz']], ['emailAddress' => ['address' => 'martin@example.test', 'name' => 'Martín']]], 'ccRecipients' => []]]]),
+                '*inbox/messages*' => Http::response(['value' => []])]);
+            $S = \App\Support\CorreoDirecciones::class;
+            $S::cosechar('yo@example.test');
+            $this->assertCount(2, $S::sugerir('yo@example.test', 'mart'));
+            $S::ocultar('yo@example.test', 'martin@example.test');
+            $this->assertSame(['marta@example.test'], array_column($S::sugerir('yo@example.test', 'mart'), 'email'));
+            $f = glob($tmp.'/app/confidencialidad/_correo_direcciones/*.json')[0];
+            $d = json_decode(file_get_contents($f), true);
+            $d['cosechado'] = 0;
+            file_put_contents($f, json_encode($d));
+            $S::cosechar('yo@example.test');                           // al releer el buzón sigue quitada
+            $this->assertCount(1, $S::sugerir('yo@example.test', 'mart'));
+        } finally {
+            $this->app->useStoragePath($antes);
+            \Illuminate\Support\Facades\File::deleteDirectory($tmp);
+        }
+    }
+
     public function test_el_boton_de_dictar_acompana_a_los_cuadros_de_texto(): void
     {
         $this->actingAs($this->adminUser());

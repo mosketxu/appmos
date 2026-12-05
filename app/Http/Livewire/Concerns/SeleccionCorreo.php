@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Http\Livewire\Concerns;
+
+use App\Models\ConfidencialidadDoc;
+use App\Support\GraphMail;
+use Illuminate\Support\Facades\Cache;
+
+/** Leído / no leído y selección de varios correos en ✉ Correo (como Outlook: casilla, Ctrl+clic, Mayús+clic, Supr). */
+trait SeleccionCorreo
+{
+    public array $marcados = [];
+
+    public string $ancla = '';
+
+    public bool $mostrarMoverVarios = false;
+
+    public function limpiarMarcas(): void
+    {
+        $this->marcados = [];
+        $this->ancla = '';
+        $this->mostrarMoverVarios = false;
+    }
+
+    public function updatedBusqueda(): void
+    {
+        $this->limpiarMarcas();
+    }
+
+    public function alternarMarca(string $id): void
+    {
+        $this->marcados = in_array($id, $this->marcados, true) ? array_values(array_diff($this->marcados, [$id])) : array_slice([...$this->marcados, $id], -200);
+        $this->ancla = $id;
+    }
+
+    /** Ctrl+clic: como en Outlook, el que ya estaba abierto entra en la selección. */
+    public function marcarCtrl(string $id): void
+    {
+        if (! $this->marcados && $this->sel && $this->sel !== $id) {
+            $this->marcados = [$this->sel];
+        }
+        $this->alternarMarca($id);
+    }
+
+    /** Mayús+clic: desde el último marcado (o el abierto) hasta este. */
+    public function marcarRango(string $id): void
+    {
+        $ids = $this->idsDeLaLista();
+        $a = array_search($this->ancla !== '' ? $this->ancla : $this->sel, $ids, true);
+        $b = array_search($id, $ids, true);
+        if ($b === false) {
+            return;
+        }
+        $a = $a === false ? $b : $a;
+        $this->marcados = array_slice(array_values(array_unique(array_merge($this->marcados, array_slice($ids, min($a, $b), abs($a - $b) + 1)))), 0, 200);
+    }
+
+    public function marcarTodos(): void
+    {
+        $this->marcados = array_slice($this->idsDeLaLista(), 0, 200);
+    }
+
+    /** El que queda abierto cuando se van $fuera: el primero que les siga en la lista o, si no hay, el anterior. */
+    protected function siguienteTras(array $fuera): ?string
+    {
+        $ids = $this->idsDeLaLista();
+        $i = array_search($this->sel, $ids, true);
+        if ($i === false) {
+            return null;
+        }
+        foreach (array_merge(array_slice($ids, $i + 1), array_reverse(array_slice($ids, 0, $i))) as $x) {
+            if (! in_array($x, $fuera, true)) {
+                return $x;
+            }
+        }
+
+        return null;
+    }
+
+    /** Mueve un correo (y sus conversaciones con Claude). Devuelve su id nuevo, o null si ha fallado. */
+    protected function moverUno(string $destino, string $id, bool $leer): ?string
+    {
+        try {
+            if ($leer) {
+                try {
+                    GraphMail::marcarLeido($this->buzon(), $id);      // al archivarlo queda como leído (si falla, no impide moverlo)
+                } catch (\Throwable $e) {
+                }
+            }
+            $nuevo = GraphMail::mover($this->buzon(), $id, $destino);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        if ($nuevo !== '') {
+            ConfidencialidadDoc::where('user_id', auth()->id())->where('correo_id', $id)->update(['correo_id' => $nuevo]);
+        }
+
+        return $nuevo;
+    }
+
+    public function moverVarios(string $destino, bool $leer = true): void
+    {
+        abort_unless($destino !== '' && $this->marcados, 422);
+        if ($destino === $this->carpeta) {
+            return;
+        }
+        $ids = $this->marcados;
+        $siguiente = in_array($this->sel, $ids, true) ? $this->siguienteTras($ids) : false;
+        $fallos = [];
+        foreach ($ids as $id) {
+            if ($this->moverUno($destino, $id, $leer) === null) {
+                $fallos[] = $id;
+            }
+        }
+        Cache::forever('correo_claude_v', $this->v() + 1);
+        if ($siguiente !== false && ! in_array($this->sel, $fallos, true)) {
+            if ($siguiente !== null) {
+                $this->seleccionar($siguiente);
+            } else {
+                $this->cerrarRespuesta();
+                $this->sel = null;
+                $this->autoPrimero = true;
+            }
+        }
+        $this->limpiarMarcas();
+        $this->marcados = $fallos;
+        $n = count($ids) - count($fallos);
+        $this->aviso = $fallos ? 'No se han podido mover '.count($fallos).' de '.count($ids).' correos (siguen marcados).' : ($n === 1 ? 'Correo movido.' : "{$n} correos movidos.");
+    }
+
+    public function eliminarVarios(): void
+    {
+        $destino = $this->arbol()['eliminados'] ?? null;
+        if (! $destino || ! $this->marcados) {
+            return;
+        }
+        $n = count($this->marcados);
+        $this->moverVarios($destino);
+        if (! $this->marcados) {
+            $this->aviso = $n === 1 ? 'Correo enviado a Elementos eliminados.' : "{$n} correos enviados a Elementos eliminados.";
+        }
+    }
+
+    /** Tecla Supr: los marcados o, si no hay, el abierto. En Elementos eliminados no hace nada (esta pantalla no borra del todo). */
+    public function supr(): void
+    {
+        if (! $this->soloConv && $this->carpeta === ($this->arbol()['eliminados'] ?? null)) {
+            return;
+        }
+        if ($this->marcados) {
+            $this->eliminarVarios();
+        } elseif ($this->sel && ! $this->hayTextoEscrito()) {
+            $this->eliminar();
+        }
+    }
+
+    /** Arrastrar a una carpeta: si el arrastrado está marcado, van todos los marcados. */
+    public function soltar(string $destino, string $id): void
+    {
+        in_array($id, $this->marcados, true) ? $this->moverVarios($destino) : $this->moverId($destino, $id);
+    }
+
+    /** Marca como leídos o no leídos los marcados o, si no hay, el abierto. */
+    public function marcarComo(bool $leido): void
+    {
+        $ids = $this->marcados ?: ($this->sel ? [$this->sel] : []);
+        $fallos = 0;
+        foreach ($ids as $id) {
+            try {
+                GraphMail::marcarLeido($this->buzon(), $id, $leido);
+            } catch (\Throwable $e) {
+                $fallos++;
+            }
+        }
+        if ($ids) {
+            Cache::forever('correo_claude_v', $this->v() + 1);
+            $this->aviso = $fallos ? "No se han podido cambiar {$fallos} correos." : (count($ids) === 1 ? 'Marcado como '.($leido ? 'leído.' : 'no leído.') : count($ids).' marcados como '.($leido ? 'leídos.' : 'no leídos.'));
+        }
+        $this->limpiarMarcas();
+    }
+
+    /** Al abrir un correo sin leer queda leído (solo se toca Graph si en la lista figura sin leer). */
+    protected function marcarAlAbrir(string $id): void
+    {
+        try {
+            $fila = collect($this->listaActual($this->idsConConversacion()))->firstWhere('id', $id);
+            if ($fila && ! $fila['leido']) {
+                GraphMail::marcarLeido($this->buzon(), $id);
+                Cache::forever('correo_claude_v', $this->v() + 1);
+            }
+        } catch (\Throwable $e) {
+        }
+    }
+}

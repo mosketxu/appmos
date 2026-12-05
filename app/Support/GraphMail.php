@@ -99,7 +99,7 @@ class GraphMail
     public static function recientes(string $buzon, int $max = 40, string $texto = '', string $carpeta = 'inbox'): array
     {
         $texto = trim(str_replace('"', '', $texto));
-        $sel = '$select=id,subject,from,receivedDateTime,hasAttachments,isRead,bodyPreview&$top='.$max;
+        $sel = '$select=id,subject,from,toRecipients,receivedDateTime,hasAttachments,isRead,bodyPreview&$top='.$max;
         $base = 'users/'.rawurlencode($buzon).'/mailFolders/'.rawurlencode($carpeta).'/messages';
         $url = $texto === '' ? $base.'?'.$sel.'&$orderby='.rawurlencode('receivedDateTime desc') : $base.'?$search="'.rawurlencode($texto).'"&'.$sel;
         $filas = collect(self::api('get', $url)['value'] ?? [])->map(fn ($m) => [
@@ -107,9 +107,35 @@ class GraphMail
             'nombre' => $m['from']['emailAddress']['name'] ?? ($m['from']['emailAddress']['address'] ?? ''),
             'fecha' => $m['receivedDateTime'] ?? '', 'leido' => (bool) ($m['isRead'] ?? true), 'adjuntos' => (bool) ($m['hasAttachments'] ?? false),
             'extracto' => mb_substr(trim(preg_replace('/\s+/u', ' ', $m['bodyPreview'] ?? '')), 0, 140),
+            'para' => collect($m['toRecipients'] ?? [])->map(fn ($x) => ($x['emailAddress']['name'] ?? '') ?: ($x['emailAddress']['address'] ?? ''))->filter()->implode(', '),
         ]);
 
         return $filas->sortByDesc('fecha')->values()->all();
+    }
+
+    /** Direcciones usadas en el buzón (lectura) para autocompletar: destinatarios de lo enviado (peso 3) y remitentes de lo recibido (peso 1). @return array<int, array{0:string,1:string,2:int}> */
+    public static function direccionesUsadas(string $buzon): array
+    {
+        $base = 'users/'.rawurlencode($buzon).'/mailFolders/';
+        $out = [];
+        foreach (self::api('get', $base.'sentitems/messages?$top=500&$select=toRecipients,ccRecipients&$orderby='.rawurlencode('sentDateTime desc'))['value'] ?? [] as $m) {
+            foreach (array_merge($m['toRecipients'] ?? [], $m['ccRecipients'] ?? []) as $r) {
+                $out[] = [(string) ($r['emailAddress']['address'] ?? ''), (string) ($r['emailAddress']['name'] ?? ''), 3];
+            }
+        }
+        foreach (self::api('get', $base.'inbox/messages?$top=300&$select=from&$orderby='.rawurlencode('receivedDateTime desc'))['value'] ?? [] as $m) {
+            $out[] = [(string) ($m['from']['emailAddress']['address'] ?? ''), (string) ($m['from']['emailAddress']['name'] ?? ''), 1];
+        }
+
+        return $out;
+    }
+
+    /** Adjunta una imagen incrustada (cid) a un borrador. */
+    public static function adjuntarInline(string $buzon, string $id, string $cid, string $tipo, string $base64): void
+    {
+        self::api('post', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id).'/attachments', [
+            '@odata.type' => '#microsoft.graph.fileAttachment', 'name' => $cid.'.'.(explode('/', $tipo)[1] ?? 'png'), 'contentType' => $tipo, 'contentBytes' => $base64, 'isInline' => true, 'contentId' => $cid,
+        ]);
     }
 
     /** Carpetas de correo (lectura): las de primer nivel o, con $padre, sus subcarpetas. [id, nombre, hijos, noLeidos, total] */
@@ -237,12 +263,13 @@ class GraphMail
     /** Un correo con su cuerpo en HTML (lectura). */
     public static function mensaje(string $buzon, string $id): array
     {
-        $m = self::api('get', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id).'?$select=id,subject,from,replyTo,toRecipients,ccRecipients,receivedDateTime,body');
+        $m = self::api('get', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id).'?$select=id,subject,from,replyTo,toRecipients,ccRecipients,receivedDateTime,body,isDraft');
 
         return ['id' => $m['id'], 'asunto' => $m['subject'] ?? '', 'de' => $m['from']['emailAddress']['address'] ?? '',
             'nombre' => $m['from']['emailAddress']['name'] ?? '', 'fecha' => $m['receivedDateTime'] ?? '',
             'para' => collect($m['toRecipients'] ?? [])->map(fn ($x) => $x['emailAddress']['address'] ?? '')->filter()->implode(', '),
             'cc' => collect($m['ccRecipients'] ?? [])->map(fn ($x) => $x['emailAddress']['address'] ?? '')->filter()->implode(', '),
+            'borrador' => (bool) ($m['isDraft'] ?? false),
             'responderA' => collect($m['replyTo'] ?? [])->map(fn ($x) => $x['emailAddress']['address'] ?? '')->filter()->implode(', '),
             'html' => $m['body']['content'] ?? '', 'tipo' => $m['body']['contentType'] ?? 'html'];
     }
@@ -471,9 +498,9 @@ class GraphMail
     }
 
     /** Pone los destinatarios de un borrador (p. ej. una respuesta). Con GRAPH_REDIRECT (pruebas) va solo a ese buzón y con «[PRUEBA]» en el asunto. */
-    public static function destinatarios(string $buzon, string $id, array $para, array $cc, string $asunto = ''): void
+    public static function destinatarios(string $buzon, string $id, array $para, array $cc, string $asunto = '', bool $fijarAsunto = false): void
     {
-        $datos = [];
+        $datos = $fijarAsunto ? ['subject' => $asunto] : [];
         if ($redirigir = config('contabilidad.graph.redirect')) {
             [$para, $cc] = [[$redirigir], []];
             $datos['subject'] = '[PRUEBA] '.$asunto;

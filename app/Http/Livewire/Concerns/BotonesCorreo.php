@@ -32,6 +32,16 @@ trait BotonesCorreo
 
             return;
         }
+        if ($this->marcados) {                               // varios marcados: los botones de archivar actúan sobre todos
+            if ($b->tipo === 'reenviar') {
+                $this->aviso = 'No se reenvían varios a la vez: quita la selección y reenvía de uno en uno.';
+
+                return;
+            }
+            $this->aplicarAVarios($b);
+
+            return;
+        }
         if (! $this->sel) {
             $this->aviso = 'No hay ningún correo elegido: elige uno y vuelve a pulsar el botón.';
 
@@ -44,6 +54,19 @@ trait BotonesCorreo
         }
         if ($this->aplicarBoton($b, $this->sel)) {
             $this->aviso = '«'.$b->nombre.'»: hecho.';
+        }
+    }
+
+    protected function aplicarAVarios(CorreoBoton $b): void
+    {
+        $n = count($this->marcados);
+        if ($b->carpeta_id) {
+            $this->moverVarios($b->carpeta_id, $b->marcar_leido);
+        } else {
+            $this->marcarComo(true);
+        }
+        if (! $this->marcados) {
+            $this->aviso = '«'.$b->nombre.'»: hecho en '.$n.($n === 1 ? ' correo.' : ' correos.');
         }
     }
 
