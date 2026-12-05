@@ -15,11 +15,12 @@
     <span wire:loading wire:target="ficheroAmort" class="text-sm text-amber-700">⏳ Importando…</span>
 </div>
 
-<div class="overflow-x-auto bg-white border rounded-lg shadow">
+{{-- La tabla tiene su propio scroll para que los títulos queden siempre a la vista --}}
+<div class="bg-white border rounded-lg shadow" style="overflow:auto; max-height:80vh">
     <table class="w-full text-sm">
         <thead><tr>
             @foreach (['sID', 'Proveedor / empleado', 'Factura', 'Cuenta', 'Adquisición', 'Comienzo', 'Años', 'Importe', 'Cuota del mes', 'Amortizado', 'Pendiente', 'Fin', ''] as $i => $t)
-                <th style="{{ $th }}{{ $i >= 7 && $i <= 10 ? '; text-align:right' : '' }}">{{ $t }}</th>
+                <th style="{{ $th }}; position:sticky; top:0; z-index:1; box-shadow:0 1px 0 #d1d5db{{ $i >= 7 && $i <= 10 ? '; text-align:right' : '' }}">{{ $t }}</th>
             @endforeach
         </tr></thead>
         <tbody>
