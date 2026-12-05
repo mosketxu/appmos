@@ -389,7 +389,7 @@ class CorreoClaude extends Component
     {
         $b = $this->buzon();
 
-        return $this->cache()->remember('correo_claude_todas_'.md5($this->v().$b), 600, function () use ($b) {
+        return $this->cache()->remember('correo_claude_todas_'.md5($b), 600, function () use ($b) {
             $out = [];
             $cola = array_map(fn ($c) => $c + ['ruta' => $c['nombre']], GraphMail::carpetasHijas($b));
             while ($cola && count($out) < 300) {
@@ -1046,11 +1046,13 @@ class CorreoClaude extends Component
         }
         $idsConversacion = $this->idsConConversacion();      // otra vez: la lista pudo dar por perdidas conversaciones cuyo correo ya no existe
         $carpetas = ['plana' => [], 'inbox' => null, 'eliminados' => null, 'borradores' => null];
+        $recientes = [];
         $destinos = [];
         if (! $cerrado) {
             try {
                 $carpetas = $this->arbol($this->soloConv ? $this->convCarpetas : null);
                 if ($this->mostrarMover || $this->mostrarMoverVarios) {
+                    $recientes = trim($this->filtroCarpeta) === '' ? $this->destinosRecientes() : [];
                     $f = mb_strtolower(trim($this->filtroCarpeta));
                     $destinos = array_slice(array_values(array_filter($this->todasLasCarpetas(), fn ($c) => $f === '' || str_contains(mb_strtolower($c['ruta']), $f))), 0, 40);
                 }
@@ -1148,6 +1150,6 @@ class CorreoClaude extends Component
             }
         }
 
-        return view('livewire.correo-claude', compact('editorBorrador', 'buscandoEnTodo', 'sugerencias', 'botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
+        return view('livewire.correo-claude', compact('recientes', 'editorBorrador', 'buscandoEnTodo', 'sugerencias', 'botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
     }
 }

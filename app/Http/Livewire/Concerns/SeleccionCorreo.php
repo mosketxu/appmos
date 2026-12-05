@@ -82,6 +82,37 @@ trait SeleccionCorreo
         return null;
     }
 
+    /** Apunta la carpeta como la última usada (se guardan 20; Elementos eliminados no cuenta, tiene su propio botón). */
+    protected function apuntarDestino(string $destino): void
+    {
+        $u = auth()->user();
+        $antes = $u->correo_destinos ?? [];
+        if (($antes[0] ?? null) === $destino) {
+            return;
+        }
+        try {
+            $b = $this->buzon();
+            if ($destino === $this->cache()->remember('correo_claude_idelim_'.md5($b), 3600, fn () => (string) GraphMail::carpetaConocida($b, 'deleteditems'))) {
+                return;
+            }
+            $u->forceFill(['correo_destinos' => array_slice(array_values(array_unique(array_merge([$destino], $antes))), 0, 20)])->save();
+        } catch (\Throwable $e) {
+            report($e);                                  // el correo ya está movido: que falle el histórico no lo estropea
+        }
+    }
+
+    /** Las últimas carpetas usadas, con su ruta, la más reciente primero. */
+    protected function destinosRecientes(): array
+    {
+        $ids = auth()->user()->correo_destinos ?? [];
+        if (! $ids) {
+            return [];
+        }
+        $rutas = array_column($this->todasLasCarpetas(), 'ruta', 'id');
+
+        return array_values(array_map(fn ($id) => ['id' => $id, 'ruta' => $rutas[$id]], array_filter($ids, fn ($id) => isset($rutas[$id]) && ($this->listaMezclada() || $id !== $this->carpeta))));
+    }
+
     /** Mueve un correo (y sus conversaciones con Claude). Devuelve su id nuevo, o null si ha fallado. */
     protected function moverUno(string $destino, string $id, bool $leer): ?string
     {
@@ -96,6 +127,7 @@ trait SeleccionCorreo
         } catch (\Throwable $e) {
             return null;
         }
+        $this->apuntarDestino($destino);
         if ($nuevo !== '') {
             ConfidencialidadDoc::where('user_id', auth()->id())->where('correo_id', $id)->update(['correo_id' => $nuevo]);
         }

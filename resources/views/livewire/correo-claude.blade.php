@@ -63,21 +63,14 @@
                     <div class="relative flex flex-wrap items-center gap-1 px-2 py-1 text-xs border-b bg-indigo-50">
                         <b>{{ count($marcados) }} marcados</b>
                         <button type="button" wire:click="eliminarVarios" class="px-2 py-0.5 text-red-700 bg-white border rounded">🗑 Eliminar</button>
-                        <button type="button" wire:click="$toggle('mostrarMoverVarios')" class="px-2 py-0.5 bg-white border rounded">📁 Mover a…</button>
+                        <button type="button" wire:click="$toggle('mostrarMoverVarios')" class="px-2 py-0.5 bg-white border rounded">📁 Mover a… ▾</button>
                         <button type="button" wire:click="marcarComo(true)" class="px-2 py-0.5 bg-white border rounded">Leídos</button>
                         <button type="button" wire:click="marcarComo(false)" class="px-2 py-0.5 bg-white border rounded">No leídos</button>
                         <button type="button" wire:click="marcarTodos" class="underline">todos</button>
                         <button type="button" wire:click="limpiarMarcas" class="underline">ninguno</button>
                         @if ($mostrarMoverVarios)
                             <div class="absolute z-10 bg-white border rounded shadow-lg" style="top:100%; left:0; right:0">
-                                <input type="text" wire:model.live.debounce.300ms="filtroCarpeta" placeholder="Buscar carpeta…" class="w-full text-sm border-0 border-b">
-                                <div style="max-height:18rem; overflow-y:auto">
-                                    @forelse ($destinos as $d)
-                                        <button type="button" wire:key="dv-{{ md5($d['id']) }}" wire:click="moverVarios('{{ $d['id'] }}')" class="block w-full px-3 py-1 text-left truncate hover:bg-indigo-50">{{ $d['ruta'] }}</button>
-                                    @empty
-                                        <div class="p-2 text-gray-400">Sin resultados.</div>
-                                    @endforelse
-                                </div>
+                                    @include('livewire._correo_destinos', ['accion' => 'moverVarios'])
                             </div>
                         @endif
                     </div>
@@ -125,20 +118,13 @@
                             <button type="button" wire:click="marcarComo(false)" class="px-2 py-0.5 text-xs border rounded hover:bg-gray-50" title="Marcar como no leído">● No leído</button>
                             <button type="button" wire:click="responder(false)" class="px-2 py-0.5 text-xs text-white bg-indigo-600 rounded hover:bg-indigo-700">↩ Responder</button>
                             <button type="button" wire:click="responder(true)" class="px-2 py-0.5 text-xs border border-indigo-300 text-indigo-700 rounded hover:bg-indigo-50">↩ Responder a todos</button>
-                            <button type="button" wire:click="abrirMover" class="px-2 py-0.5 text-xs border rounded hover:bg-gray-50">📁 Mover a…</button>
+                            <button type="button" wire:click="abrirMover" class="px-2 py-0.5 text-xs border rounded hover:bg-gray-50">📁 Mover a… ▾</button>
                             @if ($carpeta !== ($carpetas['eliminados'] ?? null))
                                 <button type="button" wire:click="eliminar" class="px-2 py-0.5 text-xs text-red-700 border rounded hover:bg-red-50" title="Lo manda a Elementos eliminados (se puede recuperar de allí)">🗑 Eliminar</button>
                             @endif
                             @if ($mostrarMover)
                                 <div class="absolute z-10 bg-white border rounded shadow-lg" style="top:1.6rem; left:0; width:20rem">
-                                    <input type="text" wire:model.live.debounce.300ms="filtroCarpeta" placeholder="Buscar carpeta…" class="w-full text-sm border-0 border-b" autofocus>
-                                    <div style="max-height:18rem; overflow-y:auto">
-                                        @forelse ($destinos as $d)
-                                            <button type="button" wire:key="d-{{ md5($d['id']) }}" wire:click="mover('{{ $d['id'] }}')" class="block w-full px-3 py-1 text-xs text-left truncate hover:bg-indigo-50">{{ $d['ruta'] }}</button>
-                                        @empty
-                                            <div class="p-2 text-xs text-gray-400">Sin resultados.</div>
-                                        @endforelse
-                                    </div>
+                                    @include('livewire._correo_destinos', ['accion' => 'mover'])
                                 </div>
                             @endif
                             <button type="button" wire:click="$toggle('verImagenes')" class="px-2 py-0.5 text-xs border rounded hover:bg-gray-50"

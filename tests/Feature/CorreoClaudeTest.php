@@ -461,6 +461,19 @@ class CorreoClaudeTest extends TestCase
         $this->assertSame($nuevo, $r['imagenes'][0]['base64']);
     }
 
+    public function test_mover_guarda_las_ultimas_veinte_carpetas_sin_contar_eliminados(): void
+    {
+        $u = $this->adminUser();
+        $u->forceFill(['correo_destinos' => array_map(fn ($i) => 'V'.$i, range(1, 20))])->save();
+        $this->actingAs($u);
+        $c = Livewire::test(CorreoClaude::class)->call('seleccionar', 'AAA')->call('mover', 'F3');
+        $this->assertSame('F3', $u->fresh()->correo_destinos[0]);
+        $this->assertCount(20, $u->fresh()->correo_destinos);
+        $c->call('abrirMover')->assertSee('Últimas usadas')->assertSee('Clientes / Eric 2026');
+        $c->call('seleccionar', 'AAA')->call('eliminar');
+        $this->assertNotContains('FX', $u->fresh()->correo_destinos);
+    }
+
     public function test_el_boton_de_dictar_acompana_a_los_cuadros_de_texto(): void
     {
         $this->actingAs($this->adminUser());

@@ -57,6 +57,7 @@ class User extends Authenticatable
         'activo' => 'boolean',
         'impuestos_filtros' => 'array',
         'correo_solo_conv' => 'boolean',
+        'correo_destinos' => 'array',
     ];
 
     /**

@@ -146,6 +146,7 @@ HTML],
 <li><b>✉ Nuevo correo</b> y <b>➜ Reenviar</b>. El texto admite negrita, listas, enlaces e <b>imágenes pegadas</b>. Al escribir en Para o CC salen <b>sugerencias</b>; la <b>✕</b> quita una para siempre.</li>
 <li>Al abrir un correo queda <b>leído</b>; «● No leído» lo devuelve. <b>Varios a la vez</b>: casillas, Ctrl+clic o Mayús+clic; luego Eliminar, Mover, Leídos, un botón propio o arrastrar. La tecla <b>Supr</b> elimina.</li>
 <li><b>Borradores</b>: «✏ Editar y enviar» deja cambiar texto, destinatarios, asunto y adjuntos; «Guardar cambios» o «Enviar…».</li>
+<li>«<b>📁 Mover a…</b>» enseña arriba las <b>últimas 20 carpetas</b> a las que has movido (sirve también con varios marcados).</li>
 <li><b>Buscar</b> mira en <b>todo el buzón</b> (cada resultado dice su carpeta); desmarca «En todo el buzón» para buscar solo en la carpeta abierta.</li>
 <li><b>Adjuntos</b>: la <b>⬇</b> de cada uno lo descarga (los correos adjuntos, como .eml); con varios, «⬇ Descargar todos».</li>
 <li>Al entrar o cambiar de carpeta se abre el <b>primer correo</b>; las <b>flechas ↑ ↓</b> pasan al anterior o siguiente (si no responden, pincha antes en la lista). Al mover o eliminar el abierto se pasa al siguiente.</li>
