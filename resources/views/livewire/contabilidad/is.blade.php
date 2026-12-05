@@ -115,12 +115,15 @@
 
     @if ($carpeta)
     {{-- 1. Ficheros --}}
-    <div class="overflow-hidden bg-white border rounded-lg shadow">
-        <div class="p-4 border-b border-gray-200 bg-gray-50">
-            <h2 class="text-sm font-semibold text-gray-700">1. Ficheros del ejercicio {{ $ejercicio }}</h2>
-            <p class="text-xs text-gray-500">Uno por casilla. Si subes otra vez uno, el anterior se guarda aparte.</p>
+    {{-- Apartados 1 y 2 plegables (5-dic-2026): clic en el título; se recuerda en el navegador --}}
+    @php $faltan = collect($fuentes)->filter(fn ($f, $k) => $f[2] && ! $estado[$k])->count(); @endphp
+    <div class="overflow-hidden bg-white border rounded-lg shadow" x-data="{ abierto: localStorage.getItem('is.seccion1') !== '0' }" x-init="$watch('abierto', v => localStorage.setItem('is.seccion1', v ? '1' : '0'))">
+        <div class="p-4 border-b border-gray-200 cursor-pointer select-none bg-gray-50 hover:bg-gray-100" x-on:click="abierto = ! abierto" title="Pulsa para plegar o desplegar">
+            <h2 class="text-sm font-semibold text-gray-700"><span x-text="abierto ? '▼' : '▶'" class="inline-block w-4 text-gray-500"></span>1. Ficheros del ejercicio {{ $ejercicio }}
+                @if ($faltan)<span class="ml-2 text-xs font-normal text-amber-700">faltan {{ $faltan }} obligatorios</span>@else<span class="ml-2 text-xs font-normal text-green-700">✔ completos</span>@endif</h2>
+            <p class="text-xs text-gray-500" x-show="abierto">Uno por casilla. Si subes otra vez uno, el anterior se guarda aparte.</p>
         </div>
-        <div class="divide-y divide-gray-100">
+        <div class="divide-y divide-gray-100" x-show="abierto">
             {{-- 5-dic-2026: el sumas y saldos y el mayor no se piden aquí: se suben en «📂 Ficheros base» (arriba) y se traen solos; aquí solo una línea de estado --}}
             <div class="px-4 py-2 text-xs text-gray-600 bg-gray-50">
                 De «📂 Ficheros base» (arriba):
@@ -165,11 +168,11 @@
 
     @if ($carpeta)
     {{-- 2. Criterios y ajustes --}}
-    <div class="overflow-hidden bg-white border rounded-lg shadow">
-        <div class="p-4 border-b border-gray-200 bg-gray-50">
-            <h2 class="text-sm font-semibold text-gray-700">2. Criterios y ajustes</h2>
+    <div class="overflow-hidden bg-white border rounded-lg shadow" x-data="{ abierto: localStorage.getItem('is.seccion2') !== '0' }" x-init="$watch('abierto', v => localStorage.setItem('is.seccion2', v ? '1' : '0'))">
+        <div class="p-4 border-b border-gray-200 cursor-pointer select-none bg-gray-50 hover:bg-gray-100" x-on:click="abierto = ! abierto" title="Pulsa para plegar o desplegar">
+            <h2 class="text-sm font-semibold text-gray-700"><span x-text="abierto ? '▼' : '▶'" class="inline-block w-4 text-gray-500"></span>2. Criterios y ajustes</h2>
         </div>
-        <div class="grid gap-6 p-4 lg:grid-cols-2">
+        <div class="grid gap-6 p-4 lg:grid-cols-2" x-show="abierto">
             <div>
                 <h3 class="text-xs font-semibold text-gray-700">Criterios del cliente (todos los años): cuenta → casilla</h3>
                 <p class="mb-2 text-xs text-gray-500">Para llevar una cuenta (o todas las que empiezan así) a otra casilla del balance o la PyG. P. ej. 649 → 00263 (formación como trabajos de otras empresas).</p>
