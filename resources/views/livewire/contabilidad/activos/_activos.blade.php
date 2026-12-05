@@ -48,9 +48,13 @@
                 <tr wire:key="c-{{ $a->id }}"><td colspan="13" class="p-2 bg-indigo-50">
                     <div class="flex flex-wrap gap-2">
                         @foreach (collect($s['cuadro'])->groupBy(fn ($v, $k) => substr($k, 0, 4), true) as $anio => $meses)
-                            <div class="p-2 text-xs bg-white border rounded">
+                            <div class="p-2 text-xs bg-white border rounded min-w-[7.5rem]">
                                 <div class="font-bold">{{ $anio }} · {{ $eur($meses->sum()) }}</div>
-                                @foreach ($meses as $k => $v)<div class="flex justify-between gap-3" @if ($k === $per) style="background:#fef9c3" @endif><span>{{ substr($k, 5) }}</span><span>{{ $eur($v) }}</span></div>@endforeach
+                                {{-- Siempre los 12 meses, para que queden alineados entre años --}}
+                                @for ($m = 1; $m <= 12; $m++)
+                                    @php($k = sprintf('%s-%02d', $anio, $m))
+                                    <div class="flex justify-between gap-3 tabular-nums" @if ($k === $per) style="background:#fef9c3" @endif><span>{{ substr($k, 5) }}</span><span>{{ $meses->has($k) ? $eur($meses[$k]) : '' }}</span></div>
+                                @endfor
                             </div>
                         @endforeach
                     </div>
