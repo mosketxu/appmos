@@ -558,8 +558,8 @@
                             @elseif ($auto === 'tabla' && isset($botones[$id]))
                                 <div class="flex gap-x-2 {{ $id === 'laboral' ? 'items-center flex-nowrap whitespace-nowrap' : 'items-start' }}">
                                     @if ($id === 'adyen')
-                                        <x-subir-fichero wire:model="adyenSettlement" accept=".xlsx" :fichero="$adyenSettlement" texto="Settlement"
-                                            title="El settlement_report_aggregate_*.xlsx de Adyen. Si ya está en la carpeta Adyen del mes puedes ejecutar sin subirlo (te avisa antes)." />
+                                        <x-subir-fichero wire:model="adyenSettlement" accept=".xlsx" :fichero="$adyenSettlement" texto="Settlement (opcional)"
+                                            title="Opcional: el settlement_report_aggregate_*.xlsx (mensual) de Adyen. Si ya está en la carpeta Adyen del mes, no lo subas: pulsa Ejecutar." />
                                     @endif
                                     @if ($id === 'movistar')
                                         <x-subir-fichero wire:model="movistarFichero" accept=".pdf" :fichero="$movistarFichero" texto="Factura Movistar"
@@ -568,7 +568,7 @@
                                     @if ($id === 'adyen_batch')
                                         {{-- 25-oct-2026: los settlement detail de Adyen, tal como bajan (varios a la vez); el botón «Ejecutar» los procesa --}}
                                         <div class="flex items-center text-xs text-gray-600 gap-x-2 whitespace-nowrap">
-                                            <x-subir-fichero wire:model="adyenBatchFicheros" multiple accept=".xlsx" texto="Settlement de Adyen"
+                                            <x-subir-fichero wire:model="adyenBatchFicheros" multiple accept=".xlsx" texto="Batches (settlement details)"
                                                 title="Los settlement_detail_report_batch_NNN.xlsx tal como bajan de Adyen (Reports › Settlement details), sin tocar. Se pueden elegir o arrastrar varios (uno o varios batches a la vez)." />
                                             @if (count(array_filter((array) $adyenBatchFicheros)))
                                                 <span class="text-green-700">✓ {{ count(array_filter((array) $adyenBatchFicheros)) }} fichero(s) listos</span>

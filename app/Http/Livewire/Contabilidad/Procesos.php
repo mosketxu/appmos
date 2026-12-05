@@ -1200,12 +1200,8 @@ class Procesos extends Component
             ];
         }
         $opc = ['resultados' => $id, 'post' => 'postProceso', 'ctx' => ['id' => $id, 'mes' => $this->mes]];
-        if ($id === 'adyen' && ! $this->adyenSettlement && ! $this->adyenAvisado) {
-            // 25-oct-2026 (Alex): sin settlement el reparto no hace nada. Se avisa; si ya está en la carpeta Adyen del mes, el segundo clic sigue.
-            $this->adyenAvisado = true;
-            $this->dispatch('proceso-terminado', mensaje: '⚠️ No has subido el settlement. Súbelo con el botón «Settlement». Si ya está en la carpeta Adyen del mes (settlement_report_aggregate_*.xlsx), pulsa Ejecutar otra vez.');
-            return;
-        }
+        // 5-dic-2026 (Alex): sin subir nada se ejecuta directamente; el script coge el settlement_report_aggregate_*.xlsx de la carpeta Adyen
+        // del mes y, si no está, lo dice. Ya no se avisa antes (obligaba a pulsar dos veces o a subirlo).
         if ($id === 'adyen' && $this->adyenSettlement) {
             $f = $this->adyenSettlement;
             if (strtolower($f->getClientOriginalExtension()) !== 'xlsx') {
@@ -1226,6 +1222,11 @@ class Procesos extends Component
                 return;
             }
             foreach ($fs as $f) {
+                if (stripos($f->getClientOriginalName(), 'settlement_report_aggregate') !== false) {
+                    // 5-dic-2026: el settlement MENSUAL es del reparto de comisiones (fila «Adyen»), no de los batches
+                    $this->dispatch('proceso-terminado', mensaje: '⚠️ «'.$f->getClientOriginalName().'» es el settlement mensual: va en la fila «Repartir comisiones Adyen» (botón Adyen), y si ya está en la carpeta Adyen del mes no hace falta subirlo: pulsa Ejecutar en esa fila. Aquí van los settlement_detail_report_batch_NNN.xlsx (uno por batch).');
+                    return;
+                }
                 if (strtolower($f->getClientOriginalExtension()) !== 'xlsx') {
                     $this->dispatch('proceso-terminado', mensaje: '⚠️ «'.$f->getClientOriginalName().'» no es un .xlsx: sube los settlement tal como los baja Adyen.');
                     return;
