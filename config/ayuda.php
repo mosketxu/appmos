@@ -26,33 +26,71 @@ return [
 HTML],
 
     'entidad.fichas' => ['titulo' => 'Fichas de la entidad', 'html' => <<<'HTML'
-<p>Datos del cliente organizados por temas (inmuebles, contratos, comunidad…). Cada ficha sigue una <b>plantilla</b> con subapartados; ningún campo es obligatorio y los vacíos no se ven.</p>
-<h4>Cómo se usa</h4>
+<p>Datos del cliente organizados por <b>temas</b> (inmuebles, contratos de alquiler, comunidad…). Cada ficha sigue una <b>plantilla</b> con subapartados. Ningún campo es obligatorio y los vacíos no se ven. Puede haber tantas fichas como haga falta.</p>
+<h4>Consultar</h4>
 <ul>
-<li><b>+ Nueva ficha</b>: elige el tipo, ponle título y rellena lo que tengas. En los subapartados repetibles, «+ Añadir otro».</li>
-<li>Para algo que solo tiene esa ficha usa <b>Campos sueltos</b>. También hay notas, adjuntos y <b>enlaces</b> entre fichas (un contrato con sus inmuebles).</li>
-<li><b>Plantillas</b>: crea tipos nuevos o cambia sus campos; valen para todas las entidades.</li>
+<li>Las fichas salen agrupadas por tipo. Clic en el título (▸) para abrirla.</li>
+<li><b>Buscar en las fichas</b> mira todo el contenido (nombres, NIF, IBAN, notas…) y abre las que coinciden.</li>
+<li><b>Enlazada con</b>: salta a las fichas relacionadas (un contrato y sus inmuebles). El enlace se ve desde las dos.</li>
+<li>Los adjuntos (📎) se descargan con un clic.</li>
+</ul>
+<h4>Crear y modificar</h4>
+<ul>
+<li><b>+ Nueva ficha</b>: elige el tipo (después no se puede cambiar), ponle título, rellena lo que tengas y <b>Guardar ficha</b>.</li>
+<li><b>✎ Editar</b> en una ficha para cambiarla. En los subapartados repetibles (contactos, pagos…): «+ Añadir otro» y «Quitar este».</li>
+<li>Para algo que solo tiene esa ficha: <b>Campos sueltos</b>. Además hay notas, adjuntos (máx. 20 MB) y enlaces.</li>
+<li>Los adjuntos nuevos se guardan al pulsar «Guardar ficha»; la ✕ de uno ya guardado lo quita al momento (pide confirmación).</li>
+<li><b>Borrar ficha</b> está abajo, al editarla.</li>
+<li><b>Plantillas</b>: para crear tipos nuevos o cambiar sus campos.</li>
 </ul>
 <h4>Ojo</h4>
-<ul><li>Todo queda en el <b>registro de cambios</b>: se puede deshacer y recuperar lo borrado.</li></ul>
+<ul>
+<li>Las ve y las modifica cualquiera que tenga acceso a la entidad.</li>
+<li>Todo queda en el <b>registro de cambios</b>: quién y cuándo, con «Deshacer» y recuperación de lo borrado.</li>
+</ul>
 HTML],
 
     'entidad.cambios' => ['titulo' => 'Registro de cambios', 'html' => <<<'HTML'
-<p>Quién ha cambiado qué y cuándo en la entidad: datos, contactos, PU, impuestos, reparto, historial y fichas. En rojo lo que había y en verde lo que quedó.</p>
+<p>Quién ha cambiado qué y cuándo en la entidad: datos, contactos, PU, impuestos, reparto, historial, fichas y sus adjuntos. En <b>rojo</b> lo que había y en <b>verde</b> lo que quedó.</p>
+<h4>Cómo se usa</h4>
 <ul>
-<li><b>↶ Deshacer</b> devuelve ese cambio (o recupera lo borrado). Si algo se volvió a tocar después, avisa antes.</li>
-<li>Deshacer también queda anotado. No se deshace desde aquí el alta o borrado de una entidad entera.</li>
-<li>El registro empieza el 4/12/2026.</li>
+<li>Filtra por <b>usuario</b> o por <b>tipo</b> de dato. «N dato(s)» despliega el detalle; «Ver más», abajo, trae los anteriores.</li>
+<li><b>↶ Deshacer</b> devuelve ese cambio: restaura el valor anterior, recupera lo borrado (una ficha o PU vuelve con sus adjuntos) o quita lo que se creó.</li>
+<li>Si el mismo dato se volvió a modificar después, pregunta «¿Estás seguro?» y dice qué se perdería.</li>
+<li>Deshacer también queda anotado, así que a su vez se puede deshacer.</li>
+</ul>
+<h4>Ojo</h4>
+<ul>
+<li>El alta o el borrado de una entidad entera no se deshace desde aquí. Responsables y reparto solo los deshace Admin o Suma.</li>
+<li>«Automático» son cargas o procesos sin usuario.</li>
+<li>El registro empieza el 4/12/2026; lo anterior no está.</li>
 </ul>
 HTML],
 
     'entidad.ficha-plantillas' => ['titulo' => 'Plantillas de ficha', 'html' => <<<'HTML'
-<p>Los tipos de ficha, comunes a todas las entidades: subapartados (repetibles o no) y sus campos.</p>
-<ul><li>Renombrar un campo conserva lo escrito. Quitarlo lo oculta; se recupera deshaciendo el cambio.</li><li>Una plantilla con fichas no se puede borrar.</li></ul>
+<p>Los <b>tipos de ficha</b>, comunes a todas las entidades. Cada plantilla tiene subapartados y cada subapartado sus campos.</p>
+<h4>Cómo se usa</h4>
+<ul>
+<li><b>+ Nueva plantilla</b> o <b>✎ Editar</b>. Con «+ Subapartado» y «+ Campo» se añaden; ▲▼ ordena los campos.</li>
+<li><b>Repetible</b>: el subapartado se puede rellenar varias veces (varios contactos, varios pagos).</li>
+<li>Tipos de campo: texto, texto largo, número, importe, porcentaje, fecha, IBAN, correo, teléfono, lista de opciones (separadas por comas) y Sí/No.</li>
+<li>Termina siempre con <b>Guardar plantilla</b>.</li>
+</ul>
+<h4>Ojo</h4>
+<ul>
+<li>Un cambio aquí afecta a las fichas de <b>todos</b> los clientes.</li>
+<li>Renombrar un campo conserva lo escrito. Quitarlo lo oculta; se recupera deshaciendo el cambio.</li>
+<li>Una plantilla con fichas no se puede borrar.</li>
+</ul>
 HTML],
 
     'entidad.cambios-todos' => ['titulo' => 'Registro de cambios de todas las entidades', 'html' => <<<'HTML'
-<p>Los cambios de todas las entidades y de las plantillas de ficha, con quién los hizo. «↶ Deshacer» como en el de cada entidad.</p>
+<p>Los cambios de <b>todas</b> las entidades y de las plantillas de ficha, con quién los hizo. Solo para quien ve todas las entidades.</p>
+<ul>
+<li>Filtra por usuario o tipo de dato; el nombre de la entidad lleva a su registro.</li>
+<li><b>↶ Deshacer</b> funciona como en el de cada entidad: avisa si el dato se volvió a modificar y queda anotado.</li>
+<li>El registro empieza el 4/12/2026.</li>
+</ul>
 HTML],
 
     'entidad.pu' => ['titulo' => 'PU de la entidad', 'html' => <<<'HTML'
