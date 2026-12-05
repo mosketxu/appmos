@@ -121,7 +121,22 @@
             <p class="text-xs text-gray-500">Uno por casilla. Si subes otra vez uno, el anterior se guarda aparte.</p>
         </div>
         <div class="divide-y divide-gray-100">
+            {{-- 5-dic-2026: el sumas y saldos y el mayor no se piden aquí: se suben en «📂 Ficheros base» (arriba) y se traen solos; aquí solo una línea de estado --}}
+            <div class="px-4 py-2 text-xs text-gray-600 bg-gray-50">
+                De «📂 Ficheros base» (arriba):
+                @foreach (['sumas_saldos' => 'Sumas y saldos a 31/12/'.$ejercicio, 'mayor' => 'Mayor '.$ejercicio] as $clave => $t)
+                    @if (! $loop->first) · @endif
+                    @if ($estado[$clave])
+                        <span class="text-green-700" title="{{ $estado[$clave]['nombre'] }} · {{ $estado[$clave]['fecha'] }}">✔ {{ $t }}</span>
+                    @elseif ($clave === 'sumas_saldos')
+                        <span class="font-semibold text-amber-700">falta el {{ $t }} (súbelo arriba con mes 12/{{ $ejercicio }})</span>
+                    @else
+                        <span class="text-gray-400">{{ $t }}: no hay (opcional)</span>
+                    @endif
+                @endforeach
+            </div>
             @foreach ($fuentes as $clave => [$titulo, $exts, $obligatorio, $ayuda])
+                @continue(in_array($clave, ['sumas_saldos', 'mayor'], true))
                 <div class="flex flex-wrap items-center gap-3 px-4 py-3">
                     <div class="flex-1 min-w-[16rem]">
                         <div class="text-sm font-medium text-gray-800">
@@ -129,33 +144,17 @@
                             @if ($obligatorio)<span class="text-red-600">*</span>@else<span class="text-xs font-normal text-gray-400">(opcional)</span>@endif
                         </div>
                         <div class="text-xs text-gray-500">{{ $ayuda }}</div>
-                        @php $deBase = in_array($clave, ['sumas_saldos', 'mayor'], true); @endphp
                         @if ($estado[$clave])
                             <div class="mt-1 text-xs text-green-700">✔ {{ $estado[$clave]['nombre'] }} · {{ $estado[$clave]['fecha'] }}</div>
-                        @elseif ($deBase)
-                            {{-- 5-dic-2026: el SyS y el mayor solo se suben en «📂 Ficheros base» (arriba); aquí se traen solos --}}
-                            <div class="mt-1 text-xs {{ $obligatorio ? 'text-amber-700' : 'text-gray-500' }}">{{ $obligatorio ? 'Falta: ' : '' }}súbelo arriba en «📂 Ficheros base de SAGE de esta empresa»
-                                ({{ $clave === 'mayor' ? 'mayor del ejercicio '.$ejercicio : 'sumas y saldos con mes 12/'.$ejercicio }}) y se trae aquí solo.</div>
                         @elseif ($obligatorio)
                             <div class="mt-1 text-xs text-amber-700">Falta</div>
                         @endif
                         @error('subida.'.$clave)<div class="mt-1 text-xs text-red-600">{{ $message }}</div>@enderror
                     </div>
-                    @unless ($deBase)
                     <x-boton-subir como="label" :vacio="! $estado[$clave] && $obligatorio" target="subida.{{ $clave }}">
                         <input type="file" class="hidden" wire:model="subida.{{ $clave }}" accept="{{ collect($exts)->map(fn ($x) => '.'.$x)->implode(',') }}">
                         {{ $estado[$clave] ? 'Cambiar' : 'Subir' }} ({{ implode(' / ', $exts) }})
                     </x-boton-subir>
-                    @endunless
-                    @if ($clave === 'mayor' && $mayoresCentrales)
-                        <div class="flex items-center gap-1" x-data="{ m: '' }">
-                            <select x-model="m" class="py-1 text-xs border-gray-300 rounded-md" title="Mayores de esta empresa guardados en los ficheros base (los subió otro proceso)">
-                                <option value="">…o usar uno de los de la empresa</option>
-                                @foreach ($mayoresCentrales as $arch => $txt) <option value="{{ $arch }}">{{ $txt }}</option> @endforeach
-                            </select>
-                            <button type="button" x-on:click="if (m) $wire.usarMayorCentral(m)" class="px-2 py-1 text-xs text-indigo-700 border border-indigo-300 rounded-md bg-indigo-50 hover:bg-indigo-100">Usar</button>
-                        </div>
-                    @endif
                     <div wire:loading wire:target="subida.{{ $clave }}" class="text-xs text-yellow-600">⏳ Subiendo…</div>
                 </div>
             @endforeach
