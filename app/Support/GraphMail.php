@@ -407,10 +407,10 @@ class GraphMail
      * Borrador de RESPUESTA a un correo del buzón (queda en Borradores; nunca se envía solo): Graph crea el borrador con la cita del original y aquí se le pone
      * delante el texto nuevo (HTML, con el logo de Suma si lleva cid:logo_suma). 19-nov-2026, pantalla «✉ Correo».
      */
-    public static function crearBorradorRespuesta(string $buzon, string $id, string $html, bool $todos = false): string
+    public static function crearBorradorRespuesta(string $buzon, string $id, string $html, bool $todos = false, bool $reenvio = false): string
     {
         $base = 'users/'.rawurlencode($buzon).'/messages/';
-        $d = self::api('post', $base.rawurlencode($id).($todos ? '/createReplyAll' : '/createReply'), []);
+        $d = self::api('post', $base.rawurlencode($id).($reenvio ? '/createForward' : ($todos ? '/createReplyAll' : '/createReply')), []);
         $original = (string) ($d['body']['content'] ?? '');
         $cuerpo = $html.'<br>'.$original;
         if (preg_match('/<body[^>]*>/i', $original, $m, PREG_OFFSET_CAPTURE)) {      // el texto nuevo va justo después de abrir el <body> del borrador (delante de la cita)

@@ -143,6 +143,7 @@ HTML],
 <li><b>Lista</b>: buscador, «Cargar más» y el filtro <b>💬 Solo con conversación con Claude</b>: enseña esos correos estén donde estén y, a la izquierda, <b>solo las carpetas que tienen alguno</b> (púlsalas para acotar). La pantalla <b>recuerda</b> si lo dejaste puesto: la próxima vez entra igual (y más rápido).</li>
 <li><b>El correo</b>: se ve en claro solo aquí. «🖼 Mostrar imágenes» es voluntario (las remotas pueden avisar al remitente). Pulsa una imagen (🖼) o un PDF (📄) adjunto para verlo aquí mismo. Botones <b>📁 Mover a…</b> y <b>🗑 Eliminar</b> (va a Elementos eliminados; queda leído). También hay una <b>🗑</b> en cada línea de la lista, para eliminar sin abrir el correo.</li>
 <li><b>Responder</b>: «↩ Responder» o «↩ Responder a todos» bajo el asunto. Revisa Para y CC, escribe (la firma y el correo original se añaden solos), adjunta ficheros si quieres y pulsa <b>Enviar…</b> y <b>Sí, enviar</b>. «Guardar en Borradores» lo deja en Outlook sin enviar. Lo que redacta Claude sigue sin enviarse nunca solo.</li>
+<li><b>Botones propios</b> (fila de arriba, como los pasos rápidos de Outlook): actúan sobre el correo abierto (marcar leído, mover, reenviar) o abren un correo nuevo. Los que mandan correo siempre piden confirmación. Con <b>⚙ Botones</b> los creas, cambias, ordenas o borras.</li>
 <li><b>Qué hacer con este correo</b> (derecha): escribe o <b>dicta 🎤</b> lo que quieres y elige cómo.</li>
 </ul>
 <h4>Pedirle cosas a Claude</h4>

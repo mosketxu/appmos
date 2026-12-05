@@ -35,6 +35,7 @@ class CorreoClaudeTest extends TestCase
             '*messages/AAA/createReply' => Http::response(['id' => 'D1', 'body' => ['content' => '<html><body><p>cita original</p></body></html>']]),
             '*messages/D1/attachments' => Http::response(['id' => 'LOGO']),
             '*messages/D1/send' => Http::response('', 202),
+            '*messages/AAA/createForward' => Http::response(['id' => 'D1', 'body' => ['content' => '<html><body><p>cita original</p></body></html>']]),
             '*messages/D2/attachments' => Http::response(['id' => 'LOGO']),
             '*messages/D1' => Http::response(['id' => 'D1']),
             '*users/*/messages' => Http::response(['id' => 'D2']),
@@ -327,6 +328,32 @@ class CorreoClaudeTest extends TestCase
             ->set('rPara', 'p@example.test, malo')->call('pedirEnvio')->assertHasErrors('rPara')->assertSet('rConfirmar', '')
             ->set('rPara', 'p@example.test')->call('guardarRespuesta')->assertSee('No se ha enviado');
         Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/send'));
+    }
+
+    public function test_boton_propio_marca_leido_y_mueve_y_solo_el_suyo(): void
+    {
+        $u = $this->adminUser();
+        $this->actingAs($u);
+        $c = Livewire::test(CorreoClaude::class)->call('alternarEditorBotones')->set('btNombre', 'Traspaso')->set('btCarpetaId', 'F2')->call('guardarBoton')->assertHasNoErrors()->assertSee('Traspaso');
+        $b = \App\Models\CorreoBoton::where('user_id', $u->id)->where('nombre', 'Traspaso')->firstOrFail();
+        $c->call('seleccionar', 'AAA')->call('ejecutarBoton', $b->id)->assertSee('«Traspaso»: hecho.');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/AAA/move') && $r['destinationId'] === 'F2');
+        Http::assertSent(fn ($r) => $r->method() === 'PATCH' && ($r['isRead'] ?? null) === true);
+        $this->actingAs($this->usuarioConCorreo());
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        Livewire::test(CorreoClaude::class)->call('ejecutarBoton', $b->id);
+    }
+
+    public function test_boton_de_reenviar_pide_confirmacion_y_archiva_despues(): void
+    {
+        $u = $this->adminUser();
+        $this->actingAs($u);
+        $b = \App\Models\CorreoBoton::create(['user_id' => $u->id, 'nombre' => 'Fras', 'tipo' => 'reenviar', 'para' => 'x@example.test', 'carpeta_id' => 'F2', 'carpeta' => 'Clientes']);
+        $c = Livewire::test(CorreoClaude::class)->call('seleccionar', 'AAA')->call('ejecutarBoton', $b->id)->assertSet('rModo', 'reenvio')->assertSet('rPara', 'x@example.test');
+        Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/send') || str_ends_with($r->url(), '/move'));
+        $c->call('pedirEnvio')->call('enviarRespuesta')->assertSee('Correo reenviado');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/D1/send'));
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/AAA/move') && $r['destinationId'] === 'F2');
     }
 
     public function test_el_boton_de_dictar_acompana_a_los_cuadros_de_texto(): void

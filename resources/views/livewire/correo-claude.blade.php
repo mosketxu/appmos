@@ -19,9 +19,11 @@
             <div @if ($esError) role="alert" @endif class="p-2 mb-2 text-sm border rounded {{ $esError ? 'text-red-800 bg-red-100 border-red-400 font-semibold' : 'text-green-800 bg-green-100 border-green-300' }}">{{ $aviso }}</div>
         @endif
 
+        @include('livewire._correo_botones')
+
         <div id="correo-grid" wire:ignore.self style="display:grid; align-items:stretch; overflow-x:auto; grid-template-columns: minmax(8rem, var(--w1,208px)) 8px minmax(12rem, var(--w2,360px)) 8px minmax(14rem, 1fr) 8px minmax(14rem, var(--w4,400px))">
             {{-- ============ Carpetas ============ --}}
-            <div class="bg-white border rounded shadow-sm" style="min-width:0; overflow-y:auto; height:calc(100vh - 11rem); min-height:22rem">
+            <div class="bg-white border rounded shadow-sm" style="min-width:0; overflow-y:auto; height:calc(100vh - 13.5rem); min-height:22rem">
                 <div class="px-3 py-2 text-xs font-semibold text-gray-500 border-b">Carpetas</div>
                 @foreach ($carpetas['plana'] as $f)
                     @php $activa = $carpeta === $f['id'] || ($carpeta === 'inbox' && $f['id'] === $carpetas['inbox']); @endphp
@@ -43,7 +45,7 @@
 
             <div class="col-res" data-var="--w1" data-sign="1" style="cursor:col-resize; display:flex; justify-content:center" title="Arrastra para cambiar el ancho (doble clic: restablecer)"><div style="width:3px; height:100%; background:#e5e7eb; border-radius:2px"></div></div>
             {{-- ============ Izquierda: lista de correos ============ --}}
-            <div class="bg-white border rounded shadow-sm" style="min-width:0; display:flex; flex-direction:column; height:calc(100vh - 11rem); min-height:22rem">
+            <div class="bg-white border rounded shadow-sm" style="min-width:0; display:flex; flex-direction:column; height:calc(100vh - 13.5rem); min-height:22rem">
                 <div class="flex gap-1 p-2 border-b">
                     <input type="text" wire:model.live.debounce.600ms="busqueda" placeholder="Buscar en el buzón…" class="flex-1 text-sm border-gray-300 rounded" style="min-width:0">
                     <button type="button" wire:click="refrescar" class="px-2 text-sm border rounded hover:bg-gray-50" title="Actualizar">↻</button>
@@ -81,7 +83,7 @@
 
             <div class="col-res" data-var="--w2" data-sign="1" style="cursor:col-resize; display:flex; justify-content:center" title="Arrastra para cambiar el ancho (doble clic: restablecer)"><div style="width:3px; height:100%; background:#e5e7eb; border-radius:2px"></div></div>
             {{-- ============ Centro: el correo ============ --}}
-            <div class="bg-white border rounded shadow-sm" style="min-width:0; display:flex; flex-direction:column; height:calc(100vh - 11rem); min-height:22rem">
+            <div class="bg-white border rounded shadow-sm" style="min-width:0; display:flex; flex-direction:column; height:calc(100vh - 13.5rem); min-height:22rem">
                 @if ($m)
                     <div class="p-3 border-b">
                         <div class="text-base font-semibold text-gray-800">{{ $m['asunto'] ?: '(sin asunto)' }}</div>
@@ -141,13 +143,16 @@
                     @endif
                     <iframe wire:key="msg-{{ md5($sel) }}" sandbox="" referrerpolicy="no-referrer" srcdoc="{{ $seguro }}" style="flex:1; width:100%; border:0"></iframe>
                 @else
+                    @if ($respondiendo && $rModo === 'nuevo')
+                        @include('livewire._correo_responder')
+                    @endif
                     <div class="p-6 text-sm text-gray-400">Elige un correo de la lista.</div>
                 @endif
             </div>
 
             <div class="col-res" data-var="--w4" data-sign="-1" style="cursor:col-resize; display:flex; justify-content:center" title="Arrastra para cambiar el ancho (doble clic: restablecer)"><div style="width:3px; height:100%; background:#e5e7eb; border-radius:2px"></div></div>
             {{-- ============ Derecha: qué hacer con él ============ --}}
-            <div class="bg-white border rounded shadow-sm" style="min-width:0; overflow-y:auto; overflow-x:hidden; overflow-wrap:anywhere; height:calc(100vh - 11rem); min-height:22rem">
+            <div class="bg-white border rounded shadow-sm" style="min-width:0; overflow-y:auto; overflow-x:hidden; overflow-wrap:anywhere; height:calc(100vh - 13.5rem); min-height:22rem">
                 <div class="p-3">
                     <div class="mb-2 text-sm font-semibold text-gray-700">🤖 Qué hacer con este correo</div>
                     @if (! $m)

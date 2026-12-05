@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire;
 
+use App\Http\Livewire\Concerns\BotonesCorreo;
 use App\Models\ConfidencialidadDoc;
 use App\Support\Confidencialidad as Conf;
 use App\Support\GraphMail;
@@ -16,7 +17,7 @@ use Livewire\WithFileUploads;
  */
 class CorreoClaude extends Component
 {
-    use WithFileUploads;
+    use BotonesCorreo, WithFileUploads;
 
     public string $busqueda = '';
     public int $max = 40;
@@ -63,6 +64,9 @@ class CorreoClaude extends Component
     public string $rCc = '';
     public string $rTexto = '';
     public $rSubidas = [];
+    public string $rModo = 'respuesta';  // respuesta | reenvio | nuevo
+    public string $rAsunto = '';
+    public ?int $rBoton = null;          // botón que abrió el cuadro (lo que haya que hacer con el original tras enviar)
     public string $rConfirmar = '';      // huella de lo que se ha pedido confirmar: si algo cambia, hay que volver a pedirlo
 
     public function hydrate(): void
@@ -233,7 +237,7 @@ class CorreoClaude extends Component
     }
 
     /** Mueve un correo concreto (el que se arrastra a una carpeta). Graph le da un id nuevo: se cierra el abierto y se refresca todo. */
-    public function moverId(string $destino, string $id): void
+    public function moverId(string $destino, string $id, bool $leer = true): void
     {
         abort_unless($id !== '' && $destino !== '', 422);
         if ($destino === $this->carpeta) {
@@ -241,7 +245,9 @@ class CorreoClaude extends Component
         }
         try {
             try {
-                GraphMail::marcarLeido($this->buzon(), $id);      // al archivarlo queda como leído (si falla, no impide moverlo)
+                if ($leer) {
+                    GraphMail::marcarLeido($this->buzon(), $id);
+                }                                                 // al archivarlo queda como leído (si falla, no impide moverlo)
             } catch (\Throwable $e) {
             }
             $nuevo = GraphMail::mover($this->buzon(), $id, $destino);
@@ -460,6 +466,9 @@ class CorreoClaude extends Component
             $cc = array_values(array_diff($sinMi($this->direcciones($m['cc'])), $para));
         }
         $this->respondiendo = true;
+        $this->rModo = 'respuesta';
+        $this->rBoton = null;
+        $this->rAsunto = '';
         $this->rTodos = $todos;
         $this->rPara = implode(', ', $para ?: [$m['de']]);
         $this->rCc = implode(', ', $cc);
@@ -468,8 +477,24 @@ class CorreoClaude extends Component
         $this->resetValidation();
     }
 
+    /** Abre el cuadro para reenviar el correo abierto o para escribir uno nuevo (desde un botón). */
+    protected function abrirCorreo(string $modo, string $para, string $asunto, ?int $boton): void
+    {
+        $this->cerrarRespuesta();
+        $this->respondiendo = true;
+        $this->rModo = $modo;
+        $this->rPara = $para;
+        $this->rAsunto = $asunto;
+        $this->rBoton = $boton;
+        $this->aviso = '';
+        $this->resetValidation();
+    }
+
     public function cerrarRespuesta(): void
     {
+        $this->rModo = 'respuesta';
+        $this->rAsunto = '';
+        $this->rBoton = null;
         $this->respondiendo = $this->rTodos = false;
         $this->rPara = $this->rCc = $this->rTexto = $this->rConfirmar = '';
         $this->rSubidas = [];
@@ -478,8 +503,9 @@ class CorreoClaude extends Component
     /** Valida la respuesta y devuelve [para, cc], o null si hay algo mal (queda explicado en pantalla). */
     protected function validarRespuesta(): ?array
     {
-        abort_unless($this->sel && $this->respondiendo, 422);
-        $this->validate(['rTexto' => 'required|string|min:2|max:20000', 'rPara' => 'required|string|max:2000', 'rCc' => 'nullable|string|max:2000', 'rSubidas.*' => 'file|max:12288'],
+        abort_unless($this->respondiendo && ($this->sel || $this->rModo === 'nuevo'), 422);
+        $texto = $this->rModo === 'respuesta' ? 'required|string|min:2|max:20000' : 'nullable|string|max:20000';      // reenvío o correo nuevo pueden ir sin texto, como en Outlook
+        $this->validate(['rTexto' => $texto, 'rAsunto' => 'nullable|string|max:250', 'rPara' => 'required|string|max:2000', 'rCc' => 'nullable|string|max:2000', 'rSubidas.*' => 'file|max:12288'],
             ['rTexto.required' => 'Escribe la respuesta.', 'rTexto.min' => 'Escribe la respuesta.', 'rPara.required' => 'Falta el destinatario.', 'rSubidas.*.max' => 'Cada fichero puede pesar hasta 12 MB.']);
         $out = [];
         foreach (['rPara', 'rCc'] as $campo) {
@@ -498,7 +524,7 @@ class CorreoClaude extends Component
 
     protected function huellaRespuesta(): string
     {
-        return sha1(json_encode([$this->sel, $this->rPara, $this->rCc, trim($this->rTexto), array_map(fn ($f) => $f->getClientOriginalName(), (array) $this->rSubidas)]));
+        return sha1(json_encode([$this->rModo === 'nuevo' ? null : $this->sel, $this->rModo, $this->rAsunto, $this->rPara, $this->rCc, trim($this->rTexto), array_map(fn ($f) => $f->getClientOriginalName(), (array) $this->rSubidas)]));
     }
 
     /** Primer paso del envío: se enseña a quién va y hay que confirmar. */
@@ -511,9 +537,13 @@ class CorreoClaude extends Component
     protected function montarRespuesta(array $para, array $cc): string
     {
         $html = GraphMail::html(rtrim($this->rTexto)."\n\n".$this->firma()).GraphMail::pieRgpd();
-        $id = GraphMail::crearBorradorRespuesta($this->buzon(), $this->sel, $html, $this->rTodos);
-        $asunto = (string) ($this->mensaje()['asunto'] ?? '');
-        GraphMail::destinatarios($this->buzon(), $id, $para, $cc, 'RE: '.$asunto);
+        if ($this->rModo === 'nuevo') {
+            $id = GraphMail::crearBorradorHtml($this->buzon(), $para, $cc, trim($this->rAsunto) ?: '(sin asunto)', $html);
+        } else {
+            $reenvio = $this->rModo === 'reenvio';
+            $id = GraphMail::crearBorradorRespuesta($this->buzon(), $this->sel, $html, $this->rTodos, $reenvio);      // al reenviar, Graph lleva los adjuntos del original
+            GraphMail::destinatarios($this->buzon(), $id, $para, $cc, ($reenvio ? 'RV: ' : 'RE: ').($this->mensaje()['asunto'] ?? ''));
+        }
         foreach ((array) $this->rSubidas as $f) {
             GraphMail::adjuntar($this->buzon(), $id, $f->getClientOriginalName(), $f->getRealPath());
         }
@@ -535,7 +565,7 @@ class CorreoClaude extends Component
             return;
         }
         $this->cerrarRespuesta();
-        $this->aviso = 'Respuesta guardada en Borradores de Outlook. No se ha enviado.';
+        $this->aviso = 'Guardado en Borradores de Outlook. No se ha enviado.';
     }
 
     /** Segundo paso: envía. Cada respuesta sale una sola vez (guardia de 10 minutos) y nunca se reintenta sola. */
@@ -577,9 +607,13 @@ class CorreoClaude extends Component
             return;
         }
         $a = implode(', ', array_merge(...$d));
+        $que = ['respuesta' => 'Respuesta enviada', 'reenvio' => 'Correo reenviado', 'nuevo' => 'Correo enviado'][$this->rModo] ?? 'Enviado';
+        $boton = $this->rBoton && $this->rModo === 'reenvio' ? $this->misBotones()->find($this->rBoton) : null;
+        $original = $this->sel;
         $this->cerrarRespuesta();
         Cache::forever('correo_claude_v', $this->v() + 1);
-        $this->aviso = 'Respuesta enviada a '.$a.'.';
+        $fallo = $boton && ! $this->aplicarBoton($boton, $original) ? ' '.$this->aviso : '';
+        $this->aviso = $que.' a '.$a.'.'.$fallo;
     }
 
     public function seleccionar(string $id): void
@@ -901,6 +935,18 @@ class CorreoClaude extends Component
         $seguro = $m ? self::documentoSeguro($m, $cid, $this->verImagenes) : null;
         $this->aviso = $this->aviso ?: $aviso;
 
-        return view('livewire.correo-claude', compact('lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
+        $botones = $this->misBotones()->get();
+        $destinosBoton = [];
+        if ($this->editandoBotones && ! $cerrado) {
+            try {
+                $f = mb_strtolower(trim($this->btBuscar));
+                $todas = $this->todasLasCarpetas();
+                $destinosBoton = array_slice(array_values(array_filter($todas, fn ($x) => $f === '' || str_contains(mb_strtolower($x['ruta']), $f) || $x['id'] === $this->btCarpetaId)), 0, 100);
+            } catch (\Throwable $e) {
+                $this->aviso = 'No se han podido leer las carpetas.';
+            }
+        }
+
+        return view('livewire.correo-claude', compact('botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
     }
 }
