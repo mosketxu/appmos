@@ -207,6 +207,19 @@ class CorreoClaude extends Component
         $this->abiertas = in_array($id, $this->abiertas, true) ? array_values(array_diff($this->abiertas, [$id])) : [...$this->abiertas, $id];
     }
 
+    /** Desde el «Mover a…» de arriba: los marcados o, si no hay, el abierto. */
+    public function moverA(string $destino): void
+    {
+        if ($this->marcados) {
+            $this->moverVarios($destino);
+        } elseif ($this->sel) {
+            $this->mover($destino);
+        } else {
+            $this->aviso = 'No hay ningún correo elegido.';
+        }
+        $this->mostrarMover = false;
+    }
+
     public function abrirMover(): void
     {
         $this->mostrarMover = ! $this->mostrarMover;
@@ -1054,7 +1067,7 @@ class CorreoClaude extends Component
                 if ($this->mostrarMover || $this->mostrarMoverVarios) {
                     $recientes = trim($this->filtroCarpeta) === '' ? $this->destinosRecientes() : [];
                     $f = mb_strtolower(trim($this->filtroCarpeta));
-                    $destinos = array_slice(array_values(array_filter($this->todasLasCarpetas(), fn ($c) => $f === '' || str_contains(mb_strtolower($c['ruta']), $f))), 0, 40);
+                    $destinos = array_values(array_filter($this->todasLasCarpetas(), fn ($c) => $f === '' || str_contains(mb_strtolower($c['ruta']), $f)));
                 }
             } catch (\Throwable $e) {
                 $aviso = $aviso ?: 'No se han podido leer las carpetas ('.class_basename($e).').';

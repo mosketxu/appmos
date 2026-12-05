@@ -69,7 +69,7 @@
                         <button type="button" wire:click="marcarTodos" class="underline">todos</button>
                         <button type="button" wire:click="limpiarMarcas" class="underline">ninguno</button>
                         @if ($mostrarMoverVarios)
-                            <div class="absolute z-10 bg-white border rounded shadow-lg" style="top:100%; left:0; right:0">
+                            <div class="absolute z-10 bg-white border rounded shadow-lg" style="top:100%; left:0; width:min(40rem, 80vw)">
                                     @include('livewire._correo_destinos', ['accion' => 'moverVarios'])
                             </div>
                         @endif
@@ -118,14 +118,8 @@
                             <button type="button" wire:click="marcarComo(false)" class="px-2 py-0.5 text-xs border rounded hover:bg-gray-50" title="Marcar como no leído">● No leído</button>
                             <button type="button" wire:click="responder(false)" class="px-2 py-0.5 text-xs text-white bg-indigo-600 rounded hover:bg-indigo-700">↩ Responder</button>
                             <button type="button" wire:click="responder(true)" class="px-2 py-0.5 text-xs border border-indigo-300 text-indigo-700 rounded hover:bg-indigo-50">↩ Responder a todos</button>
-                            <button type="button" wire:click="abrirMover" class="px-2 py-0.5 text-xs border rounded hover:bg-gray-50">📁 Mover a… ▾</button>
                             @if ($carpeta !== ($carpetas['eliminados'] ?? null))
                                 <button type="button" wire:click="eliminar" class="px-2 py-0.5 text-xs text-red-700 border rounded hover:bg-red-50" title="Lo manda a Elementos eliminados (se puede recuperar de allí)">🗑 Eliminar</button>
-                            @endif
-                            @if ($mostrarMover)
-                                <div class="absolute z-10 bg-white border rounded shadow-lg" style="top:1.6rem; left:0; width:20rem">
-                                    @include('livewire._correo_destinos', ['accion' => 'mover'])
-                                </div>
                             @endif
                             <button type="button" wire:click="$toggle('verImagenes')" class="px-2 py-0.5 text-xs border rounded hover:bg-gray-50"
                                     title="Las imágenes remotas pueden avisar al remitente de que has abierto el correo">{{ $verImagenes ? '🚫 Ocultar imágenes' : '🖼 Mostrar imágenes' }}</button>
