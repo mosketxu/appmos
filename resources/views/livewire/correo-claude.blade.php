@@ -60,7 +60,11 @@
                                 class="block w-full px-3 py-2 text-left border-b cursor-pointer hover:bg-indigo-50 {{ $sel === $c['id'] ? 'bg-indigo-100' : '' }}" style="user-select:none; -webkit-user-drag:element">
                             <div class="flex items-baseline justify-between gap-2">
                                 <span class="text-sm truncate {{ $c['leido'] ? 'text-gray-700' : 'font-bold text-blue-700' }}">{{ $c['nombre'] }}</span>
-                                <span class="text-xs text-gray-400 whitespace-nowrap">{{ $f->isToday() ? $f->format('H:i') : ($f->isCurrentYear() ? $f->format('d/m H:i') : $f->format('d/m/Y')) }}</span>
+                                <span class="text-xs text-gray-400 whitespace-nowrap">{{ $f->isToday() ? $f->format('H:i') : ($f->isCurrentYear() ? $f->format('d/m H:i') : $f->format('d/m/Y')) }}
+                                    @if ($soloConv || $carpeta !== ($carpetas['eliminados'] ?? null))
+                                        <button type="button" wire:click.stop="eliminarId('{{ $c['id'] }}')" class="px-1 rounded hover:bg-red-50" title="Eliminar (va a Elementos eliminados)" aria-label="Eliminar">🗑</button>
+                                    @endif
+                                </span>
                             </div>
                             <div class="text-xs truncate {{ $c['leido'] ? 'text-gray-600' : 'font-semibold text-blue-700' }}">@if (in_array($c['id'], $idsConversacion, true))💬 @endif@if ($c['adjuntos'])📎 @endif{{ $c['asunto'] ?: '(sin asunto)' }}</div>
                             @if (! empty($c['carpeta']))<div class="text-xs text-indigo-600 truncate">📁 {{ $c['carpeta'] }}</div>@endif

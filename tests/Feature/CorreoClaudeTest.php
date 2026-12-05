@@ -295,6 +295,14 @@ class CorreoClaudeTest extends TestCase
         Http::assertSent(fn ($r) => $r->method() === 'PATCH' && $r['isRead'] === true);
     }
 
+    public function test_eliminar_desde_la_lista_no_cierra_el_correo_abierto(): void
+    {
+        $this->actingAs($this->adminUser());
+        Livewire::test(CorreoClaude::class)->call('seleccionar', 'BBB')->assertSeeHtml("eliminarId('AAA')")->call('eliminarId', 'AAA')
+            ->assertSet('sel', 'BBB')->assertSee('Elementos eliminados');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/AAA/move') && $r['destinationId'] === 'FX');
+    }
+
     public function test_el_boton_de_dictar_acompana_a_los_cuadros_de_texto(): void
     {
         $this->actingAs($this->adminUser());

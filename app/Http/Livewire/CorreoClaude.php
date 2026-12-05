@@ -198,15 +198,26 @@ class CorreoClaude extends Component
     public function eliminar(): void
     {
         abort_unless($this->sel, 422);
+        $this->eliminarId($this->sel);
+    }
+
+    /** Lo mismo desde la 🗑 de la lista, sin tener que abrir el correo. */
+    public function eliminarId(string $id): void
+    {
+        abort_unless($id !== '', 422);
         $destino = $this->arbol()['eliminados'] ?? null;
         if (! $destino) {
             $this->aviso = 'No se ha encontrado la carpeta de elementos eliminados.';
 
             return;
         }
-        $this->moverId($destino, $this->sel);
-        $this->sel = null;                 // eliminado: se cierra (el que se mueve a una carpeta sigue abierto)
+        $abierto = $id === $this->sel;
+        $this->aviso = '';
+        $this->moverId($destino, $id);
         if ($this->aviso === 'Correo movido.') {
+            if ($abierto) {
+                $this->sel = null;         // eliminado: se cierra (el que se mueve a una carpeta sigue abierto)
+            }
             $this->aviso = 'Correo enviado a Elementos eliminados.';
         }
     }
