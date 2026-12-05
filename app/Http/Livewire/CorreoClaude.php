@@ -56,6 +56,15 @@ class CorreoClaude extends Component
     /** Vista previa de un adjunto de imagen del correo abierto (id de Graph). */
     public ?string $verAdj = null;
 
+    // ---- Responder desde la propia pantalla (5-dic-2026). Solo se envía lo que escribe y confirma el usuario ----
+    public bool $respondiendo = false;
+    public bool $rTodos = false;
+    public string $rPara = '';
+    public string $rCc = '';
+    public string $rTexto = '';
+    public $rSubidas = [];
+    public string $rConfirmar = '';      // huella de lo que se ha pedido confirmar: si algo cambia, hay que volver a pedirlo
+
     public function hydrate(): void
     {
         abort_unless(auth()->user()?->can('correo.ver'), 403);
@@ -216,6 +225,7 @@ class CorreoClaude extends Component
         $this->moverId($destino, $id);
         if ($this->aviso === 'Correo movido.') {
             if ($abierto) {
+                $this->cerrarRespuesta();
                 $this->sel = null;         // eliminado: se cierra (el que se mueve a una carpeta sigue abierto)
             }
             $this->aviso = 'Correo enviado a Elementos eliminados.';
@@ -435,8 +445,146 @@ class CorreoClaude extends Component
         $this->bHecho = 'Borrador creado en tu carpeta Borradores de Outlook (no se envía solo)'.($n ? " con {$n} adjunto(s)" : '').'. Revísalo y envíalo desde Outlook.';
     }
 
+    /** Abre el cuadro de respuesta del correo abierto, con los destinatarios que pondría Outlook (editables). */
+    public function responder(bool $todos = false): void
+    {
+        abort_unless($this->sel, 422);
+        $m = $this->mensaje();
+        $yo = $this->buzon();
+        $sinMi = fn (array $l) => array_values(array_filter($l, fn ($a) => mb_strtolower($a) !== $yo));
+        $mio = mb_strtolower($m['de']) === $yo;                     // respondiendo a un correo que envié yo: va a quien se lo envié
+        $para = $this->direcciones($mio ? $m['para'] : (($m['responderA'] ?? '') ?: $m['de']));
+        $cc = [];
+        if ($todos) {
+            $para = array_values(array_unique(array_merge($para, $sinMi($this->direcciones($m['para'])))));
+            $cc = array_values(array_diff($sinMi($this->direcciones($m['cc'])), $para));
+        }
+        $this->respondiendo = true;
+        $this->rTodos = $todos;
+        $this->rPara = implode(', ', $para ?: [$m['de']]);
+        $this->rCc = implode(', ', $cc);
+        $this->rConfirmar = '';
+        $this->aviso = '';
+        $this->resetValidation();
+    }
+
+    public function cerrarRespuesta(): void
+    {
+        $this->respondiendo = $this->rTodos = false;
+        $this->rPara = $this->rCc = $this->rTexto = $this->rConfirmar = '';
+        $this->rSubidas = [];
+    }
+
+    /** Valida la respuesta y devuelve [para, cc], o null si hay algo mal (queda explicado en pantalla). */
+    protected function validarRespuesta(): ?array
+    {
+        abort_unless($this->sel && $this->respondiendo, 422);
+        $this->validate(['rTexto' => 'required|string|min:2|max:20000', 'rPara' => 'required|string|max:2000', 'rCc' => 'nullable|string|max:2000', 'rSubidas.*' => 'file|max:12288'],
+            ['rTexto.required' => 'Escribe la respuesta.', 'rTexto.min' => 'Escribe la respuesta.', 'rPara.required' => 'Falta el destinatario.', 'rSubidas.*.max' => 'Cada fichero puede pesar hasta 12 MB.']);
+        $out = [];
+        foreach (['rPara', 'rCc'] as $campo) {
+            $trozos = array_values(array_filter(array_map(fn ($t) => trim($t, " \t<>"), preg_split('/[,;\n]+/', $this->{$campo}) ?: []), fn ($t) => $t !== ''));
+            $malos = array_filter($trozos, fn ($t) => ! filter_var($t, FILTER_VALIDATE_EMAIL));
+            if ($malos) {
+                $this->addError($campo, 'Dirección no válida: '.implode(', ', $malos).' (sepáralas con comas).');
+
+                return null;
+            }
+            $out[] = $trozos;
+        }
+
+        return $out;
+    }
+
+    protected function huellaRespuesta(): string
+    {
+        return sha1(json_encode([$this->sel, $this->rPara, $this->rCc, trim($this->rTexto), array_map(fn ($f) => $f->getClientOriginalName(), (array) $this->rSubidas)]));
+    }
+
+    /** Primer paso del envío: se enseña a quién va y hay que confirmar. */
+    public function pedirEnvio(): void
+    {
+        $this->rConfirmar = $this->validarRespuesta() === null ? '' : $this->huellaRespuesta();
+    }
+
+    /** Monta la respuesta en Borradores (con la cita, la firma y los adjuntos) y devuelve su id. */
+    protected function montarRespuesta(array $para, array $cc): string
+    {
+        $html = GraphMail::html(rtrim($this->rTexto)."\n\n".$this->firma()).GraphMail::pieRgpd();
+        $id = GraphMail::crearBorradorRespuesta($this->buzon(), $this->sel, $html, $this->rTodos);
+        $asunto = (string) ($this->mensaje()['asunto'] ?? '');
+        GraphMail::destinatarios($this->buzon(), $id, $para, $cc, 'RE: '.$asunto);
+        foreach ((array) $this->rSubidas as $f) {
+            GraphMail::adjuntar($this->buzon(), $id, $f->getClientOriginalName(), $f->getRealPath());
+        }
+
+        return $id;
+    }
+
+    public function guardarRespuesta(): void
+    {
+        if (($d = $this->validarRespuesta()) === null) {
+            return;
+        }
+        try {
+            $this->montarRespuesta(...$d);
+        } catch (\Throwable $e) {
+            report($e);
+            $this->aviso = 'No se ha podido guardar el borrador. No se ha enviado nada.';
+
+            return;
+        }
+        $this->cerrarRespuesta();
+        $this->aviso = 'Respuesta guardada en Borradores de Outlook. No se ha enviado.';
+    }
+
+    /** Segundo paso: envía. Cada respuesta sale una sola vez (guardia de 10 minutos) y nunca se reintenta sola. */
+    public function enviarRespuesta(): void
+    {
+        if (! $this->respondiendo || $this->rConfirmar === '') {
+            return;                                   // doble clic o ya enviado: nada que hacer
+        }
+        if (($d = $this->validarRespuesta()) === null || $this->rConfirmar !== $this->huellaRespuesta()) {
+            $this->rConfirmar = '';
+            $this->aviso = 'La respuesta ha cambiado: revísala y vuelve a pulsar «Enviar».';
+
+            return;
+        }
+        $guardia = 'correo_respuesta_'.auth()->id().'_'.$this->rConfirmar;
+        if (! Cache::add($guardia, 1, 600)) {
+            $this->rConfirmar = '';
+            $this->aviso = 'Esta misma respuesta ya se ha mandado hace un momento: mira Enviados.';
+
+            return;
+        }
+        try {
+            $id = $this->montarRespuesta(...$d);
+        } catch (\Throwable $e) {
+            report($e);
+            Cache::forget($guardia);                  // no se llegó a enviar: se puede volver a intentar
+            $this->rConfirmar = '';
+            $this->aviso = 'No se ha podido preparar la respuesta. No se ha enviado nada.';
+
+            return;
+        }
+        try {
+            GraphMail::enviarBorrador($this->buzon(), $id);
+        } catch (\Throwable $e) {
+            report($e);
+            $this->rConfirmar = '';
+            $this->aviso = 'Microsoft no ha confirmado el envío. Antes de repetirlo mira Enviados y Borradores en Outlook.';
+
+            return;
+        }
+        $a = implode(', ', array_merge(...$d));
+        $this->cerrarRespuesta();
+        Cache::forever('correo_claude_v', $this->v() + 1);
+        $this->aviso = 'Respuesta enviada a '.$a.'.';
+    }
+
     public function seleccionar(string $id): void
     {
+        $this->cerrarRespuesta();
         $this->sel = $id;
         $this->verImagenes = false;
         $this->bTexto = $this->bHash = $this->bHecho = $this->bPara = $this->bBorradorId = '';

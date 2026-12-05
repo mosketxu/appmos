@@ -225,12 +225,13 @@ class GraphMail
     /** Un correo con su cuerpo en HTML (lectura). */
     public static function mensaje(string $buzon, string $id): array
     {
-        $m = self::api('get', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id).'?$select=id,subject,from,toRecipients,ccRecipients,receivedDateTime,body');
+        $m = self::api('get', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id).'?$select=id,subject,from,replyTo,toRecipients,ccRecipients,receivedDateTime,body');
 
         return ['id' => $m['id'], 'asunto' => $m['subject'] ?? '', 'de' => $m['from']['emailAddress']['address'] ?? '',
             'nombre' => $m['from']['emailAddress']['name'] ?? '', 'fecha' => $m['receivedDateTime'] ?? '',
             'para' => collect($m['toRecipients'] ?? [])->map(fn ($x) => $x['emailAddress']['address'] ?? '')->filter()->implode(', '),
             'cc' => collect($m['ccRecipients'] ?? [])->map(fn ($x) => $x['emailAddress']['address'] ?? '')->filter()->implode(', '),
+            'responderA' => collect($m['replyTo'] ?? [])->map(fn ($x) => $x['emailAddress']['address'] ?? '')->filter()->implode(', '),
             'html' => $m['body']['content'] ?? '', 'tipo' => $m['body']['contentType'] ?? 'html'];
     }
 
@@ -455,6 +456,24 @@ class GraphMail
             $pos = $fin + 1;
         }
         fclose($fh);
+    }
+
+    /** Pone los destinatarios de un borrador (p. ej. una respuesta). Con GRAPH_REDIRECT (pruebas) va solo a ese buzón y con «[PRUEBA]» en el asunto. */
+    public static function destinatarios(string $buzon, string $id, array $para, array $cc, string $asunto = ''): void
+    {
+        $datos = [];
+        if ($redirigir = config('contabilidad.graph.redirect')) {
+            [$para, $cc] = [[$redirigir], []];
+            $datos['subject'] = '[PRUEBA] '.$asunto;
+        }
+        $dir = fn ($l) => array_map(fn ($a) => ['emailAddress' => ['address' => $a]], array_values($l));
+        self::api('patch', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id), $datos + ['toRecipients' => $dir($para), 'ccRecipients' => $dir($cc)]);
+    }
+
+    /** ENVÍA un borrador ya montado (queda en Enviados). No reintentar si falla: puede haber salido. */
+    public static function enviarBorrador(string $buzon, string $id): void
+    {
+        self::api('post', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id).'/send');
     }
 
     /** Envía desde $de un correo con cuerpo HTML ya montado (logo de Suma si lleva cid:logo_suma) y adjuntos ([['nombre', 'ruta']]). Comunicar impuestos al cliente, 15-oct-2026. */

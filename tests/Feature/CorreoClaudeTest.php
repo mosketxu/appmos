@@ -34,6 +34,7 @@ class CorreoClaudeTest extends TestCase
             '*mailFolders/archive?*' => Http::response([], 404),
             '*messages/AAA/createReply' => Http::response(['id' => 'D1', 'body' => ['content' => '<html><body><p>cita original</p></body></html>']]),
             '*messages/D1/attachments' => Http::response(['id' => 'LOGO']),
+            '*messages/D1/send' => Http::response('', 202),
             '*messages/D2/attachments' => Http::response(['id' => 'LOGO']),
             '*messages/D1' => Http::response(['id' => 'D1']),
             '*users/*/messages' => Http::response(['id' => 'D2']),
@@ -301,6 +302,31 @@ class CorreoClaudeTest extends TestCase
         Livewire::test(CorreoClaude::class)->call('seleccionar', 'BBB')->assertSeeHtml("eliminarId('AAA')")->call('eliminarId', 'AAA')
             ->assertSet('sel', 'BBB')->assertSee('Elementos eliminados');
         Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/AAA/move') && $r['destinationId'] === 'FX');
+    }
+
+    public function test_responder_se_envia_en_dos_pasos_y_una_sola_vez(): void
+    {
+        $this->actingAs($this->adminUser());
+        $envios = fn () => Http::recorded(fn ($r) => str_ends_with($r->url(), 'messages/D1/send'))->count();
+        $c = Livewire::test(CorreoClaude::class)->call('seleccionar', 'AAA')->call('responder')->assertSet('rPara', 'p@example.test')
+            ->set('rTexto', 'Recibido, gracias.')->call('enviarRespuesta');      // sin pedir confirmación no sale
+        $this->assertSame(0, $envios());
+        $c->call('pedirEnvio')->assertSee('Sí, enviar')->set('rTexto', 'Otro texto')->call('enviarRespuesta');   // cambiado: vuelve a pedirla
+        $this->assertSame(0, $envios());
+        $c->call('pedirEnvio')->call('enviarRespuesta')->assertSet('respondiendo', false)->assertSee('Respuesta enviada');
+        $c->call('enviarRespuesta');
+        $c->call('responder')->set('rTexto', 'Otro texto')->call('pedirEnvio')->call('enviarRespuesta')->assertSee('ya se ha mandado');
+        $this->assertSame(1, $envios());
+        Http::assertSent(fn ($r) => $r->method() === 'PATCH' && isset($r['toRecipients']) && $r['toRecipients'][0]['emailAddress']['address'] === 'p@example.test');
+    }
+
+    public function test_guardar_la_respuesta_no_envia_y_una_direccion_mala_la_frena(): void
+    {
+        $this->actingAs($this->adminUser());
+        Livewire::test(CorreoClaude::class)->call('seleccionar', 'AAA')->call('responder')->set('rTexto', 'Hola')
+            ->set('rPara', 'p@example.test, malo')->call('pedirEnvio')->assertHasErrors('rPara')->assertSet('rConfirmar', '')
+            ->set('rPara', 'p@example.test')->call('guardarRespuesta')->assertSee('No se ha enviado');
+        Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/send'));
     }
 
     public function test_el_boton_de_dictar_acompana_a_los_cuadros_de_texto(): void

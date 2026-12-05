@@ -88,6 +88,8 @@
                         <div class="mt-1 text-sm text-gray-700"><b>{{ $m['nombre'] ?: $m['de'] }}</b> <span class="text-gray-500">&lt;{{ $m['de'] }}&gt;</span>
                             <span class="float-right text-xs text-gray-400">{{ \Carbon\Carbon::parse($m['fecha'])->timezone('Europe/Madrid')->format('d/m/Y H:i') }}</span></div>
                         <div class="relative flex flex-wrap gap-1 mt-1">
+                            <button type="button" wire:click="responder(false)" class="px-2 py-0.5 text-xs text-white bg-indigo-600 rounded hover:bg-indigo-700">↩ Responder</button>
+                            <button type="button" wire:click="responder(true)" class="px-2 py-0.5 text-xs border border-indigo-300 text-indigo-700 rounded hover:bg-indigo-50">↩ Responder a todos</button>
                             <button type="button" wire:click="abrirMover" class="px-2 py-0.5 text-xs border rounded hover:bg-gray-50">📁 Mover a…</button>
                             @if ($carpeta !== ($carpetas['eliminados'] ?? null))
                                 <button type="button" wire:click="eliminar" class="px-2 py-0.5 text-xs text-red-700 border rounded hover:bg-red-50" title="Lo manda a Elementos eliminados (se puede recuperar de allí)">🗑 Eliminar</button>
@@ -134,6 +136,9 @@
                             </div>
                         @endif
                     </div>
+                    @if ($respondiendo)
+                        @include('livewire._correo_responder')
+                    @endif
                     <iframe wire:key="msg-{{ md5($sel) }}" sandbox="" referrerpolicy="no-referrer" srcdoc="{{ $seguro }}" style="flex:1; width:100%; border:0"></iframe>
                 @else
                     <div class="p-6 text-sm text-gray-400">Elige un correo de la lista.</div>
