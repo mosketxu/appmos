@@ -40,21 +40,28 @@
     $plegar = 'font-weight:700; color:#4338ca; cursor:pointer';
 @endphp
 {{-- La tabla tiene su propio scroll: títulos y totales siempre arriba, y las primeras columnas fijas al ir a la derecha --}}
-<div class="bg-white border rounded-lg shadow" style="overflow:auto; max-height:80vh">
-    <table class="text-sm" style="border-collapse:separate; border-spacing:0; min-width:100%; white-space:nowrap">
+<div class="bg-white border rounded-lg shadow" style="overflow:auto; max-height:80vh"
+     x-data="{ centrar() { requestAnimationFrame(() => {
+                const t = this.$root, a = t.querySelector('th[data-ancla]');
+                if (! a || ! t.querySelector('table[data-contraida]')) return;
+                const fijas = [...t.querySelectorAll('thead tr:first-child th[data-fija]')].reduce((n, th) => n + th.offsetWidth, 0);
+                t.scrollLeft = a.offsetLeft - fijas;
+             }) } }"
+     x-init="centrar()" x-on:activos-centrar.window="$nextTick(() => centrar())">
+    <table class="text-sm" @if ($comprimida) data-contraida @endif style="border-collapse:separate; border-spacing:0; min-width:100%; white-space:nowrap">
         <thead style="position:sticky; top:0; z-index:2">
             {{-- Una sola fila de títulos: se despliega pulsando en el año o en el trimestre --}}
             <tr>
                 @foreach ($info as $c)
-                    <th style="{{ $cab }}{{ $c[3] ? '; text-align:right' : '' }}; {{ $c['estilo'] }}{{ $c['fija'] ? '; z-index:3' : '' }}">{{ $c[1] }}
+                    <th @if ($c['fija']) data-fija @endif style="{{ $cab }}{{ $c[3] ? '; text-align:right' : '' }}; {{ $c['estilo'] }}{{ $c['fija'] ? '; z-index:3' : '' }}">{{ $c[1] }}
                         @if ($c[0] === 'activo')
                             {{-- Contraer / ver los datos del activo, desde la propia tabla --}}
                             <button type="button" wire:click="$toggle('comprimida')" class="ml-2 px-2 text-white bg-indigo-600 rounded hover:bg-indigo-700" title="{{ $comprimida ? 'Ver todas las columnas del activo' : 'Contraer: solo activo, cuenta, contrapartida, fecha de activación y control' }}">{{ $comprimida ? '⇥ Expandir' : '⇤ Contraer' }}</button>
                         @endif
                     </th>
                 @endforeach
-                @foreach ($periodos as $c)
-                    <th wire:key="h-{{ $c['tipo'] }}-{{ $c['meses'][0] }}" style="{{ $cab }}; text-align:right{{ $fondo($c) ? '; background:'.$fondo($c) : '' }}">
+                @foreach ($periodos as $i => $c)
+                    <th @if ($i === $ancla) data-ancla @endif wire:key="h-{{ $c['tipo'] }}-{{ $c['meses'][0] }}" style="{{ $cab }}; text-align:right{{ $fondo($c) ? '; background:'.$fondo($c) : '' }}">
                         @if ($c['tipo'] === 'm')
                             {{ ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][(int) substr($c['meses'][0], 5) - 1] }}-{{ substr($c['anio'], 2) }}
                         @elseif ($c['tipo'] === 't')

@@ -46,7 +46,7 @@ class Activos extends Component
     /** Vista en horizontal: solo Activo, cuenta, contrapartida, fecha de activación y control. Se recuerda en la sesión */
     #[Session(key: 'activos.comprimida')]
     public bool $comprimida = false;
-    /** Años y trimestres («AAAA-T») desplegados; null = el año del mes elegido, hasta sus meses */
+    /** Años y trimestres («AAAA-T») desplegados; null = el año del mes elegido, con los meses de su trimestre */
     public ?array $aniosAbiertos = null;
     public ?array $trimAbiertos = null;
 
@@ -144,9 +144,43 @@ class Activos extends Component
 
     protected function abiertos(): array
     {
-        $y = substr($this->periodoValido(), 0, 4);
+        [$y, $m] = explode('-', $this->periodoValido());
 
-        return [$this->aniosAbiertos ?? [$y], $this->trimAbiertos ?? array_map(fn ($q) => "$y-$q", range(1, 4))];
+        return [$this->aniosAbiertos ?? [$y], $this->trimAbiertos ?? [$y.'-'.(int) ceil($m / 3)]];
+    }
+
+    /** Columna con la que se empieza a ver la tabla contraída: el trimestre anterior al del mes elegido (o el año anterior). */
+    protected function ancla(array $cols): ?int
+    {
+        [$y, $m] = array_map('intval', explode('-', $this->periodoValido()));
+        $q = (int) ceil($m / 3);
+        $buscar = function (string $tipo, int $anio, int $trim = 0) use ($cols) {
+            foreach ($cols as $i => $c) {
+                if ($c['tipo'] === $tipo && $c['anio'] === $anio && $c['q'] === $trim) {
+                    return $i;
+                }
+            }
+
+            return null;
+        };
+
+        return ($q > 1 ? $buscar('t', $y, $q - 1) : null) ?? $buscar('a', $y - 1) ?? $buscar('t', $y, 1) ?? $buscar('a', $y);
+    }
+
+    /** Vuelve a colocar la tabla en los periodos actuales. */
+    protected function centrar(): void
+    {
+        $this->dispatch('activos-centrar');
+    }
+
+    public function updatedComprimida(): void
+    {
+        $this->centrar();
+    }
+
+    public function updatedPeriodo(): void
+    {
+        $this->centrar();
     }
 
     public function plegarAnio(int $anio): void
@@ -178,6 +212,7 @@ class Activos extends Component
         $anios = array_map('strval', array_keys($anios));
         $this->aniosAbiertos = $n === 'anios' ? [] : $anios;
         $this->trimAbiertos = $n === 'meses' ? array_merge(...array_map(fn ($y) => array_map(fn ($q) => "$y-$q", range(1, 4)), $anios)) : [];
+        $this->centrar();
     }
 
     /**
@@ -911,7 +946,8 @@ class Activos extends Component
         }
 
         return view('livewire.contabilidad.activos', [
-            'periodos' => $e && $this->vista === 'activos' ? $this->periodos($filtrados, $sit) : [],
+            'periodos' => $cols = $e && $this->vista === 'activos' ? $this->periodos($filtrados, $sit) : [],
+            'ancla' => $cols ? $this->ancla($cols) : null,
             'porMes' => $porMes,
             'empresas' => $empresas->mapWithKeys(fn ($x) => [$x->id => $x->entidad]),
             'e' => $e, 'per' => $per, 'sit' => $sit, 'hay' => $todos->count(),
