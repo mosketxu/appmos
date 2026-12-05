@@ -2,6 +2,11 @@
 <style>
     .ent-toggle { display:none }
     /* 5-dic-2026 (Alex): en portátil los iconos de acciones se salían por la derecha; en pantalla grande la columna tiene ancho fijo y no se encoge */
+    /* 5-dic-2026 (Alex): por debajo de pantalla grande los iconos saltaban de línea: se ocultan Fichas y Ficheros base y no se parte la fila */
+    @media (max-width: 1023px) {
+        .ent-opc { display:none !important }
+        .ent-acc > div { flex-wrap:nowrap !important; column-gap:.25rem !important }
+    }
     @media (min-width: 1024px) {
         .ent-acc-col { width:17.5rem !important; flex:none !important; padding-left:.75rem }
         /* cada icono ya trae mr-2: sin hueco extra, alineados a la izquierda para no pisar la columna Estado */
@@ -126,11 +131,11 @@
                 <div class="w-5/12 md:w-4/12 ent-acc ent-acc-col">
                     <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 lg:flex-nowrap">
                         <x-icon.key href="{{ route('entidad.pu',$entidad) }}" title="Pus"/>
-                        <a href="{{ route('entidad.fichas',$entidad) }}" title="Fichas" class="text-lg leading-none">🗂</a>
+                        <a href="{{ route('entidad.fichas',$entidad) }}" title="Fichas" class="text-lg leading-none ent-opc">🗂</a>
                         <x-icon.usergroup href="{{ route('entidad.contacto',$entidad) }}"  title="Contactos" class="ent-solo-pc"/>
                         <x-icon.clock-a href="{{ route('entidad.historial',$entidad) }}"  title="Historial" class="ent-solo-pc"/>
                         <x-icon.impuestos href="{{ route('entidad.impuestos',$entidad) }}" title="Impuestos" class="hidden sm:inline-block ent-solo-pc"/>
-                        <button type="button" wire:click="abrirFicherosBase({{ $entidad->id }})" title="Ficheros base de SAGE (plan, clientes, proveedores, mayor, sumas y saldos)" class="text-lg leading-none transform hover:scale-125">📂</button>
+                        <button type="button" wire:click="abrirFicherosBase({{ $entidad->id }})" title="Ficheros base de SAGE (plan, clientes, proveedores, mayor, sumas y saldos)" class="text-lg leading-none transform hover:scale-125 ent-opc">📂</button>
                         <x-icon.edit-a href="{{ route('entidad.edit',$entidad) }}"  title="Editar"/>
                         {{-- Ocultos a petición: botones Prefactura y Factura
                         <x-icon.ruble-sign-a href="{{ route('facturacion.prefacturasentidad',$entidad)}}"  title="Pre-Facturas"/>
