@@ -42,6 +42,11 @@ class Activos extends Component
     public string $filtroEstado = 'vivos';
     public int $limite = 100;
     public ?int $ver = null;
+    /** Vista en horizontal: solo Activo, cuenta, contrapartida, fecha de activación y control */
+    public bool $comprimida = false;
+    /** Años y trimestres («AAAA-T») desplegados; null = el año del mes elegido, hasta sus meses */
+    public ?array $aniosAbiertos = null;
+    public ?array $trimAbiertos = null;
 
     // Ficha (alta / edición)
     public bool $editando = false;
@@ -131,6 +136,88 @@ class Activos extends Component
     public function masFilas(): void
     {
         $this->limite += 200;
+    }
+
+    // ---------------------------------------------------------------- Columnas por años, trimestres y meses
+
+    protected function abiertos(): array
+    {
+        $y = substr($this->periodoValido(), 0, 4);
+
+        return [$this->aniosAbiertos ?? [$y], $this->trimAbiertos ?? array_map(fn ($q) => "$y-$q", range(1, 4))];
+    }
+
+    public function plegarAnio(int $anio): void
+    {
+        [$a, $t] = $this->abiertos();
+        $k = (string) $anio;
+        $this->aniosAbiertos = in_array($k, $a, true) ? array_values(array_diff($a, [$k])) : [...$a, $k];
+        $this->trimAbiertos = $t;
+    }
+
+    public function plegarTrim(int $anio, int $q): void
+    {
+        [$a, $t] = $this->abiertos();
+        $k = "$anio-$q";
+        $this->trimAbiertos = in_array($k, $t, true) ? array_values(array_diff($t, [$k])) : [...$t, $k];
+        $this->aniosAbiertos = $a;
+    }
+
+    /** Todos los años a la vez: anios | trimestres | meses */
+    public function nivel(string $n): void
+    {
+        $anios = [];
+        foreach (Activo::where('entidad_id', $this->eid())->get() as $x) {
+            foreach (array_keys(Amortizacion::cuadro($x)) as $k) {
+                $anios[substr($k, 0, 4)] = true;
+            }
+        }
+        $anios[substr($this->periodoValido(), 0, 4)] = true;
+        $anios = array_map('strval', array_keys($anios));
+        $this->aniosAbiertos = $n === 'anios' ? [] : $anios;
+        $this->trimAbiertos = $n === 'meses' ? array_merge(...array_map(fn ($y) => array_map(fn ($q) => "$y-$q", range(1, 4)), $anios)) : [];
+    }
+
+    /**
+     * Cabecera y columnas de periodos para los activos filtrados.
+     *
+     * @return array{anios: array, cols: array} cada columna: tipo (m|t|a), año, trimestre y los meses que suma
+     */
+    protected function periodos($filtrados, array $sit): array
+    {
+        $hay = [substr($this->periodoValido(), 0, 4) => true];
+        foreach ($filtrados as $x) {
+            foreach (array_keys($sit[$x->id]['cuadro']) as $k) {
+                $hay[substr($k, 0, 4)] = true;
+            }
+        }
+        ksort($hay);
+        [$abiertos, $trims] = $this->abiertos();
+        $anios = $cols = [];
+        foreach (array_keys($hay) as $y) {
+            $y = (int) $y;
+            $meses = fn (int $de, int $a) => array_map(fn ($m) => sprintf('%d-%02d', $y, $m), range($de, $a));
+            $info = ['anio' => $y, 'abierto' => in_array((string) $y, $abiertos, true), 'trims' => [], 'ancho' => 1];
+            if ($info['abierto']) {
+                $info['ancho'] = 1;
+                for ($q = 1; $q <= 4; $q++) {
+                    $ms = $meses($q * 3 - 2, $q * 3);
+                    $ab = in_array("$y-$q", $trims, true);
+                    if ($ab) {
+                        foreach ($ms as $m) {
+                            $cols[] = ['tipo' => 'm', 'anio' => $y, 'q' => $q, 'meses' => [$m]];
+                        }
+                    }
+                    $cols[] = ['tipo' => 't', 'anio' => $y, 'q' => $q, 'meses' => $ms];
+                    $info['trims'][$q] = $ab;
+                    $info['ancho'] += $ab ? 4 : 1;
+                }
+            }
+            $cols[] = ['tipo' => 'a', 'anio' => $y, 'q' => 0, 'meses' => $meses(1, 12)];
+            $anios[] = $info;
+        }
+
+        return ['anios' => $anios, 'cols' => $cols];
     }
 
     // ---------------------------------------------------------------- Ficha
@@ -760,7 +847,15 @@ class Activos extends Component
             }
             && ($q === '' || str_contains(mb_strtolower($a->codigo.' '.$a->proveedor.' '.$a->empleado.' '.$a->num_factura.' '.$a->descripcion.' '.$a->cuenta.' '.$a->cuenta_nombre), $q)))->values();
         $totales = ['importe' => 0.0, 'cuota' => 0.0, 'acumulado' => 0.0, 'pendiente' => 0.0];
+        $porMes = [];
+        $totales['control'] = 0.0;
         foreach ($filtrados as $a) {
+            // Control (como en el Excel): lo del cuadro más la inicial, menos lo que hay que amortizar; 0 = cuadra
+            $sit[$a->id]['control'] = $a->fecha_baja ? 0.0 : round($a->amort_inicial + array_sum($sit[$a->id]['cuadro']) - ($a->importe - $a->valor_residual), 2) + 0.0;
+            $totales['control'] += $sit[$a->id]['control'];
+            foreach ($sit[$a->id]['cuadro'] as $k => $v) {
+                $porMes[$k] = ($porMes[$k] ?? 0) + $v;
+            }
             $totales['importe'] += $a->importe;
             foreach (['cuota', 'acumulado', 'pendiente'] as $k) {
                 $totales[$k] += $sit[$a->id][$k];
@@ -768,6 +863,8 @@ class Activos extends Component
         }
 
         return view('livewire.contabilidad.activos', [
+            'periodos' => $e && $this->vista === 'activos' ? $this->periodos($filtrados, $sit) : ['anios' => [], 'cols' => []],
+            'porMes' => $porMes,
             'empresas' => $empresas->mapWithKeys(fn ($x) => [$x->id => $x->entidad]),
             'e' => $e, 'per' => $per, 'sit' => $sit, 'hay' => $todos->count(),
             'filtrados' => $filtrados, 'totales' => $totales,

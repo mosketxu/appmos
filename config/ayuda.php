@@ -327,6 +327,7 @@ HTML],
 <ul>
 <li>Elige el cliente; arriba tienes los ficheros base de SAGE. El selector <b>Mes</b> manda en las cuotas, los acumulados y el asiento.</li>
 <li><b>Activos</b>: «Nuevo activo» para una factura (proveedor, número, importe sin IVA, fecha de adquisición, fecha en que empieza a amortizar, cuenta y años). 📊 enseña su cuadro; ✏️ edita o da de baja. La descripción aparece al pasar el ratón por la factura. El empleado se elige en un desplegable (o se escribe uno nuevo).</li>
+<li><b>En horizontal</b>: a la derecha van las cuotas por años; ▸ despliega un año en trimestres y un trimestre en meses (o usa «Desplegar: Años / Trimestres / Meses»). <b>Comprimir</b> deja solo activo, cuenta, contrapartida, fecha de activación y control (✓ si el cuadro suma lo que hay que amortizar; en rojo la diferencia).</li>
 <li><b>Importar Excel de amortización</b>: trae el histórico (modelo Durcal, hoja «Amortizacion») con sus cuotas tal cual. Volver a subirlo sustituye lo importado antes.</li>
 <li><b>Activar nómina</b>: eliges el mes y subes el Excel de nóminas; sale lo que se activa de cada empleado (devengado + SS de empresa, por su % en cada cuenta). Al dar de alta, queda fechado el día 28 y empieza a amortizar el mes siguiente. El fichero no se guarda.</li>
 <li><b>Desde el mayor</b>: cargos en cuentas 20x y 21x que aún no tienen activo; «Activar» rellena la ficha.</li>
