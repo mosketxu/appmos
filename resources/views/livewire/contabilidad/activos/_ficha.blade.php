@@ -12,7 +12,7 @@
                 ['importe', 'Importe a activar (sin IVA)', 'text', 1], ['fecha_adquisicion', 'Fecha de adquisición', 'date', 1], ['fecha_inicio', 'Comienza a amortizar', 'date', 1],
                 ['amort_inicial', 'Amortización inicial (ya amortizado)', 'text', 1], ['valor_residual', 'Valor residual', 'text', 1], ['primer_mes', 'Se contabiliza desde (factura tardía)', 'month', 1],
                 ['cuenta', 'Cuenta de inmovilizado', 'cuenta', 1], ['cuenta_nombre', 'Nombre de la cuenta', 'text', 2],
-                ['cuenta_gasto', 'Cuenta de gasto (68x)', 'text', 1], ['cuenta_amort', 'Cuenta de amort. acumulada (28x)', 'text', 2],
+                ['cuenta_gasto', 'Cuenta de gasto (68x)', 'text', 1], ['cuenta_amort', 'Cuenta de amort. acumulada (28x)', 'text', 1], ['cuenta_activacion', 'Contrapartida de activación (si lleva asiento)', 'text', 1],
                 ['anios', 'Años de vida útil', 'text', 1], ['meses', 'Meses', 'text', 1], ['empleado', 'Empleado (si es nómina)', 'text', 1],
                 ['fecha_baja', 'Fecha de baja', 'date', 1], ['motivo_baja', 'Motivo de la baja', 'text', 2], ['observaciones', 'Observaciones', 'text', 3],
             ] as [$k, $t, $tipo, $ancho])

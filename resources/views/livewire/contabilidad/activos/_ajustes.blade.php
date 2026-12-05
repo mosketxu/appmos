@@ -2,10 +2,10 @@
 <div class="p-3 space-y-2 bg-white border rounded-lg">
     <h3 class="font-semibold">Cuentas de inmovilizado y años de amortización</h3>
     <table class="w-full text-sm">
-        <thead><tr>@foreach (['Cuenta', 'Nombre', 'Años', 'Gasto (68x)', 'Amort. acumulada (28x)', ''] as $t)<th style="{{ $th }}">{{ $t }}</th>@endforeach</tr></thead>
+        <thead><tr>@foreach (['Cuenta', 'Nombre', 'Años', 'Gasto (68x)', 'Amort. acumulada (28x)', 'Activación nóminas (73x)', ''] as $t)<th style="{{ $th }}">{{ $t }}</th>@endforeach</tr></thead>
         @foreach ($cuentas as $i => $c)
             <tr wire:key="cu-{{ $i }}-{{ $c['id'] }}">
-                @foreach (['cuenta', 'nombre', 'anios', 'cuenta_gasto', 'cuenta_amort'] as $k)<td style="{{ $td }}"><input type="text" wire:model="cuentas.{{ $i }}.{{ $k }}" class="{{ $in }}"></td>@endforeach
+                @foreach (['cuenta', 'nombre', 'anios', 'cuenta_gasto', 'cuenta_amort', 'cuenta_activacion'] as $k)<td style="{{ $td }}"><input type="text" wire:model="cuentas.{{ $i }}.{{ $k }}" class="{{ $in }}"></td>@endforeach
                 <td style="{{ $td }}"><button type="button" wire:click="quitarFila('cuentas', {{ $i }})" title="Quitar (se aplica al guardar)">✕</button></td>
             </tr>
         @endforeach

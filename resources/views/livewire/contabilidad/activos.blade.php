@@ -23,7 +23,7 @@
             @include('livewire._ficheros_base', ['eid' => $e->id, 'clave' => 'activos'])
 
             <div class="flex flex-wrap items-center gap-2">
-                @foreach (['activos' => '📋 Activos ('.$hay.')', 'nomina' => '👥 Activar nómina', 'mayor' => '📒 Desde el mayor', 'mes' => '📅 Amortización del mes', 'ajustes' => '⚙️ Cuentas y personal'] as $k => $t)
+                @foreach (['activos' => '📋 Activos ('.$hay.')', 'nomina' => '👥 Activar nómina', 'mayor' => '📒 Desde el mayor', 'mes' => '📅 Asientos del mes', 'ajustes' => '⚙️ Cuentas y personal'] as $k => $t)
                     <button type="button" wire:click="ir('{{ $k }}')" class="px-4 py-1.5 font-semibold border-2 rounded-md"
                             style="border-color:#4f46e5; {{ $vista === $k ? 'background:#4f46e5; color:#fff' : 'background:#fff; color:#4f46e5' }}">{{ $t }}</button>
                 @endforeach

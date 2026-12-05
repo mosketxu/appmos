@@ -224,7 +224,7 @@ class Activos extends Component
 
     protected function vacia(): array
     {
-        return ['cuenta' => '', 'cuenta_nombre' => '', 'cuenta_gasto' => '', 'cuenta_amort' => '', 'proveedor' => '', 'num_factura' => '', 'descripcion' => '',
+        return ['cuenta' => '', 'cuenta_nombre' => '', 'cuenta_gasto' => '', 'cuenta_amort' => '', 'cuenta_activacion' => '', 'proveedor' => '', 'num_factura' => '', 'descripcion' => '',
             'empleado' => '', 'fecha_adquisicion' => '', 'fecha_inicio' => '', 'importe' => '', 'valor_residual' => '', 'amort_inicial' => '', 'primer_mes' => '', 'anios' => '', 'meses' => '',
             'fecha_baja' => '', 'motivo_baja' => '', 'observaciones' => ''];
     }
@@ -343,7 +343,7 @@ class Activos extends Component
             return;
         }
         $a = $this->editId ? Activo::where('entidad_id', $eid)->findOrFail($this->editId) : new Activo(['entidad_id' => $eid, 'origen' => 'factura', 'codigo' => $this->siguienteCodigo($eid)]);
-        $datos = ['cuenta' => $d['cuenta'], 'cuenta_nombre' => $d['cuenta_nombre'] ?: null, 'cuenta_gasto' => $d['cuenta_gasto'] ?: null, 'cuenta_amort' => $d['cuenta_amort'] ?: null,
+        $datos = ['cuenta' => $d['cuenta'], 'cuenta_nombre' => $d['cuenta_nombre'] ?: null, 'cuenta_gasto' => $d['cuenta_gasto'] ?: null, 'cuenta_amort' => $d['cuenta_amort'] ?: null, 'cuenta_activacion' => $d['cuenta_activacion'] ?: null,
             'proveedor' => $d['proveedor'] ?: null, 'num_factura' => $d['num_factura'] ?: null, 'descripcion' => $d['descripcion'] ?: null, 'empleado' => $d['empleado'] ?: null,
             'fecha_adquisicion' => $d['fecha_adquisicion'], 'fecha_inicio' => $d['fecha_inicio'], 'importe' => $importe,
             'valor_residual' => round($this->numero($d['valor_residual']), 2), 'meses' => $meses,
@@ -646,7 +646,7 @@ class Activos extends Component
             return;
         }
         $this->cuentas = ActivoCuenta::where('entidad_id', $this->entidadId)->orderBy('cuenta')->get()
-            ->map(fn ($c) => ['id' => $c->id, 'cuenta' => $c->cuenta, 'nombre' => (string) $c->nombre, 'anios' => (string) $c->anios, 'cuenta_gasto' => (string) $c->cuenta_gasto, 'cuenta_amort' => (string) $c->cuenta_amort])->all();
+            ->map(fn ($c) => ['id' => $c->id, 'cuenta' => $c->cuenta, 'nombre' => (string) $c->nombre, 'anios' => (string) $c->anios, 'cuenta_gasto' => (string) $c->cuenta_gasto, 'cuenta_amort' => (string) $c->cuenta_amort, 'cuenta_activacion' => (string) $c->cuenta_activacion])->all();
         $this->empleados = ActivoEmpleado::where('entidad_id', $this->entidadId)->orderBy('nombre')->get()
             ->map(fn ($e) => ['id' => $e->id, 'codigo' => (string) $e->codigo, 'nombre' => $e->nombre, 'activar' => $e->activar,
                 'reparto' => collect($e->reparto)->mapWithKeys(fn ($v, $k) => ['c'.$k => (string) $v])->all()])->all();
@@ -654,7 +654,7 @@ class Activos extends Component
 
     public function nuevaCuenta(): void
     {
-        $this->cuentas[] = ['id' => null, 'cuenta' => '', 'nombre' => '', 'anios' => '3', 'cuenta_gasto' => '', 'cuenta_amort' => ''];
+        $this->cuentas[] = ['id' => null, 'cuenta' => '', 'nombre' => '', 'anios' => '3', 'cuenta_gasto' => '', 'cuenta_amort' => '', 'cuenta_activacion' => ''];
     }
 
     public function nuevoEmpleado(): void
@@ -681,7 +681,8 @@ class Activos extends Component
                     continue;
                 }
                 $m = ActivoCuenta::updateOrCreate(['entidad_id' => $eid, 'cuenta' => trim($c['cuenta'])], ['nombre' => trim($c['nombre']) ?: null,
-                    'anios' => $this->numero($c['anios']) ?: 3, 'cuenta_gasto' => trim($c['cuenta_gasto']) ?: null, 'cuenta_amort' => trim($c['cuenta_amort']) ?: null]);
+                    'anios' => $this->numero($c['anios']) ?: 3, 'cuenta_gasto' => trim($c['cuenta_gasto']) ?: null, 'cuenta_amort' => trim($c['cuenta_amort']) ?: null,
+                    'cuenta_activacion' => trim($c['cuenta_activacion'] ?? '') ?: null]);
                 $quedan[] = $m->id;
                 // Las cuentas contables se completan en los activos que aún no las tienen
                 foreach (['cuenta_gasto', 'cuenta_amort'] as $k) {
@@ -762,6 +763,43 @@ class Activos extends Component
         return array_merge(array_values($debe), array_values($haber));
     }
 
+    /**
+     * Asiento de activación del mes: lo adquirido ese mes, al Debe en su cuenta de inmovilizado y al Haber en la de activación (730… en
+     * las nóminas, por cuenta de inmovilizado; o la que se ponga en el activo). Las facturas sin contrapartida se dan por contabilizadas
+     * contra el proveedor y solo se cuentan aparte.
+     *
+     * @return array{lineas: array, sin: int, sin_importe: float}
+     */
+    protected function activacion($activos, string $periodo): array
+    {
+        $fichas = ActivoCuenta::where('entidad_id', $this->eid())->get()->keyBy('cuenta');
+        $debe = $haber = [];
+        $sin = 0;
+        $sinImporte = 0.0;
+        foreach ($activos as $a) {
+            if ($a->fecha_adquisicion->format('Y-m') !== $periodo) {
+                continue;
+            }
+            $nomina = $a->origen === 'nomina' || $a->empleado;
+            $contra = (string) ($a->cuenta_activacion ?: ($nomina ? ($fichas[$a->cuenta]->cuenta_activacion ?? '') : ''));
+            if (! $nomina && $contra === '') {
+                $sin++;
+                $sinImporte = round($sinImporte + $a->importe, 2);
+                continue;
+            }
+            $nombre = trim($a->cuenta.' '.$a->cuenta_nombre);
+            $debe[$a->cuenta] ??= ['cuenta' => (string) $a->cuenta, 'concepto' => 'Activación '.($a->cuenta_nombre ?: $a->cuenta), 'debe' => 0.0, 'haber' => 0.0];
+            $debe[$a->cuenta]['debe'] = round($debe[$a->cuenta]['debe'] + $a->importe, 2);
+            $k = $contra.'|'.$a->cuenta;
+            $haber[$k] ??= ['cuenta' => $contra, 'concepto' => 'Activación de '.$nombre, 'debe' => 0.0, 'haber' => 0.0];
+            $haber[$k]['haber'] = round($haber[$k]['haber'] + $a->importe, 2);
+        }
+        ksort($debe);
+        ksort($haber);
+
+        return ['lineas' => array_merge(array_values($debe), array_values($haber)), 'sin' => $sin, 'sin_importe' => $sinImporte];
+    }
+
     public function exportar()
     {
         $eid = $this->eid();
@@ -820,6 +858,21 @@ class Activos extends Component
         foreach (['A' => 14, 'B' => 62, 'C' => 16, 'D' => 16] as $c => $w) {
             $r->getColumnDimension($c)->setWidth($w);
         }
+        $ac = $libro->createSheet()->setTitle('Activacion '.substr($per, 5).'-'.$anio);
+        $res = [['Cuenta', 'Concepto', 'Debe', 'Haber']];
+        foreach ($this->activacion($activos, $per)['lineas'] as $x) {
+            $res[] = [$x['cuenta'] ?: 'SIN CUENTA', $x['concepto'], $x['debe'] ?: null, $x['haber'] ?: null];
+        }
+        $m = count($res);
+        if ($m > 1) {
+            $res[] = ['Total', null, "=SUM(C2:C$m)", "=SUM(D2:D$m)"];
+        }
+        $ac->fromArray($res, null, 'A1', true);
+        $ac->getStyle('A1:D1')->getFont()->setBold(true);
+        $ac->getStyle('C2:D'.($m + 1))->getNumberFormat()->setFormatCode('#,##0.00');
+        foreach (['A' => 14, 'B' => 62, 'C' => 16, 'D' => 16] as $c => $w) {
+            $ac->getColumnDimension($c)->setWidth($w);
+        }
         $libro->setActiveSheetIndex(0);
         $e = $this->empresas()->firstWhere('id', $eid);
         $nombre = 'Amortizacion_'.preg_replace('/[^A-Za-z0-9]+/', '_', \Illuminate\Support\Str::ascii($e->alias ?: $e->entidad)).'_'.$per.'.xlsx';
@@ -871,6 +924,7 @@ class Activos extends Component
             'cuentasFiltro' => $todos->pluck('cuenta_nombre', 'cuenta')->sortKeys(),
             'resumen' => $resumen = $this->vista === 'mes' && $e ? $this->resumenMes($todos, $per) : [],
             'asiento' => $this->asiento($resumen),
+            'activacion' => $this->vista === 'mes' && $e ? $this->activacion($todos, $per) : ['lineas' => [], 'sin' => 0, 'sin_importe' => 0.0],
             'detalleMes' => $this->vista === 'mes' ? $todos->filter(fn ($a) => abs($sit[$a->id]['cuota']) >= 0.005)->values() : collect(),
             'yaNomina' => $e && ! empty($this->nomina) ? $this->yaActivada($e->id, $this->nomina['periodo'])->count() : 0,
         ]);

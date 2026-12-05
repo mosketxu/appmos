@@ -98,6 +98,14 @@ class ActivosTest extends TestCase
             ->assertSet('error', '')->call('altaNomina')->assertSet('error', '');
         $this->assertSame(2, Activo::count());
         $this->assertEqualsWithDelta(2700, Activo::sum('importe'), 0.001);
+        foreach (['206001', '206002'] as $c) {
+            \App\Models\ActivoCuenta::updateOrCreate(['entidad_id' => $e->id, 'cuenta' => $c], ['anios' => 3, 'cuenta_activacion' => '730000']);
+        }
+        $t->set('periodo', '2026-09')->call('ir', 'ajustes')->assertSet('cuentas.0.cuenta_activacion', '730000')->call('guardarAjustes')->call('ir', 'mes');
+        $l = collect($t->viewData('activacion')['lineas']);
+        $this->assertEqualsWithDelta(2700, $l->sum('debe'), 0.001);
+        $this->assertEqualsWithDelta(2700, $l->where('cuenta', '730000')->sum('haber'), 0.001);
+        $t->call('ir', 'nomina')->set('nomMes', 9);
         $this->assertSame('-10-01', substr(Activo::first()->fecha_inicio->toDateString(), 4));
         $t->set('ficheroNomina', UploadedFile::fake()->createWithContent('09 nomina.XLS', file_get_contents($ruta)))->call('altaNomina')->assertSet('nomConfirmar', true);
         $this->assertSame(2, Activo::count());
