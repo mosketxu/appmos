@@ -344,6 +344,14 @@ class CorreoClaude extends Component
     }
 
     /** Carpetas de primer nivel (las de siempre primero) con las subcarpetas desplegadas, en una lista plana con su nivel. */
+    /** Orden de carpetas como en Outlook: un «_» delante sube la carpeta (y cuantos más, más arriba). */
+    public static function compararCarpetas(string $a, string $b): int
+    {
+        $k = fn (string $n) => str_replace('_', '!', mb_strtolower($n));
+
+        return strnatcmp($k($a), $k($b));
+    }
+
     protected function arbol(?array $solo = null): array
     {
         $b = $this->buzon();
@@ -358,7 +366,7 @@ class CorreoClaude extends Component
             return $o;
         });
         $raiz = $this->cache()->remember('correo_claude_raiz_'.md5($this->v().$b), 120, fn () => GraphMail::carpetasHijas($b));
-        usort($raiz, fn ($x, $y) => [$conocidas[$x['id']] ?? 99, mb_strtolower($x['nombre'])] <=> [$conocidas[$y['id']] ?? 99, mb_strtolower($y['nombre'])]);
+        usort($raiz, fn ($x, $y) => (($conocidas[$x['id']] ?? 99) <=> ($conocidas[$y['id']] ?? 99)) ?: self::compararCarpetas($x['nombre'], $y['nombre']));
         $plana = [];
         $mantener = $abrir = null;
         if ($solo !== null) {                  // filtro de conversaciones: solo las carpetas con alguna y las que las contienen (abiertas)
@@ -387,7 +395,7 @@ class CorreoClaude extends Component
                 $plana[] = $c + ['nivel' => $nivel, 'abierta' => $abierta];
                 if ($abierta && $c['hijos'] > 0) {
                     $h = $this->cache()->remember('correo_claude_hijas_'.md5($this->v().$b.$c['id']), 120, fn () => GraphMail::carpetasHijas($b, $c['id']));
-                    usort($h, fn ($x, $y) => strnatcasecmp($x['nombre'], $y['nombre']));
+                    usort($h, fn ($x, $y) => self::compararCarpetas($x['nombre'], $y['nombre']));
                     $anadir($h, $nivel + 1);
                 }
             }
@@ -402,7 +410,7 @@ class CorreoClaude extends Component
     {
         $b = $this->buzon();
 
-        return $this->cache()->remember('correo_claude_todas_'.md5($b), 600, function () use ($b) {
+        return $this->cache()->remember('correo_claude_todas2_'.md5($b), 600, function () use ($b) {
             $out = [];
             $cola = array_map(fn ($c) => $c + ['ruta' => $c['nombre']], GraphMail::carpetasHijas($b));
             while ($cola && count($out) < 300) {
@@ -414,7 +422,7 @@ class CorreoClaude extends Component
                     }
                 }
             }
-            usort($out, fn ($x, $y) => strnatcasecmp($x['ruta'], $y['ruta']));
+            usort($out, fn ($x, $y) => self::compararCarpetas($x['ruta'], $y['ruta']));
 
             return $out;
         });

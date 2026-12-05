@@ -474,6 +474,13 @@ class CorreoClaudeTest extends TestCase
         $this->assertNotContains('FX', $u->fresh()->correo_destinos);
     }
 
+    public function test_el_guion_bajo_delante_sube_la_carpeta(): void
+    {
+        $n = ['Traspaso', '_Financiero y gral 2026', 'Audit 2026', '__Buxdel 2026', 'Fras 2026', '___Suma 2026', '___Fashion 2026'];
+        usort($n, [CorreoClaude::class, 'compararCarpetas']);
+        $this->assertSame(['___Fashion 2026', '___Suma 2026', '__Buxdel 2026', '_Financiero y gral 2026', 'Audit 2026', 'Fras 2026', 'Traspaso'], $n);
+    }
+
     public function test_el_boton_de_dictar_acompana_a_los_cuadros_de_texto(): void
     {
         $this->actingAs($this->adminUser());
