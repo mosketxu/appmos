@@ -3,7 +3,9 @@
     .ent-toggle { display:none }
     /* 5-dic-2026 (Alex): en portátil los iconos de acciones se salían por la derecha; en pantalla grande la columna tiene ancho fijo y no se encoge */
     @media (min-width: 1024px) {
-        .ent-acc-col { width:17.5rem !important; flex:none !important }
+        .ent-acc-col { width:17.5rem !important; flex:none !important; padding-left:.75rem }
+        /* cada icono ya trae mr-2: sin hueco extra, alineados a la izquierda para no pisar la columna Estado */
+        .ent-acc-col > div { column-gap:.25rem !important; justify-content:flex-start !important }
     }
     @media (max-width: 767px) {
         /* Móvil: el nombre de la entidad y los botones PU y Editar */
