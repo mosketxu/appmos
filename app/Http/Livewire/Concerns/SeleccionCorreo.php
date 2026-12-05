@@ -25,11 +25,13 @@ trait SeleccionCorreo
     public function updatedBusqueda(): void
     {
         $this->limpiarMarcas();
+        $this->revisarSel = true;
     }
 
     public function updatedEnTodo(): void
     {
         $this->limpiarMarcas();
+        $this->revisarSel = true;
     }
 
     public function alternarMarca(string $id): void

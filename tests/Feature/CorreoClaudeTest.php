@@ -25,7 +25,8 @@ class CorreoClaudeTest extends TestCase
             '*mailFolders/*/childFolders*' => Http::response(['value' => [['id' => 'F3', 'displayName' => 'Eric 2026', 'childFolderCount' => 0, 'unreadItemCount' => 0, 'totalItemCount' => 5]]]),
             '*mailFolders?*' => Http::response(['value' => [
                 ['id' => 'F2', 'displayName' => 'Clientes', 'childFolderCount' => 1, 'unreadItemCount' => 0, 'totalItemCount' => 9],
-                ['id' => 'F1', 'displayName' => 'Bandeja de entrada', 'childFolderCount' => 0, 'unreadItemCount' => 3, 'totalItemCount' => 50]]]),
+                ['id' => 'F1', 'displayName' => 'Bandeja de entrada', 'childFolderCount' => 0, 'unreadItemCount' => 3, 'totalItemCount' => 50],
+                ['id' => 'FD', 'displayName' => 'Borradores', 'childFolderCount' => 0, 'unreadItemCount' => 0, 'totalItemCount' => 1]]]),
             '*mailFolders/inbox?*' => Http::response(['id' => 'F1']),
             '*mailFolders/drafts?*' => Http::response(['id' => 'FD']),
             '*mailFolders/sentitems?*' => Http::response(['id' => 'FS']),
@@ -495,6 +496,30 @@ class CorreoClaudeTest extends TestCase
         $this->assertSame('cerradas', $u->fresh()->correo_conv_ver);
         $c->call('alternarCerrada', 'BBB')->assertSee('Pendientes (1)');
         $this->assertFalse($d->fresh()->cerrada);
+    }
+
+    public function test_al_cambiar_la_vista_sigue_abierto_el_mismo_si_se_ve_y_si_no_el_primero(): void
+    {
+        $u = $this->adminUser();
+        $this->actingAs($u);
+        Http::fake(['*messages/AAA?$select=id,subject,from,receivedDateTime*' => Http::response(['id' => 'AAA', 'subject' => 'Con conversación', 'parentFolderId' => 'F1', 'receivedDateTime' => '2026-11-19T10:00:00Z', 'isRead' => true])]);
+        $t = \App\Models\TodoTarea::create(['titulo' => 'x', 'creador_id' => $u->id]);
+        ConfidencialidadDoc::create(['user_id' => $u->id, 'estado' => 'listo', 'correo_id' => 'AAA', 'tarea_id' => $t->id]);
+        $c = Livewire::test(CorreoClaude::class)->call('seleccionar', 'AAA')->set('instruccion', 'algo');
+        $c->call('alternarConv')->assertSet('sel', 'AAA')->assertSet('instruccion', 'algo');     // se ve: sigue
+        $c->call('verConversaciones', 'todas')->assertSet('sel', 'AAA');
+        $c->call('verConversaciones', 'cerradas')->assertSet('sel', null);                        // no hay ninguna cerrada
+        $c->call('verConversaciones', 'pendientes')->assertSet('sel', 'AAA');
+        $c->call('alternarConv')->assertSet('sel', 'AAA');                                        // de vuelta a la bandeja, sigue
+        $c->call('seleccionar', 'BBB')->call('alternarConv')->assertSet('sel', 'AAA');            // BBB no tiene conversación: el primero
+    }
+
+    public function test_borradores_se_ve_siempre_y_entero_con_el_filtro_de_conversacion(): void
+    {
+        $this->actingAs($this->adminUser());
+        Http::fake(['*mailFolders/FD/messages*' => Http::response(['value' => [['id' => 'BOR1', 'subject' => 'Borrador sin conversación', 'receivedDateTime' => '2026-11-19T12:00:00Z', 'isRead' => true]]]),
+            '*messages/BOR1*' => Http::response(['id' => 'BOR1', 'subject' => 'Borrador sin conversación', 'isDraft' => true, 'body' => ['contentType' => 'html', 'content' => 'x']])]);
+        $c = Livewire::test(CorreoClaude::class)->call('alternarConv')->call('irACarpeta', 'FD')->assertSee('Borrador sin conversación')->assertSet('sel', 'BOR1')->assertSee('Editar y enviar');
     }
 
     public function test_el_boton_de_dictar_acompana_a_los_cuadros_de_texto(): void

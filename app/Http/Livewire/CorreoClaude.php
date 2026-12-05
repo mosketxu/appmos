@@ -27,6 +27,7 @@ class CorreoClaude extends Component
     public bool $enTodo = true;          // al buscar: en todo el buzón (si no, solo en la carpeta abierta)
     public int $max = 40;
     public ?string $sel = null;
+    public bool $revisarSel = false;     // se ha cambiado la vista: el abierto sigue si sale en la lista nueva; si no, el primero
     public bool $autoPrimero = true;     // al entrar (o cambiar de carpeta) se abre el primer correo de la lista
     /** Carpeta que se ve: «inbox» o el id de Graph. */
     public string $carpeta = 'inbox';
@@ -123,13 +124,11 @@ class CorreoClaude extends Component
 
     public function alternarConv(): void
     {
-        $this->cerrarRespuesta();
         $this->limpiarMarcas();
-        $this->autoPrimero = true;
+        $this->revisarSel = true;
         $this->soloConv = ! $this->soloConv;
         auth()->user()->forceFill(['correo_solo_conv' => $this->soloConv])->save();
         $this->convCarpeta = '';
-        $this->sel = null;
         $this->max = 40;
         $this->aviso = '';
     }
@@ -156,13 +155,11 @@ class CorreoClaude extends Component
     public function verConversaciones(string $cuales): void
     {
         abort_unless(in_array($cuales, ['pendientes', 'cerradas', 'todas'], true), 422);
-        $this->cerrarRespuesta();
         $this->limpiarMarcas();
+        $this->revisarSel = true;
         $this->convVer = $cuales;
         auth()->user()->forceFill(['correo_conv_ver' => $cuales])->save();
         $this->convCarpeta = '';
-        $this->sel = null;
-        $this->autoPrimero = true;
         $this->aviso = '';
     }
 
@@ -222,6 +219,10 @@ class CorreoClaude extends Component
             $out = array_values(array_filter($out, fn ($c) => ($c['carpetaId'] ?? '') === $this->convCarpeta));
         }
         usort($out, fn ($x, $y) => strcmp($y['fecha'], $x['fecha']));
+        if ($this->convCarpeta !== '' && $this->convCarpeta === $this->idBorradores()) {
+            // Borradores se ve entero aunque se filtre por conversación: el borrador al que se refiere una conversación es otro correo y no la tiene
+            return GraphMail::recientes($b, $this->max, $this->busqueda, $this->convCarpeta);
+        }
 
         return $out;
     }
@@ -246,12 +247,10 @@ class CorreoClaude extends Component
 
     public function irACarpeta(string $id): void
     {
-        $this->cerrarRespuesta();
         $this->limpiarMarcas();
-        $this->autoPrimero = true;
+        $this->revisarSel = true;
         $this->carpeta = $id;
         $this->convCarpeta = $this->soloConv ? $id : '';
-        $this->sel = null;
         $this->max = 40;
         $this->busqueda = '';
         $this->mostrarMover = false;
@@ -340,6 +339,63 @@ class CorreoClaude extends Component
         return array_map(fn ($c) => $c + ['carpeta' => $rutas[$c['carpetaId']] ?? ''], GraphMail::buscarTodo($this->buzon(), $this->busqueda, $this->max));
     }
 
+    public function updatedConvCarpeta(): void
+    {
+        $this->limpiarMarcas();
+        $this->revisarSel = true;
+    }
+
+    /** Tras cambiar de vista: el abierto sigue seleccionado si la vista nueva lo enseña; si no, se pasa al primero. */
+    protected function ajustarSeleccion(array &$lista): void
+    {
+        $this->revisarSel = $this->autoPrimero = false;
+        if ($this->sel && $this->hayTextoEscrito()) {
+            return;                                                  // a medio escribir: no se cambia de correo
+        }
+        if ($this->sel && ! in_array($this->sel, array_column($lista, 'id'), true) && ! $this->listaMezclada() && $this->busqueda === '' && $this->max < 200) {
+            $r = GraphMail::resumen($this->buzon(), $this->sel);     // ¿es de esta carpeta pero más antiguo que lo cargado?
+            $aqui = $this->carpeta === 'inbox' ? $this->arbol()['inbox'] : $this->carpeta;
+            if ($r && $r['carpetaId'] === $aqui) {
+                $antes = $this->max;
+                $this->max = 200;
+                $mas = $this->listaActual($this->idsConConversacion());
+                if (in_array($this->sel, array_column($mas, 'id'), true)) {
+                    $lista = $mas;
+                } else {
+                    $this->max = $antes;
+                }
+            }
+        }
+        if ($this->sel && in_array($this->sel, array_column($lista, 'id'), true)) {
+            $this->dispatch('correo-sel');
+
+            return;
+        }
+        $this->cerrarRespuesta();
+        $this->verImagenes = false;
+        $this->verAdj = null;
+        $this->instruccion = $this->bTexto = $this->bHash = $this->bHecho = $this->bPara = $this->bBorradorId = '';
+        $this->subidasAdj = $this->adjOriginales = [];
+        $this->sel = $lista[0]['id'] ?? null;
+    }
+
+    protected function idBorradores(): string
+    {
+        $b = $this->buzon();
+
+        return (string) $this->cache()->remember('correo_claude_idborr_'.md5($b), 3600, fn () => (string) GraphMail::carpetaConocida($b, 'drafts'));
+    }
+
+    /** Desde la conversación: abre Borradores con el que dejó Claude seleccionado. */
+    public function verBorrador(): void
+    {
+        $d = $this->doc();
+        $id = (string) ($d ? (Conf::leerMeta($d)['borrador_auto']['id'] ?? '') : '') ?: $this->bBorradorId;
+        abort_if($id === '', 422);
+        $this->irACarpeta($this->idBorradores());
+        $this->sel = $id;
+    }
+
     protected function idsDeLaLista(): array
     {
         try {
@@ -425,7 +481,10 @@ class CorreoClaude extends Component
         usort($raiz, fn ($x, $y) => (($conocidas[$x['id']] ?? 99) <=> ($conocidas[$y['id']] ?? 99)) ?: self::compararCarpetas($x['nombre'], $y['nombre']));
         $plana = [];
         $mantener = $abrir = null;
-        if ($solo !== null) {                  // filtro de conversaciones: solo las carpetas con alguna y las que las contienen (abiertas)
+        if ($solo !== null) {                  // filtro de conversaciones: solo las carpetas con alguna y las que las contienen (abiertas); Borradores, siempre
+            if (($borradores = array_search(1, $conocidas, true)) !== false) {
+                $solo[] = $borradores;
+            }
             $mantener = $abrir = [];
             $raizIds = array_column($raiz, 'id');
             foreach ($solo as $leaf) {
@@ -1114,6 +1173,9 @@ class CorreoClaude extends Component
         if (! $cerrado) {
             try {
                 $lista = $this->listaActual($idsConversacion);
+                if ($this->revisarSel) {
+                    $this->ajustarSeleccion($lista);
+                }
                 if ($this->autoPrimero && ! $this->sel && $lista) {
                     $this->sel = $lista[0]['id'];
                     $this->autoPrimero = false;

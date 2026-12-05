@@ -89,7 +89,7 @@
                                 class="block w-full px-3 py-2 text-left border-b cursor-pointer hover:bg-indigo-50 {{ $sel === $c['id'] ? 'bg-indigo-100' : '' }}" style="user-select:none; -webkit-user-drag:element">
                             <div class="flex items-baseline justify-between gap-2">
                                 <input type="checkbox" wire:click.stop="alternarMarca('{{ $c['id'] }}')" @checked(in_array($c['id'], $marcados, true)) wire:key="chk-{{ md5($c['id']) }}-{{ in_array($c['id'], $marcados, true) ? 1 : 0 }}" class="self-center border-gray-300 rounded" aria-label="Marcar">
-                                <span class="flex-1 text-sm truncate {{ $c['leido'] ? 'text-gray-700' : 'font-bold text-blue-700' }}">{{ $carpeta === ($carpetas['borradores'] ?? null) && ! $soloConv && ! $buscandoEnTodo ? 'Para: '.(($c['para'] ?? '') ?: '—') : $c['nombre'] }}</span>
+                                <span class="flex-1 text-sm truncate {{ $c['leido'] ? 'text-gray-700' : 'font-bold text-blue-700' }}">{{ ($soloConv ? $convCarpeta : $carpeta) === ($carpetas['borradores'] ?? '-') && ! $buscandoEnTodo ? 'Para: '.(($c['para'] ?? '') ?: '—') : $c['nombre'] }}</span>
                                 <span class="text-xs text-gray-400 whitespace-nowrap">{{ $f->isToday() ? $f->format('H:i') : ($f->isCurrentYear() ? $f->format('d/m H:i') : $f->format('d/m/Y')) }}
                                     @if ($soloConv || $buscandoEnTodo || $carpeta !== ($carpetas['eliminados'] ?? null))
                                         <button type="button" wire:click.stop="eliminarId('{{ $c['id'] }}')" class="px-1 rounded hover:bg-red-50" title="Eliminar (va a Elementos eliminados)" aria-label="Eliminar">🗑</button>
@@ -285,7 +285,7 @@
                                 <div class="p-2 mt-2 text-sm text-green-800 bg-green-50 border border-green-200 rounded">✔ Borrador creado en tu Outlook (Borradores) a las {{ $borradorAuto['hora'] }}{{ ($borradorAuto['modo'] ?? '') === 'nuevo' ? ' como correo nuevo' : ' como respuesta a este correo' }}. No se ha enviado nada.
                                     @if (! empty($borradorAuto['adjuntados']))<br>📎 Adjuntados solos: {{ implode(', ', $borradorAuto['adjuntados']) }}.@endif
                                     @if (! empty($borradorAuto['adjuntos_error']))<br>⚠ {{ $borradorAuto['adjuntos_error'] }}@endif
-                                    <a href="https://outlook.office.com/mail/drafts" target="_blank" class="underline">Abrir Borradores</a> · si no lo ves, pulsa F9 en Outlook.</div>
+                                    <button type="button" wire:click="verBorrador" class="font-semibold underline">Verlo aquí</button> · <a href="https://outlook.office.com/mail/drafts" target="_blank" class="underline">Abrir Borradores en Outlook</a></div>
                                 @include('livewire._correo_adjuntos', ['modo' => 'despues'])
                             @endif
                             @if ($hayRespuesta && $bTexto === '')
