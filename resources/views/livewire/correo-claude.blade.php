@@ -1,4 +1,4 @@
-<div wire:poll.{{ ($doc && $doc->estado === 'procesando') || $esperaClaude ? '3s' : '30s' }}>
+<div wire:init="aprenderPropuestas" wire:poll.{{ ($doc && $doc->estado === 'procesando') || $esperaClaude ? '3s' : '30s' }}>
     @livewire('menu', ['entidad' => new \App\Models\Entidad, 'ruta' => 'todo'])
     <div class="p-3">
         <div class="flex items-baseline gap-3 mb-2">
@@ -102,6 +102,9 @@
                             @endif
                             <div class="text-xs truncate {{ $c['leido'] ? 'text-gray-600' : 'font-semibold text-blue-700' }}">@if (in_array($c['id'], $idsConversacion, true))💬 @endif@if ($c['adjuntos'])📎 @endif{{ $c['asunto'] ?: '(sin asunto)' }}</div>
                             @if (! empty($c['carpeta']))<div class="text-xs text-indigo-600 truncate">📁 {{ $c['carpeta'] }}</div>@endif
+                            @if (isset($propuestas[$c['id']]))
+                                <button type="button" wire:key="prop-{{ md5($c['id']) }}" wire:click.stop="aceptarPropuesta('{{ $c['id'] }}')" class="float-right px-1.5 ml-1 text-xs text-yellow-800 bg-yellow-100 border border-yellow-300 rounded" title="Propuesta {{ $propuestas[$c['id']]['motivo'] }}: pulsa para aplicar el botón{{ $propuestas[$c['id']]['boton']->tipo === 'reenviar' ? ' (pedirá confirmación antes de reenviar)' : '' }}">💡 {{ $propuestas[$c['id']]['boton']->nombre }}</button>
+                            @endif
                             <div class="text-xs text-gray-400 truncate">{{ $c['extracto'] }}</div>
                         </div>
                     @empty
@@ -121,6 +124,13 @@
                         <div class="text-base font-semibold text-gray-800">{{ $m['asunto'] ?: '(sin asunto)' }}</div>
                         <div class="mt-1 text-sm text-gray-700"><b>{{ $m['nombre'] ?: $m['de'] }}</b> <span class="text-gray-500">&lt;{{ $m['de'] }}&gt;</span>
                             <span class="float-right text-xs text-gray-400">{{ \Carbon\Carbon::parse($m['fecha'])->timezone('Europe/Madrid')->format('d/m/Y H:i') }}</span></div>
+                        @if (isset($propuestas[$sel]))
+                            <div class="flex flex-wrap items-center gap-2 p-1 mt-1 text-xs bg-yellow-100 border border-yellow-300 rounded" wire:key="prop-abierto-{{ md5($sel) }}">
+                                <span>💡 Propuesta {{ $propuestas[$sel]['motivo'] }}:</span>
+                                <button type="button" wire:click="aceptarPropuesta('{{ $sel }}')" class="px-2 py-0.5 font-semibold bg-white border rounded">{{ $propuestas[$sel]['boton']->tipo === 'reenviar' ? '➜' : '📁' }} {{ $propuestas[$sel]['boton']->nombre }}</button>
+                                <button type="button" wire:click="rechazarPropuesta" class="text-gray-600 underline" title="No volver a proponer esto para este remitente">✕ no es esa</button>
+                            </div>
+                        @endif
                         <div class="relative flex flex-wrap gap-1 mt-1">
                             @if ($m['borrador'] ?? false)
                                 <button type="button" wire:click="abrirBorrador" class="px-2 py-0.5 text-xs text-white bg-green-600 rounded hover:bg-green-700">✏ Editar y enviar</button>

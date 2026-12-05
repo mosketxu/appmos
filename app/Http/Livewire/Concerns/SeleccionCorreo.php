@@ -118,6 +118,8 @@ trait SeleccionCorreo
     /** Mueve un correo (y sus conversaciones con Claude). Devuelve su id nuevo, o null si ha fallado. */
     protected function moverUno(string $destino, string $id, bool $leer): ?string
     {
+        $deBoton = \App\Models\CorreoBoton::where('user_id', auth()->id())->where('carpeta_id', $destino)->exists();
+        $fila = $deBoton ? $this->correoPorId($id) : null;     // antes de mover: remitente y asunto, para aprender a proponer
         try {
             if ($leer) {
                 try {
@@ -130,6 +132,13 @@ trait SeleccionCorreo
             return null;
         }
         $this->apuntarDestino($destino);
+        try {
+            if ($fila) {
+                \App\Support\CorreoPropuestas::aprender($this->buzon(), $destino, (string) ($fila['de'] ?? ''), (string) ($fila['asunto'] ?? ''));
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
         if ($nuevo !== '') {
             ConfidencialidadDoc::where('user_id', auth()->id())->where('correo_id', $id)->update(['correo_id' => $nuevo]);
         }

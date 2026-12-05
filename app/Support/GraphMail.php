@@ -137,6 +137,14 @@ class GraphMail
         self::api('patch', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id), ['body' => ['contentType' => 'HTML', 'content' => $html]]);
     }
 
+    /** Remitente y asunto de los últimos correos de una carpeta (lectura), para proponer botones. @return array<int, array{de:string, asunto:string}> */
+    public static function muestraCarpeta(string $buzon, string $carpeta, int $max = 150): array
+    {
+        $r = self::api('get', 'users/'.rawurlencode($buzon).'/mailFolders/'.rawurlencode($carpeta).'/messages?$top='.$max.'&$select=from,subject&$orderby='.rawurlencode('receivedDateTime desc'));
+
+        return array_map(fn ($m) => ['de' => (string) ($m['from']['emailAddress']['address'] ?? ''), 'asunto' => (string) ($m['subject'] ?? '')], $r['value'] ?? []);
+    }
+
     /** Direcciones usadas en el buzón (lectura) para autocompletar: destinatarios de lo enviado (peso 3) y remitentes de lo recibido (peso 1). @return array<int, array{0:string,1:string,2:int}> */
     public static function direccionesUsadas(string $buzon): array
     {

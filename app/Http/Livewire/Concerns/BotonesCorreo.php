@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Concerns;
 
 use App\Models\CorreoBoton;
+use App\Support\CorreoPropuestas;
 use App\Support\GraphMail;
 
 /** Botones propios de ✉ Correo (5-dic-2026): marcar leído, mover, reenviar o correo nuevo. Cada usuario ve y toca solo los suyos. */
@@ -17,6 +18,85 @@ trait BotonesCorreo
     public string $btTipo = '';
     public string $btPara = '';
     public string $btAsunto = '';
+
+    /** Tras pintar la pantalla: se repasan las carpetas de los botones (como mucho cada 12 h). */
+    public function aprenderPropuestas(): void
+    {
+        try {
+            CorreoPropuestas::cosechar($this->buzon(), $this->misBotones()->pluck('carpeta_id')->filter()->all());
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** El botón que se propone para cada correo: [id del correo => [botón, motivo]]. */
+    protected function propuestas(array $correos, $botones): array
+    {
+        $porCarpeta = [];
+        foreach ($botones as $b) {
+            if ($b->carpeta_id && $b->tipo !== 'nuevo') {
+                $porCarpeta[$b->carpeta_id] ??= $b;
+            }
+        }
+        if (! $porCarpeta || ! $correos) {
+            return [];
+        }
+        $p = CorreoPropuestas::para($this->buzon());
+        $out = [];
+        foreach ($correos as $c) {
+            $s = $p->sugerir((string) ($c['de'] ?? ''), (string) ($c['asunto'] ?? ''));
+            if ($s && isset($porCarpeta[$s['carpeta']])) {
+                $out[$c['id']] = ['boton' => $porCarpeta[$s['carpeta']], 'motivo' => $s['motivo']];
+            }
+        }
+
+        return $out;
+    }
+
+    protected function correoPorId(string $id): ?array
+    {
+        try {
+            return collect($this->listaActual($this->idsConConversacion()))->firstWhere('id', $id);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Aceptar la propuesta de un correo (de la lista o el abierto). Si el botón reenvía, solo abre el cuadro. */
+    public function aceptarPropuesta(string $id): void
+    {
+        $c = $this->correoPorId($id) ?? ($id === $this->sel ? $this->mensaje() : null);
+        $s = $c ? ($this->propuestas([['id' => $id] + $c], $this->misBotones()->get())[$id] ?? null) : null;
+        if (! $s) {
+            $this->aviso = 'No hay ninguna propuesta para ese correo.';
+
+            return;
+        }
+        $b = $s['boton'];
+        if ($b->tipo === 'reenviar') {
+            if ($id !== $this->sel) {
+                $this->seleccionar($id);
+            }
+            $this->abrirCorreo('reenvio', (string) $b->para, (string) $b->asunto, $b->id);
+
+            return;
+        }
+        if ($this->aplicarBoton($b, $id)) {
+            $this->aviso = '«'.$b->nombre.'»: hecho.';
+        }
+    }
+
+    /** ✕ en la propuesta del correo abierto. */
+    public function rechazarPropuesta(): void
+    {
+        abort_unless($this->sel, 422);
+        $m = $this->mensaje();
+        $s = $this->propuestas([['id' => $this->sel] + $m], $this->misBotones()->get())[$this->sel] ?? null;
+        if ($s) {
+            CorreoPropuestas::vetar($this->buzon(), $s['boton']->carpeta_id, $m['de']);
+            $this->aviso = 'No volveré a proponer «'.$s['boton']->nombre.'» para ese remitente.';
+        }
+    }
 
     protected function misBotones()
     {

@@ -1282,6 +1282,20 @@ class CorreoClaude extends Component
         $cerradas = $this->idsCerradas();
         $nPendientes = count(array_diff($idsConversacion, $cerradas));
         $nCerradas = count(array_intersect($idsConversacion, $cerradas));
+        $propuestas = [];
+        if (! $cerrado) {
+            try {
+                $enEntrada = ! $this->listaMezclada() && ($this->carpeta === 'inbox' || $this->carpeta === ($carpetas['inbox'] ?? null));
+                if ($enEntrada) {
+                    $propuestas = $this->propuestas($lista, $botones ?? $this->misBotones()->get());
+                    if ($m && $this->sel && ! isset($propuestas[$this->sel]) && ! in_array($this->sel, array_column($lista, 'id'), true)) {
+                        $propuestas += $this->propuestas([['id' => $this->sel] + $m], $this->misBotones()->get());
+                    }
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
         $sugerencias = $this->sugerencias();
         $botones = $this->misBotones()->get();
         $destinosBoton = [];
@@ -1295,6 +1309,6 @@ class CorreoClaude extends Component
             }
         }
 
-        return view('livewire.correo-claude', compact('cerradas', 'nPendientes', 'nCerradas', 'recientes', 'editorBorrador', 'buscandoEnTodo', 'sugerencias', 'botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
+        return view('livewire.correo-claude', compact('propuestas', 'cerradas', 'nPendientes', 'nCerradas', 'recientes', 'editorBorrador', 'buscandoEnTodo', 'sugerencias', 'botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
     }
 }

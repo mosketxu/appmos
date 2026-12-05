@@ -522,6 +522,43 @@ class CorreoClaudeTest extends TestCase
         $c = Livewire::test(CorreoClaude::class)->call('alternarConv')->call('irACarpeta', 'FD')->assertSee('Borrador sin conversación')->assertSet('sel', 'BOR1')->assertSee('Editar y enviar');
     }
 
+    public function test_propone_el_boton_solo_cuando_esta_claro_y_respeta_el_rechazo(): void
+    {
+        $P = \App\Support\CorreoPropuestas::class;
+        $d = ['m' => ['A' => [['x@prov.test', $P::normalizar('Factura alquiler octubre 2026')], ['x@prov.test', ''], ['yo@suma.test', '']], 'B' => [['otro@gmail.com', ''], ['jefe@suma.test', '']]], 'vetos' => []];
+        $s = $P::desde($d, 'yo@suma.test');
+        $this->assertSame('A', $s->sugerir('nadie@z.test', 'RE: Factura alquiler noviembre 2027')['carpeta']);   // por el asunto
+        $this->assertSame('A', $s->sugerir('x@prov.test', 'otra cosa')['carpeta']);                            // por el remitente
+        $this->assertNull($s->sugerir('jefe@suma.test', 'hola'));                                              // un solo correo no basta
+        $this->assertNull($s->sugerir('nuevo@gmail.com', 'hola'));
+        $d['vetos'] = [md5('x@prov.test|A')];
+        $this->assertNull($P::desde($d, 'yo@suma.test')->sugerir('x@prov.test', 'otra cosa'));
+    }
+
+    public function test_la_propuesta_se_ve_en_la_bandeja_y_al_aceptarla_mueve(): void
+    {
+        $tmp = sys_get_temp_dir().'/correo_prop_'.uniqid();
+        mkdir($tmp.'/app/confidencialidad', 0700, true);
+        mkdir($tmp.'/framework/views', 0700, true);
+        touch($tmp.'/app/confidencialidad/.cifrado');
+        $antes = storage_path();
+        $this->app->useStoragePath($tmp);
+        try {
+            $u = $this->adminUser();
+            $this->actingAs($u);
+            Http::fake(['*mailFolders/F2/messages*' => Http::response(['value' => [['from' => ['emailAddress' => ['address' => 'p@example.test']], 'subject' => 'a'], ['from' => ['emailAddress' => ['address' => 'p@example.test']], 'subject' => 'b']]])]);
+            \App\Models\CorreoBoton::create(['user_id' => $u->id, 'nombre' => 'Proveedores', 'carpeta_id' => 'F2', 'carpeta' => 'Clientes']);
+            $c = Livewire::test(CorreoClaude::class)->call('aprenderPropuestas')->call('seleccionar', 'AAA')->assertSee('Propuesta por el remitente');
+            Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/move'));
+            $c->call('aceptarPropuesta', 'AAA')->assertSee('«Proveedores»: hecho.');
+            Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/AAA/move') && $r['destinationId'] === 'F2');
+            $c->call('seleccionar', 'AAA')->call('rechazarPropuesta')->assertDontSee('Propuesta por el remitente');
+        } finally {
+            $this->app->useStoragePath($antes);
+            \Illuminate\Support\Facades\File::deleteDirectory($tmp);
+        }
+    }
+
     public function test_el_boton_de_dictar_acompana_a_los_cuadros_de_texto(): void
     {
         $this->actingAs($this->adminUser());
