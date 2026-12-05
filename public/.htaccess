@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Las facturas emitidas nunca se sirven directas del disco: pasan por la aplicación, que exige sesión (5-dic-2026)
+    RewriteRule ^/*storage/+facturas(/|$) index.php [L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

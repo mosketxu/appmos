@@ -228,6 +228,8 @@ Route::middleware(['auth:sanctum', 'verified', 'activo'])->group(function () {
         Route::get('facturacion/prefacturas', [FacturacionController::class,'prefacturas'])->name('facturacion.prefacturas');
         Route::get('facturacion/prefacturas/{entidad}/entidad', [FacturacionController::class,'prefacturasentidad'])->name('facturacion.prefacturasentidad');
         Route::resource('facturacion', FacturacionController::class);
+        // PDF de facturas emitidas: llega aquí por public/.htaccess (nunca directo desde el disco)
+        Route::get('/storage/facturas/{ruta}', [\App\Http\Controllers\FacturaPdfController::class, 'ver'])->where('ruta', '.*')->name('facturacion.fichero');
         Route::resource('facturaciondetalle', FacturacionDetalleController::class);
         Route::resource('facturaciondetalleconcepto', FacturacionDetalleConceptoController::class);
         Route::get('facturacionconcepto/{entidad}',[FacturacionConceptoController::class,'conceptosentidad'])->name('facturacionconcepto.entidad');
