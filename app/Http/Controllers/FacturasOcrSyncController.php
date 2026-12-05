@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 class FacturasOcrSyncController extends Controller
 {
     /** Subcarpetas de la carpeta de datos que no hace falta llevar al PC (se regeneran). */
-    protected const NO_LLEVAR = ['_texto', '_cola', '_miniaturas', 'Entrada'];
+    protected const NO_LLEVAR = ['_texto', '_cola', '_miniaturas', 'Entrada', '_borradas'];
 
     protected function autorizar(Request $r): void
     {
@@ -158,7 +158,16 @@ class FacturasOcrSyncController extends Controller
             }
         }
 
-        return response()->json(['raiz' => '{OneDrive}', 'ficheros' => $ficheros, 'originales' => $originales, 'entrada' => $entrada]);
+        // Duplicadas borradas desde la pantalla (5-dic-2026): el PC borra su copia solo si está en la misma ruta y es idéntica (SHA-256)
+        $borrados = [];
+        foreach (json_decode((string) @file_get_contents(FacturasOcr::rutaDatos($dir).'/borradas.json'), true) ?: [] as $b) {
+            $ruta = (string) ($b['ruta'] ?? '');
+            if ($ruta !== '' && str_starts_with($ruta, $raiz.'/') && ! empty($b['sha256'])) {
+                $borrados[] = ['ruta' => substr($ruta, strlen($raiz) + 1), 'sha256' => $b['sha256']];
+            }
+        }
+
+        return response()->json(['raiz' => '{OneDrive}', 'ficheros' => $ficheros, 'originales' => $originales, 'entrada' => $entrada, 'borrados' => $borrados]);
     }
 
     public function archivo(Request $r, string $cliente)

@@ -248,12 +248,27 @@
                             </tbody>
                         </table>
                     @elseif ($vista === 'duplicadas')
+                        @if ($duplicadas)
+                            <div class="flex items-center gap-2 p-2 border-b border-gray-200 text-xs text-gray-500 focr-barra-fija">
+                                <button type="button" wire:click='$set("marcadasDuplicadas", @json(array_values(array_column($duplicadas, "id"))))' class="focr-btn b-gris" style="padding:.15rem .6rem; font-size:.8rem">☑ Marcar todas</button>
+                                @if ($marcadasDuplicadas)
+                                    <button type="button" wire:click="borrarDuplicadas" wire:loading.attr="disabled" wire:target="borrarDuplicadas"
+                                            wire:confirm="¿Seguro que quieres BORRAR los PDF de las {{ count($marcadasDuplicadas) }} duplicadas marcadas? Se borran de la carpeta Duplicadas del servidor y del OneDrive del PC."
+                                            class="focr-btn" style="padding:.15rem .7rem; font-size:.8rem; background:#dc2626; color:#fff">
+                                        <span wire:loading.remove wire:target="borrarDuplicadas">🗑 Borrar las {{ count($marcadasDuplicadas) }} marcadas</span>
+                                        <span wire:loading wire:target="borrarDuplicadas">Borrando…</span>
+                                    </button>
+                                    <button type="button" wire:click="$set('marcadasDuplicadas', [])" class="focr-btn b-gris" style="padding:.15rem .5rem; font-size:.75rem">Desmarcar</button>
+                                @endif
+                            </div>
+                        @endif
                         <table class="focr-tabla">
-                            <thead><tr><th>Proveedor</th><th>Nº factura</th><th>F. factura</th><th style="text-align:right">Total</th><th>Motivo</th><th>Fichero (en Duplicadas)</th><th>Cuándo</th><th></th></tr></thead>
+                            <thead><tr><th></th><th>Proveedor</th><th>Nº factura</th><th>F. factura</th><th style="text-align:right">Total</th><th>Motivo</th><th>Fichero (en Duplicadas)</th><th>Cuándo</th><th></th></tr></thead>
                             <tbody>
                             @foreach ($duplicadas as $f)
                                 @php $d = $f['datos'] ?? []; @endphp
                                 <tr wire:key="d-{{ $f['id'] }}">
+                                    <td><input type="checkbox" value="{{ $f['id'] }}" wire:model.live="marcadasDuplicadas"></td>
                                     @php $provTxt = trim(($d['cuenta'] ?? '').' '.($d['proveedor'] ?? '')); @endphp
                                     <td><div class="focr-cut" style="max-width:14rem" title="{{ $provTxt }}">{{ $provTxt }}</div> @if (($d['tipo'] ?? 'R') === 'E') <span class="focr-chip c-ok" title="Factura emitida: cliente, pestaña Emitidas del plugin">emitida</span> @endif</td>
                                     <td>{{ $d['su_factura'] ?? '' }}</td>
@@ -266,7 +281,8 @@
                                     </td>
                                     <td class="text-xs" style="white-space:nowrap">{{ $f['duplicada_el'] ?? '' }}</td>
                                     <td style="white-space:nowrap"><button type="button" wire:click="reabrir('{{ $f['id'] }}')" class="focr-btn b-gris" style="padding:.15rem .45rem; font-size:.72rem" title="No es duplicada: vuelve a la carpeta de la que se leyó y a pendientes">↺ No dup.</button>
-                                        <button type="button" wire:click="quitarDeLista('{{ $f['id'] }}')" class="focr-btn b-gris" style="padding:.15rem .45rem; font-size:.72rem" title="Quitarla de la lista (el PDF sigue en Duplicadas)">✕</button></td>
+                                        <button type="button" wire:click="quitarDeLista('{{ $f['id'] }}')" class="focr-btn b-gris" style="padding:.15rem .45rem; font-size:.72rem" title="Quitarla de la lista (el PDF sigue en Duplicadas)">✕</button>
+                                        <button type="button" wire:click="borrarDuplicadas('{{ $f['id'] }}')" wire:confirm="¿Seguro que quieres BORRAR el PDF {{ basename($f['ruta']) }}? Se borra de la carpeta Duplicadas del servidor y del OneDrive del PC." class="focr-btn b-gris" style="padding:.15rem .45rem; font-size:.72rem; color:#dc2626" title="Borrar el PDF (servidor y OneDrive del PC)">🗑</button></td>
                                 </tr>
                             @endforeach
                             </tbody>

@@ -2890,6 +2890,29 @@ class FacturasOcr extends Component
         }
     }
 
+    /** Duplicadas marcadas en la pestaña Duplicadas (casillas) para borrarlas de una vez. */
+    public array $marcadasDuplicadas = [];
+
+    /**
+     * Borra duplicadas (5-dic-2026): una ($id) o las marcadas. El PDF sale de la carpeta Duplicadas del servidor (papelera del servidor
+     * 30 días) y se pide al PC que borre su copia de OneDrive si es idéntica (facturas_ocr.py borrar_duplicadas + h_facturasocr_sync).
+     */
+    public function borrarDuplicadas(?string $id = null): void
+    {
+        $ids = array_values(array_filter($id !== null ? [$id] : $this->marcadasDuplicadas, fn ($i) => is_string($i) && preg_match('/^[0-9a-f]{6,}$/', $i)));
+        $this->marcadasDuplicadas = [];
+        if (! $ids) {
+            return;
+        }
+        $this->salida = '';
+        $ok = $this->ejecutar(['borrar_duplicadas', implode(',', $ids)], 300, 'Borrar duplicadas', false);
+        $lineas = array_values(array_filter(array_map('trim', explode("\n", $this->salida)), fn ($l) => str_contains($l, 'borradas') || str_starts_with($l, 'No se ha podido')));
+        if ($ok) {
+            $this->enviarAlPc();
+        }
+        $this->dispatch('proceso-terminado', mensaje: ($ok ? '🗑 ' : '⚠️ ').($lineas ? implode("\n", $lineas) : trim($this->salida)));
+    }
+
     /** Validadas marcadas en el listado (casillas) para retroceder varias a la vez sin abrirlas. */
     public array $marcadasValidadas = [];
 
