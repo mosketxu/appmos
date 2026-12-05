@@ -56,7 +56,14 @@
                 @endif
                 <div class="px-2 py-1 border-b">
                     <button type="button" wire:click="alternarConv" class="w-full px-2 py-1 text-xs text-left rounded border {{ $soloConv ? 'bg-indigo-100 border-indigo-300 font-semibold text-indigo-800' : 'hover:bg-gray-50' }}"
-                            title="Muestra solo los correos con los que has hablado con Claude, estén en la carpeta que estén">💬 Solo con conversación con Claude ({{ $soloConv ? count($lista) : count($idsConversacion) }}){{ $soloConv ? ' ✓' : '' }}</button>
+                            title="Muestra solo los correos con los que has hablado con Claude, estén en la carpeta que estén">💬 Solo con conversación con Claude ({{ $soloConv ? count($lista) : $nPendientes }}){{ $soloConv ? ' ✓' : '' }}</button>
+                    @if ($soloConv)
+                        <div class="flex gap-1 mt-1">
+                            @foreach (['pendientes' => 'Pendientes ('.$nPendientes.')', 'cerradas' => 'Cerradas ('.$nCerradas.')', 'todas' => 'Todas ('.count($idsConversacion).')'] as $k => $texto)
+                                <button type="button" wire:key="ver-{{ $k }}" wire:click="verConversaciones('{{ $k }}')" class="flex-1 px-1 py-0.5 text-xs border rounded {{ $convVer === $k ? 'bg-indigo-600 text-white' : 'hover:bg-gray-50' }}">{{ $texto }}</button>
+                            @endforeach
+                        </div>
+                    @endif
                     @if ($soloConv)<div class="mt-1 text-xs text-gray-500">{{ count($idsConversacion) }} {{ count($idsConversacion) === 1 ? 'conversación guardada' : 'conversaciones guardadas' }}; las carpetas de la izquierda son solo las que tienen alguna. @if ($convCarpeta !== '')<button type="button" wire:click="$set('convCarpeta','')" class="text-indigo-600 underline">Ver de todas las carpetas</button>@endif</div>@endif
                 </div>
                 @if ($marcados)
@@ -89,12 +96,16 @@
                                     @endif
                                 </span>
                             </div>
+                            @if (in_array($c['id'], $idsConversacion, true))
+                                @php $cerrada = in_array($c['id'], $cerradas, true); @endphp
+                                <button type="button" wire:key="cer-{{ md5($c['id']) }}" wire:click.stop="alternarCerrada('{{ $c['id'] }}')" class="float-right px-1 ml-1 text-xs border rounded {{ $cerrada ? 'bg-green-100 border-green-300 text-green-800' : 'bg-white text-gray-500' }}" title="{{ $cerrada ? 'Conversación cerrada: pulsa para volver a dejarla pendiente' : 'Marcar la conversación como cerrada' }}">{{ $cerrada ? '☑ Cerrada' : '☐ Cerrada' }}</button>
+                            @endif
                             <div class="text-xs truncate {{ $c['leido'] ? 'text-gray-600' : 'font-semibold text-blue-700' }}">@if (in_array($c['id'], $idsConversacion, true))💬 @endif@if ($c['adjuntos'])📎 @endif{{ $c['asunto'] ?: '(sin asunto)' }}</div>
                             @if (! empty($c['carpeta']))<div class="text-xs text-indigo-600 truncate">📁 {{ $c['carpeta'] }}</div>@endif
                             <div class="text-xs text-gray-400 truncate">{{ $c['extracto'] }}</div>
                         </div>
                     @empty
-                        <div class="p-4 text-sm text-gray-400">{{ $soloConv ? 'Todavía no hay correos con conversación con Claude (o no se encuentran).' : ($busqueda ? 'No hay correos con ese texto.' : 'Sin correos.') }}</div>
+                        <div class="p-4 text-sm text-gray-400">{{ $soloConv ? (['pendientes' => 'No hay conversaciones pendientes.', 'cerradas' => 'No hay conversaciones cerradas.', 'todas' => 'Todavía no hay correos con conversación con Claude (o no se encuentran).'][$convVer]) : ($busqueda ? 'No hay correos con ese texto.' : 'Sin correos.') }}</div>
                     @endforelse
                     @if (! $soloConv && count($lista) >= $max && $max < 200)
                         <button type="button" wire:click="masCorreos" class="block w-full p-2 text-sm text-indigo-700 hover:bg-indigo-50">Cargar más…</button>
@@ -177,6 +188,12 @@
             <div class="bg-white border rounded shadow-sm" style="min-width:0; overflow-y:auto; overflow-x:hidden; overflow-wrap:anywhere; height:calc(100vh - 13.5rem); min-height:22rem">
                 <div class="p-3">
                     <div class="mb-2 text-sm font-semibold text-gray-700">🤖 Qué hacer con este correo</div>
+                    @if ($m && $sel && in_array($sel, $idsConversacion, true))
+                        <label class="flex items-center gap-2 p-2 mb-2 text-sm border rounded cursor-pointer {{ in_array($sel, $cerradas, true) ? 'bg-green-100 border-green-300' : 'bg-gray-50' }}">
+                            <input type="checkbox" wire:key="chk-cerrada-{{ md5($sel) }}-{{ in_array($sel, $cerradas, true) ? 1 : 0 }}" wire:click="alternarCerrada('{{ $sel }}')" @checked(in_array($sel, $cerradas, true)) class="border-gray-300 rounded">
+                            Conversación cerrada
+                        </label>
+                    @endif
                     @if (! $m)
                         <div class="text-sm text-gray-400">Primero elige un correo.</div>
                     @elseif (! $doc || $doc->estado === 'error')

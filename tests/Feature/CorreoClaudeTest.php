@@ -481,6 +481,22 @@ class CorreoClaudeTest extends TestCase
         $this->assertSame(['___Fashion 2026', '___Suma 2026', '__Buxdel 2026', '_Financiero y gral 2026', 'Audit 2026', 'Fras 2026', 'Traspaso'], $n);
     }
 
+    public function test_conversaciones_cerradas_se_ocultan_se_filtran_y_se_reabren(): void
+    {
+        $u = $this->adminUser();
+        $this->actingAs($u);
+        Http::fake(['*messages/BBB?$select=id,subject,from,receivedDateTime*' => Http::response(['id' => 'BBB', 'subject' => 'Conversación B', 'parentFolderId' => 'F1', 'receivedDateTime' => '2026-11-19T11:00:00Z', 'isRead' => true])]);
+        $t = \App\Models\TodoTarea::create(['titulo' => 'x', 'creador_id' => $u->id]);
+        $d = ConfidencialidadDoc::create(['user_id' => $u->id, 'estado' => 'listo', 'correo_id' => 'BBB', 'tarea_id' => $t->id]);
+        $c = Livewire::test(CorreoClaude::class)->call('alternarConv')->assertSee('Pendientes (1)')->assertSet('sel', 'BBB');
+        $c->call('alternarCerrada', 'BBB')->assertSee('Pendientes (0)')->assertSee('Cerradas (1)')->assertSee('No hay conversaciones pendientes');
+        $this->assertTrue($d->fresh()->cerrada);
+        $c->call('verConversaciones', 'cerradas')->assertSet('sel', 'BBB')->assertSee('☑ Cerrada');
+        $this->assertSame('cerradas', $u->fresh()->correo_conv_ver);
+        $c->call('alternarCerrada', 'BBB')->assertSee('Pendientes (1)');
+        $this->assertFalse($d->fresh()->cerrada);
+    }
+
     public function test_el_boton_de_dictar_acompana_a_los_cuadros_de_texto(): void
     {
         $this->actingAs($this->adminUser());

@@ -23,6 +23,7 @@ class CorreoClaude extends Component
     use BotonesCorreo, SeleccionCorreo, WithFileUploads;
 
     public string $busqueda = '';
+    public string $convVer = 'pendientes';   // en «solo con conversación»: pendientes | cerradas | todas
     public bool $enTodo = true;          // al buscar: en todo el buzón (si no, solo en la carpeta abierta)
     public int $max = 40;
     public ?string $sel = null;
@@ -85,6 +86,8 @@ class CorreoClaude extends Component
     {
         abort_unless(auth()->user()?->can('correo.ver'), 403);
         $this->soloConv = (bool) auth()->user()->correo_solo_conv;   // se entra como se dejó: con el filtro de conversaciones no se carga la bandeja entera
+        $ver = (string) auth()->user()->correo_conv_ver;
+        $this->convVer = in_array($ver, ['pendientes', 'cerradas', 'todas'], true) ? $ver : 'pendientes';
     }
 
     /**
@@ -131,6 +134,59 @@ class CorreoClaude extends Component
         $this->aviso = '';
     }
 
+    /** Correos cuyas conversaciones están todas marcadas como cerradas. */
+    protected function idsCerradas(): array
+    {
+        $mias = fn () => ConfidencialidadDoc::where('user_id', auth()->id())->whereNotNull('correo_id')->whereNotNull('tarea_id');
+
+        return array_values(array_diff($mias()->where('cerrada', true)->pluck('correo_id')->unique()->all(), $mias()->where('cerrada', false)->pluck('correo_id')->all()));
+    }
+
+    /** De los correos con conversación, los que tocan según se esté viendo pendientes, cerradas o todas. */
+    protected function idsSegunEstado(array $ids): array
+    {
+        if ($this->convVer === 'todas') {
+            return $ids;
+        }
+        $cerradas = $this->idsCerradas();
+
+        return array_values($this->convVer === 'cerradas' ? array_intersect($ids, $cerradas) : array_diff($ids, $cerradas));
+    }
+
+    public function verConversaciones(string $cuales): void
+    {
+        abort_unless(in_array($cuales, ['pendientes', 'cerradas', 'todas'], true), 422);
+        $this->cerrarRespuesta();
+        $this->limpiarMarcas();
+        $this->convVer = $cuales;
+        auth()->user()->forceFill(['correo_conv_ver' => $cuales])->save();
+        $this->convCarpeta = '';
+        $this->sel = null;
+        $this->autoPrimero = true;
+        $this->aviso = '';
+    }
+
+    /** Marca (o desmarca) como cerrada la conversación con Claude de un correo. */
+    public function alternarCerrada(string $id): void
+    {
+        $docs = ConfidencialidadDoc::where('user_id', auth()->id())->where('correo_id', $id);
+        abort_unless((clone $docs)->whereNotNull('tarea_id')->exists(), 422);
+        $cerrar = ! in_array($id, $this->idsCerradas(), true);
+        $sale = $this->soloConv && $this->convVer !== 'todas' && $id === $this->sel && ! $this->hayTextoEscrito();       // va a desaparecer de la lista que se está viendo
+        $siguiente = $sale ? $this->siguienteTras([$id]) : null;
+        $docs->toBase()->update(['cerrada' => $cerrar]);                // sin tocar updated_at: no altera el orden
+        if ($sale) {
+            if ($siguiente !== null) {
+                $this->seleccionar($siguiente);
+            } else {
+                $this->cerrarRespuesta();
+                $this->sel = null;
+                $this->autoPrimero = true;
+            }
+        }
+        $this->aviso = $cerrar ? 'Conversación cerrada.' : 'Conversación abierta de nuevo (pendiente).';
+    }
+
     /** Ids de los correos de este usuario con conversación con Claude (hay una petición hecha), los últimos primero. */
     protected function idsConConversacion(): array
     {
@@ -143,7 +199,7 @@ class CorreoClaude extends Component
     {
         $b = $this->buzon();
         $out = [];
-        foreach (array_slice($ids, 0, 80) as $id) {
+        foreach (array_slice($this->idsSegunEstado($ids), 0, 80) as $id) {
             $r = $this->cache()->remember('correo_claude_res_'.md5($this->v().$b.$id), 120, fn () => GraphMail::resumen($b, $id) ?? ['_falta' => true]);
             if (! empty($r['_falta'])) {
                 $r = $this->reencontrar($id);          // su id ya no vale (lo movieron/borraron fuera de Appmos): se busca por asunto y se actualiza
@@ -963,6 +1019,9 @@ class CorreoClaude extends Component
         }
         $this->capturasPendientes = [];
         Conf::pedirAClaude($d, auth()->user(), $texto);
+        if ($d->correo_id) {                    // si se le vuelve a pedir algo, la conversación vuelve a estar pendiente
+            ConfidencialidadDoc::where('user_id', auth()->id())->where('correo_id', $d->correo_id)->toBase()->update(['cerrada' => false]);
+        }
         $this->instruccion = '';
         $this->aviso = $nueva ? 'Petición enviada. Claude la recoge enseguida (suele tardar menos de un minuto); la respuesta sale aquí.' : 'Indicación enviada a Claude.';
     }
@@ -1158,6 +1217,9 @@ class CorreoClaude extends Component
             }
         }
         $buscandoEnTodo = $this->busquedaGlobal();
+        $cerradas = $this->idsCerradas();
+        $nPendientes = count(array_diff($idsConversacion, $cerradas));
+        $nCerradas = count(array_intersect($idsConversacion, $cerradas));
         $sugerencias = $this->sugerencias();
         $botones = $this->misBotones()->get();
         $destinosBoton = [];
@@ -1171,6 +1233,6 @@ class CorreoClaude extends Component
             }
         }
 
-        return view('livewire.correo-claude', compact('recientes', 'editorBorrador', 'buscandoEnTodo', 'sugerencias', 'botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
+        return view('livewire.correo-claude', compact('cerradas', 'nPendientes', 'nCerradas', 'recientes', 'editorBorrador', 'buscandoEnTodo', 'sugerencias', 'botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
     }
 }
