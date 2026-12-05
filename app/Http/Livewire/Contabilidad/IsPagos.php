@@ -153,13 +153,20 @@ class IsPagos extends Component
             $pyg = collect(glob($dir.'/'.$this->ejercicio.'/fuentes/pyg202.*') ?: [])->reject(fn ($x) => str_ends_with($x, '.origen.txt'))->first();
             $ajf = $dir.'/'.$this->ejercicio.'/ajustes202.json';
             $aj = is_file($ajf) ? (json_decode((string) file_get_contents($ajf), true) ?: []) : [];
-            // CNAE (5-dic-2026): si no se ha escrito nada, el guardado para este 202 o, si no hay, el de Entidades (el primer código de 4 cifras)
-            $cnaeEnt = preg_match('/\b(\d{4})\b/', (string) $f->cnae, $mm) ? $mm[1] : '';
-            if (trim((string) ($this->cnae[$f->id] ?? '')) === '' && ($pre = (string) ($aj['cnae'] ?? '') ?: $cnaeEnt) !== '') {
+            // CNAE (5-dic-2026): el del 202 1P presentado este ejercicio (PDF del Seguimiento) manda y, si no coincide, se corrige en Entidades.
+            // En la casilla, si no se ha escrito nada: lo guardado para este 202, si no el del 1P y si no el de Entidades.
+            $cnaeEnt = \App\Support\Cnae202::deEntidad($f->cnae);
+            $cnaeP1 = \App\Support\Cnae202::delP1((int) $f->id, (int) $this->ejercicio);
+            $cnaeCambiado = null;
+            if ($cnaeP1 && $cnaeP1 !== $cnaeEnt) {
+                $cnaeCambiado = \App\Support\Cnae202::sincronizarEntidad((int) $f->id, $cnaeP1);
+                $cnaeEnt = $cnaeP1;
+            }
+            if (trim((string) ($this->cnae[$f->id] ?? '')) === '' && ($pre = (string) ($aj['cnae'] ?? '') ?: ($cnaeP1 ?: $cnaeEnt)) !== '') {
                 $this->cnae[$f->id] = $pre;
             }
             $out[] = [
-                'cnaeEntidad' => $cnaeEnt,
+                'cnaeEntidad' => $cnaeEnt, 'cnaeP1' => $cnaeP1, 'cnaeCambiado' => $cnaeCambiado,
                 'tienePyg' => (bool) $pyg, 'fechaPyg' => $pyg ? date('d/m/Y', filemtime($pyg)) : null,
                 'ajustes' => $aj,
                 'id' => $f->id, 'entidad' => $f->entidad, 'nif' => $nif, 'estado' => $estado,

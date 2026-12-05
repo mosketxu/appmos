@@ -113,7 +113,9 @@
                                 </td>
                                 <td class="px-3 py-2">
                                     <input type="text" wire:model="cnae.{{ $c['id'] }}" maxlength="4" placeholder="{{ $r['cnae'] ?? '' }}" class="w-16 text-sm border-gray-300 rounded-md shadow-sm"
-                                        title="{{ $c['cnaeEntidad'] !== '' ? 'CNAE en Entidades: '.$c['cnaeEntidad'] : 'Sin CNAE en Entidades' }}">
+                                        title="{{ $c['cnaeP1'] ? 'CNAE del 202 1P presentado: '.$c['cnaeP1'].' · ' : '' }}{{ $c['cnaeEntidad'] !== '' ? 'CNAE en Entidades: '.$c['cnaeEntidad'] : 'Sin CNAE en Entidades' }}">
+                                    @if ($c['cnaeP1'])<div class="text-xs text-gray-500">del 1P</div>@endif
+                                    @if ($c['cnaeCambiado'])<div class="text-xs text-indigo-700">Entidades corregido ({{ $c['cnaeCambiado'] }} → {{ $c['cnaeP1'] }})</div>@endif
                                     @if ($c['cnaeEntidad'] === '')<div class="text-xs text-gray-400">sin CNAE en Entidades</div>
                                     @elseif (($cnae[$c['id']] ?? '') !== $c['cnaeEntidad'])<div class="text-xs text-amber-700" title="El de esta casilla es el que va al 202">Entidades: {{ $c['cnaeEntidad'] }}</div>@endif
                                 </td>
