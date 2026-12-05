@@ -112,7 +112,10 @@
                                     </details>
                                 </td>
                                 <td class="px-3 py-2">
-                                    <input type="text" wire:model="cnae.{{ $c['id'] }}" maxlength="4" placeholder="{{ $r['cnae'] ?? '' }}" class="w-16 text-sm border-gray-300 rounded-md shadow-sm">
+                                    <input type="text" wire:model="cnae.{{ $c['id'] }}" maxlength="4" placeholder="{{ $r['cnae'] ?? '' }}" class="w-16 text-sm border-gray-300 rounded-md shadow-sm"
+                                        title="{{ $c['cnaeEntidad'] !== '' ? 'CNAE en Entidades: '.$c['cnaeEntidad'] : 'Sin CNAE en Entidades' }}">
+                                    @if ($c['cnaeEntidad'] === '')<div class="text-xs text-gray-400">sin CNAE en Entidades</div>
+                                    @elseif (($cnae[$c['id']] ?? '') !== $c['cnaeEntidad'])<div class="text-xs text-amber-700" title="El de esta casilla es el que va al 202">Entidades: {{ $c['cnaeEntidad'] }}</div>@endif
                                 </td>
                                 <td class="px-3 py-2 text-right whitespace-nowrap">{{ $euros($r['cuota_is'] ?? null) }}</td>
                                 <td class="px-3 py-2 font-semibold text-right whitespace-nowrap">{{ $euros($r['a_ingresar'] ?? null) }}</td>

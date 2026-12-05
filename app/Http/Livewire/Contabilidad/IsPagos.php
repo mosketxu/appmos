@@ -135,7 +135,7 @@ class IsPagos extends Component
             ->when($this->clienteId !== 'todos', fn ($q) => $q->where('e.id', (int) $this->clienteId))
             ->whereNotNull('e.nif')->where('e.nif', '!=', '')
             ->orderBy('e.entidad')
-            ->get(['e.id', 'e.entidad', 'e.nif', 's.estado']);
+            ->get(['e.id', 'e.entidad', 'e.nif', 'e.cnae', 's.estado']);
         $out = [];
         foreach ($filas as $f) {
             $estado = $f->estado ?: 'sin';
@@ -152,9 +152,16 @@ class IsPagos extends Component
             $isPdf = $dir.'/'.($this->ejercicio - 1).'/fuentes/m200_presentado.pdf';
             $pyg = collect(glob($dir.'/'.$this->ejercicio.'/fuentes/pyg202.*') ?: [])->reject(fn ($x) => str_ends_with($x, '.origen.txt'))->first();
             $ajf = $dir.'/'.$this->ejercicio.'/ajustes202.json';
+            $aj = is_file($ajf) ? (json_decode((string) file_get_contents($ajf), true) ?: []) : [];
+            // CNAE (5-dic-2026): si no se ha escrito nada, el guardado para este 202 o, si no hay, el de Entidades (el primer código de 4 cifras)
+            $cnaeEnt = preg_match('/\b(\d{4})\b/', (string) $f->cnae, $mm) ? $mm[1] : '';
+            if (trim((string) ($this->cnae[$f->id] ?? '')) === '' && ($pre = (string) ($aj['cnae'] ?? '') ?: $cnaeEnt) !== '') {
+                $this->cnae[$f->id] = $pre;
+            }
             $out[] = [
+                'cnaeEntidad' => $cnaeEnt,
                 'tienePyg' => (bool) $pyg, 'fechaPyg' => $pyg ? date('d/m/Y', filemtime($pyg)) : null,
-                'ajustes' => is_file($ajf) ? (json_decode((string) file_get_contents($ajf), true) ?: []) : [],
+                'ajustes' => $aj,
                 'id' => $f->id, 'entidad' => $f->entidad, 'nif' => $nif, 'estado' => $estado,
                 'tieneIs' => is_file($isPdf), 'fechaIs' => is_file($isPdf) ? date('d/m/Y', filemtime($isPdf)) : null,
                 'tiene202' => is_file($dir.'/'.$this->ejercicio.'/fuentes/m202_anterior.pdf'),
