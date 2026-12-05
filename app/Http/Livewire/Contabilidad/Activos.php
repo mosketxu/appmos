@@ -639,19 +639,40 @@ class Activos extends Component
     protected function resumenMes($activos, string $periodo): array
     {
         $out = [];
+        $fichas = ActivoCuenta::where('entidad_id', $this->eid())->get()->keyBy('cuenta');
         foreach ($activos as $a) {
             $s = Amortizacion::situacion($a, $periodo);
             if (abs($s['cuota']) < 0.005) {
                 continue;
             }
-            $k = $a->cuenta.'|'.$a->cuenta_gasto.'|'.$a->cuenta_amort;
-            $out[$k] ??= ['cuenta' => $a->cuenta, 'nombre' => $a->cuenta_nombre, 'gasto' => $a->cuenta_gasto, 'amort' => $a->cuenta_amort, 'n' => 0, 'cuota' => 0.0];
+            // Si el activo no trae sus cuentas, valen las de «Cuentas y personal»
+            $gasto = $a->cuenta_gasto ?: ($fichas[$a->cuenta]->cuenta_gasto ?? null);
+            $amort = $a->cuenta_amort ?: ($fichas[$a->cuenta]->cuenta_amort ?? null);
+            $k = $a->cuenta.'|'.$gasto.'|'.$amort;
+            $out[$k] ??= ['cuenta' => $a->cuenta, 'nombre' => $a->cuenta_nombre, 'gasto' => $gasto, 'amort' => $amort, 'n' => 0, 'cuota' => 0.0];
             $out[$k]['n']++;
             $out[$k]['cuota'] = round($out[$k]['cuota'] + $s['cuota'], 2);
         }
         ksort($out);
 
         return array_values($out);
+    }
+
+    /** El asiento del mes como se teclea en SAGE: una línea al Debe por cada cuenta de gasto y una al Haber por cada amortización acumulada. */
+    protected function asiento(array $resumen): array
+    {
+        $debe = $haber = [];
+        foreach ($resumen as $x) {
+            $g = (string) $x['gasto'];
+            $debe[$g] ??= ['cuenta' => $g, 'concepto' => 'Dotación a la amortización', 'debe' => 0.0, 'haber' => 0.0];
+            $debe[$g]['debe'] = round($debe[$g]['debe'] + $x['cuota'], 2);
+            $h = $x['amort'] ?: '?'.$x['cuenta'];
+            $haber[$h] ??= ['cuenta' => (string) $x['amort'], 'concepto' => 'Amortización acumulada de '.trim($x['cuenta'].' '.$x['nombre']), 'debe' => 0.0, 'haber' => 0.0];
+            $haber[$h]['haber'] = round($haber[$h]['haber'] + $x['cuota'], 2);
+        }
+        ksort($debe);
+
+        return array_merge(array_values($debe), array_values($haber));
     }
 
     public function exportar()
@@ -699,16 +720,17 @@ class Activos extends Component
             $h->getColumnDimension($col($i))->setWidth(in_array($i, [3, 5]) ? 34 : 13);
         }
         $r = $libro->createSheet()->setTitle('Asiento '.substr($per, 5).'-'.$anio);
-        $res = [['Cuenta inmovilizado', 'Nombre', 'Cta. gasto (Debe)', 'Cta. amort. acum. (Haber)', 'Activos', 'Dotación']];
-        foreach ($this->resumenMes($activos, $per) as $x) {
-            $res[] = [$x['cuenta'], $x['nombre'], $x['gasto'], $x['amort'], $x['n'], $x['cuota']];
+        $res = [['Cuenta', 'Concepto', 'Debe', 'Haber']];
+        foreach ($this->asiento($this->resumenMes($activos, $per)) as $x) {
+            $res[] = [$x['cuenta'] ?: 'SIN CUENTA', $x['concepto'], $x['debe'] ?: null, $x['haber'] ?: null];
         }
         $m = count($res);
-        $res[] = ['Total', null, null, null, null, "=SUM(F2:F$m)"];
+        $res[] = ['Total', null, "=SUM(C2:C$m)", "=SUM(D2:D$m)"];
         $r->fromArray($res, null, 'A1', true);
-        $r->getStyle('A1:F1')->getFont()->setBold(true);
-        $r->getStyle('F2:F'.($m + 1))->getNumberFormat()->setFormatCode('#,##0.00');
-        foreach (['A' => 20, 'B' => 28, 'C' => 18, 'D' => 26, 'E' => 10, 'F' => 16] as $c => $w) {
+        $r->getStyle('A1:D1')->getFont()->setBold(true);
+        $r->getStyle('A'.($m + 1).':D'.($m + 1))->getFont()->setBold(true);
+        $r->getStyle('C2:D'.($m + 1))->getNumberFormat()->setFormatCode('#,##0.00');
+        foreach (['A' => 14, 'B' => 62, 'C' => 16, 'D' => 16] as $c => $w) {
             $r->getColumnDimension($c)->setWidth($w);
         }
         $libro->setActiveSheetIndex(0);
@@ -750,7 +772,8 @@ class Activos extends Component
             'e' => $e, 'per' => $per, 'sit' => $sit, 'hay' => $todos->count(),
             'filtrados' => $filtrados, 'totales' => $totales,
             'cuentasFiltro' => $todos->pluck('cuenta_nombre', 'cuenta')->sortKeys(),
-            'resumen' => $this->vista === 'mes' ? $this->resumenMes($todos, $per) : [],
+            'resumen' => $resumen = $this->vista === 'mes' && $e ? $this->resumenMes($todos, $per) : [],
+            'asiento' => $this->asiento($resumen),
             'detalleMes' => $this->vista === 'mes' ? $todos->filter(fn ($a) => abs($sit[$a->id]['cuota']) >= 0.005)->values() : collect(),
             'yaNomina' => $e && ! empty($this->nomina) ? $this->yaActivada($e->id, $this->nomina['periodo'])->count() : 0,
         ]);

@@ -78,7 +78,7 @@ class ActivosTest extends TestCase
         $this->assertSame(1, Activo::count());
         $t->call('guardar', true);
         $this->assertSame(2, Activo::count());
-        $t->call('ir', 'mes')->assertSee('Asiento de dotación')->call('ir', 'ajustes')->assertSet('cuentas.0.cuenta', '217001')->call('ir', 'nomina')->call('ir', 'mayor')->call('exportar')->assertFileDownloaded();
+        $t->call('ir', 'mes')->assertSee('Asiento de amortización')->assertSee('falta')->call('ir', 'ajustes')->assertSet('cuentas.0.cuenta', '217001')->call('ir', 'nomina')->call('ir', 'mayor')->call('exportar')->assertFileDownloaded();
     }
 
     public function test_activar_la_nomina_reparte_y_no_duplica_sin_confirmar(): void

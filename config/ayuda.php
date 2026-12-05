@@ -330,7 +330,7 @@ HTML],
 <li><b>Importar Excel de amortización</b>: trae el histórico (modelo Durcal, hoja «Amortizacion») con sus cuotas tal cual. Volver a subirlo sustituye lo importado antes.</li>
 <li><b>Activar nómina</b>: eliges el mes y subes el Excel de nóminas; sale lo que se activa de cada empleado (devengado + SS de empresa, por su % en cada cuenta). Al dar de alta, queda fechado el día 28 y empieza a amortizar el mes siguiente. El fichero no se guarda.</li>
 <li><b>Desde el mayor</b>: cargos en cuentas 20x y 21x que aún no tienen activo; «Activar» rellena la ficha.</li>
-<li><b>Amortización del mes</b>: dotación por cuenta, con la cuenta de gasto y la de amortización acumulada. El botón <b>Excel</b> saca el cuadro del año y el resumen del mes.</li>
+<li><b>Amortización del mes</b>: el asiento tal como se mete en SAGE (Debe: gasto 68x; Haber: amortización acumulada 28x de cada inmovilizado). El botón <b>Excel</b> saca el cuadro del año y el resumen del mes.</li>
 <li><b>Cuentas y personal</b>: años de cada cuenta, sus cuentas 68x y 28x, y quién se activa y en qué porcentaje (se puede importar «personal.xlsx»).</li>
 </ul>
 <h4>Cálculo</h4>
