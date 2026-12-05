@@ -113,6 +113,30 @@ class GraphMail
         return $filas->sortByDesc('fecha')->values()->all();
     }
 
+    /** Busca en TODO el buzón (lectura): como recientes() más la carpeta de cada correo (carpetaId). */
+    public static function buscarTodo(string $buzon, string $texto, int $max = 40): array
+    {
+        $texto = trim(str_replace(['"', '\\'], ' ', $texto));
+        if ($texto === '') {
+            return [];
+        }
+        $url = 'users/'.rawurlencode($buzon).'/messages?$search="'.rawurlencode($texto).'"&$top='.$max.'&$select=id,subject,from,toRecipients,receivedDateTime,hasAttachments,isRead,bodyPreview,parentFolderId';
+
+        return collect(self::api('get', $url)['value'] ?? [])->map(fn ($m) => [
+            'id' => $m['id'], 'asunto' => $m['subject'] ?? '', 'de' => $m['from']['emailAddress']['address'] ?? '',
+            'nombre' => $m['from']['emailAddress']['name'] ?? ($m['from']['emailAddress']['address'] ?? ''),
+            'fecha' => $m['receivedDateTime'] ?? '', 'leido' => (bool) ($m['isRead'] ?? true), 'adjuntos' => (bool) ($m['hasAttachments'] ?? false),
+            'extracto' => mb_substr(trim(preg_replace('/\s+/u', ' ', $m['bodyPreview'] ?? '')), 0, 140), 'carpetaId' => $m['parentFolderId'] ?? '',
+            'para' => collect($m['toRecipients'] ?? [])->map(fn ($x) => ($x['emailAddress']['name'] ?? '') ?: ($x['emailAddress']['address'] ?? ''))->filter()->implode(', '),
+        ])->sortByDesc('fecha')->values()->all();
+    }
+
+    /** Sustituye el cuerpo de un borrador. */
+    public static function cuerpoBorrador(string $buzon, string $id, string $html): void
+    {
+        self::api('patch', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id), ['body' => ['contentType' => 'HTML', 'content' => $html]]);
+    }
+
     /** Direcciones usadas en el buzón (lectura) para autocompletar: destinatarios de lo enviado (peso 3) y remitentes de lo recibido (peso 1). @return array<int, array{0:string,1:string,2:int}> */
     public static function direccionesUsadas(string $buzon): array
     {

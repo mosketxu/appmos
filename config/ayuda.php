@@ -145,7 +145,8 @@ HTML],
 <li><b>Responder</b>: «↩ Responder» o «↩ Responder a todos» bajo el asunto. Revisa Para y CC, escribe (la firma y el correo original se añaden solos), adjunta ficheros si quieres y pulsa <b>Enviar…</b> y <b>Sí, enviar</b>. «Guardar en Borradores» lo deja en Outlook sin enviar. Lo que redacta Claude sigue sin enviarse nunca solo.</li>
 <li><b>✉ Nuevo correo</b> y <b>➜ Reenviar</b>. El texto admite negrita, listas, enlaces e <b>imágenes pegadas</b>. Al escribir en Para o CC salen <b>sugerencias</b>; la <b>✕</b> quita una para siempre.</li>
 <li>Al abrir un correo queda <b>leído</b>; «● No leído» lo devuelve. <b>Varios a la vez</b>: casillas, Ctrl+clic o Mayús+clic; luego Eliminar, Mover, Leídos, un botón propio o arrastrar. La tecla <b>Supr</b> elimina.</li>
-<li><b>Borradores</b>: «✉ Revisar y enviar» deja cambiar destinatarios y asunto y lo envía (el texto se cambia en Outlook).</li>
+<li><b>Borradores</b>: «✏ Editar y enviar» deja cambiar texto, destinatarios, asunto y adjuntos; «Guardar cambios» o «Enviar…».</li>
+<li><b>Buscar</b> mira en <b>todo el buzón</b> (cada resultado dice su carpeta); desmarca «En todo el buzón» para buscar solo en la carpeta abierta.</li>
 <li><b>Adjuntos</b>: la <b>⬇</b> de cada uno lo descarga (los correos adjuntos, como .eml); con varios, «⬇ Descargar todos».</li>
 <li>Al entrar o cambiar de carpeta se abre el <b>primer correo</b>; las <b>flechas ↑ ↓</b> pasan al anterior o siguiente (si no responden, pincha antes en la lista). Al mover o eliminar el abierto se pasa al siguiente.</li>
 <li><b>Botones propios</b> (fila de arriba, como los pasos rápidos de Outlook): actúan sobre el correo abierto (marcar leído, mover, reenviar) o abren un correo nuevo. Los que mandan correo siempre piden confirmación. Con <b>⚙ Botones</b> los creas, cambias, ordenas o borras.</li>

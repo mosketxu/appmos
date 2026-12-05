@@ -27,6 +27,11 @@ trait SeleccionCorreo
         $this->limpiarMarcas();
     }
 
+    public function updatedEnTodo(): void
+    {
+        $this->limpiarMarcas();
+    }
+
     public function alternarMarca(string $id): void
     {
         $this->marcados = in_array($id, $this->marcados, true) ? array_values(array_diff($this->marcados, [$id])) : array_slice([...$this->marcados, $id], -200);
@@ -101,7 +106,7 @@ trait SeleccionCorreo
     public function moverVarios(string $destino, bool $leer = true): void
     {
         abort_unless($destino !== '' && $this->marcados, 422);
-        if ($destino === $this->carpeta) {
+        if ($destino === $this->carpeta && ! $this->listaMezclada()) {
             return;
         }
         $ids = $this->marcados;
@@ -144,7 +149,7 @@ trait SeleccionCorreo
     /** Tecla Supr: los marcados o, si no hay, el abierto. En Elementos eliminados no hace nada (esta pantalla no borra del todo). */
     public function supr(): void
     {
-        if (! $this->soloConv && $this->carpeta === ($this->arbol()['eliminados'] ?? null)) {
+        if (! $this->listaMezclada() && $this->carpeta === ($this->arbol()['eliminados'] ?? null)) {
             return;
         }
         if ($this->marcados) {

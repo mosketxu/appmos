@@ -1,5 +1,5 @@
 {{-- Responder desde la pantalla (5-dic-2026). Enviar va en dos pasos en el servidor. --}}
-<div class="p-3 border-b bg-indigo-50" wire:key="resp-{{ md5($rModo.$rBoton.$sel) }}" style="max-height:65%; overflow-y:auto; flex-shrink:0">
+<div class="p-3 border-b bg-indigo-50" wire:key="resp-{{ md5($rModo.$rBoton.$sel) }}" style="{{ $rModo === 'borrador' ? 'flex:1; min-height:0' : 'max-height:65%; flex-shrink:0' }}; overflow-y:auto">
     <div class="flex items-center justify-between">
         <div class="text-sm font-semibold text-gray-700">{{ $rModo === 'borrador' ? '✉ Enviar este borrador' : ($rModo === 'nuevo' ? '✉ Correo nuevo' : ($rModo === 'reenvio' ? '➜ Reenviar (con sus adjuntos)' : ($rTodos ? '↩ Responder a todos' : '↩ Responder'))) }}</div>
         <button type="button" wire:click="cerrarRespuesta" wire:confirm="¿Descartar lo escrito?" class="text-xs text-gray-500 underline">Descartar</button>
@@ -35,7 +35,20 @@
             <input type="text" wire:model="rAsunto" class="w-full text-xs border-gray-300 rounded"></label>
     @endif
     @if ($rModo === 'borrador')
-        <div class="mt-1 text-xs text-gray-600">El texto se envía <b>tal como se ve abajo</b> (para cambiarlo, de momento, Outlook). Aquí puedes cambiar destinatarios y asunto y añadir adjuntos.</div>
+        @if ($editorBorrador !== null)
+            <div class="mt-1 bg-white border border-gray-300 rounded caja-editor" wire:ignore wire:key="editor-borrador-{{ md5($sel) }}">
+            <div class="flex gap-1 px-1 py-1 text-xs border-b barra-editor">
+                <button type="button" data-cmd="bold" class="px-2 border rounded" title="Negrita (Ctrl+B)"><b>N</b></button>
+                <button type="button" data-cmd="italic" class="px-2 border rounded" title="Cursiva (Ctrl+I)"><i>K</i></button>
+                <button type="button" data-cmd="underline" class="px-2 border rounded" title="Subrayado (Ctrl+U)"><u>S</u></button>
+                <button type="button" data-cmd="insertUnorderedList" class="px-2 border rounded" title="Lista con puntos">• Lista</button>
+                <button type="button" data-cmd="insertOrderedList" class="px-2 border rounded" title="Lista numerada">1. Lista</button>
+                <button type="button" data-cmd="createLink" class="px-2 border rounded" title="Poner un enlace al texto marcado">🔗</button>
+                <button type="button" data-cmd="removeFormat" class="px-2 border rounded" title="Quitar el formato">⌫ formato</button>
+            </div>
+                <iframe class="editor-borrador" sandbox="allow-same-origin" referrerpolicy="no-referrer" srcdoc="{{ $editorBorrador }}" title="Texto del borrador" style="width:100%; height:42vh; min-height:14rem; border:0; resize:vertical"></iframe>
+            </div>
+        @endif
     @else
         <div class="mt-1 bg-white border border-gray-300 rounded caja-editor" wire:ignore wire:key="editor-{{ md5($rModo.$rBoton.$sel) }}">
             <style>.editor-correo ul{list-style:disc;padding-left:1.5rem}.editor-correo ol{list-style:decimal;padding-left:1.5rem}.editor-correo a{color:#2563eb;text-decoration:underline}.editor-correo img{max-width:100%}.editor-correo:empty:before{content:attr(data-vacio);color:#9ca3af}</style>

@@ -23,6 +23,7 @@ class CorreoClaude extends Component
     use BotonesCorreo, SeleccionCorreo, WithFileUploads;
 
     public string $busqueda = '';
+    public bool $enTodo = true;          // al buscar: en todo el buzón (si no, solo en la carpeta abierta)
     public int $max = 40;
     public ?string $sel = null;
     public bool $autoPrimero = true;     // al entrar (o cambiar de carpeta) se abre el primer correo de la lista
@@ -249,7 +250,25 @@ class CorreoClaude extends Component
     {
         return $this->soloConv
             ? $this->listaConConversacion($idsConversacion)
-            : $this->cache()->remember($this->claveLista(), 30, fn () => GraphMail::recientes($this->buzon(), $this->max, $this->busqueda, $this->carpeta));
+            : $this->cache()->remember($this->claveLista(), 30, fn () => $this->busquedaGlobal() ? $this->buscarEnTodo() : GraphMail::recientes($this->buzon(), $this->max, $this->busqueda, $this->carpeta));
+    }
+
+    protected function busquedaGlobal(): bool
+    {
+        return ! $this->soloConv && $this->enTodo && trim($this->busqueda) !== '';
+    }
+
+    /** La lista mezcla correos de varias carpetas (búsqueda en todo el buzón o filtro de conversaciones). */
+    protected function listaMezclada(): bool
+    {
+        return $this->soloConv || $this->busquedaGlobal();
+    }
+
+    protected function buscarEnTodo(): array
+    {
+        $rutas = array_column($this->todasLasCarpetas(), 'ruta', 'id');
+
+        return array_map(fn ($c) => $c + ['carpeta' => $rutas[$c['carpetaId']] ?? ''], GraphMail::buscarTodo($this->buzon(), $this->busqueda, $this->max));
     }
 
     protected function idsDeLaLista(): array
@@ -284,7 +303,7 @@ class CorreoClaude extends Component
     public function moverId(string $destino, string $id, bool $leer = true): void
     {
         abort_unless($id !== '' && $destino !== '', 422);
-        if ($destino === $this->carpeta) {
+        if ($destino === $this->carpeta && ! $this->listaMezclada()) {
             return;                                   // soltarlo en la carpeta donde ya está
         }
         $siguiente = $id === $this->sel ? $this->siguienteTras([$id]) : null;
@@ -554,7 +573,7 @@ class CorreoClaude extends Component
     {
         abort_unless($this->respondiendo && ($this->sel || $this->rModo === 'nuevo'), 422);
         $texto = $this->rModo === 'respuesta' && ! str_contains($this->rHtml, '<img') ? 'required|string|min:2|max:20000' : 'nullable|string|max:20000';      // reenvío o correo nuevo pueden ir sin texto, como en Outlook
-        $this->validate(['rHtml' => 'nullable|string|max:4000000', 'rTexto' => $texto, 'rAsunto' => 'nullable|string|max:250', 'rPara' => 'required|string|max:2000', 'rCc' => 'nullable|string|max:2000', 'rSubidas.*' => 'file|max:12288'],
+        $this->validate(['rHtml' => 'nullable|string|max:'.($this->rModo === 'borrador' ? 8000000 : 4000000), 'rTexto' => $texto, 'rAsunto' => 'nullable|string|max:250', 'rPara' => 'required|string|max:2000', 'rCc' => 'nullable|string|max:2000', 'rSubidas.*' => 'file|max:12288'],
             ['rHtml.max' => 'El texto pesa demasiado: quita alguna imagen pegada y adjúntala como fichero.', 'rTexto.required' => 'Escribe la respuesta.', 'rTexto.min' => 'Escribe la respuesta.', 'rPara.required' => 'Falta el destinatario.', 'rSubidas.*.max' => 'Cada fichero puede pesar hasta 12 MB.']);
         $out = [];
         foreach (['rPara', 'rCc'] as $campo) {
@@ -592,10 +611,14 @@ class CorreoClaude extends Component
         } else {
             $html = GraphMail::html(rtrim($this->rTexto)."\n\n".$this->firma()).GraphMail::pieRgpd();
         }
-        if ($this->rModo === 'borrador') {                    // el borrador ya existe: solo destinatarios, asunto y adjuntos nuevos
+        if ($this->rModo === 'borrador') {                    // el borrador ya existe: destinatarios, asunto, texto si se ha editado y adjuntos nuevos
             $id = (string) $this->sel;
-            GraphMail::destinatarios($this->buzon(), $id, $para, $cc, trim($this->rAsunto), true);
             $imagenes = [];
+            if ($this->rHtml !== '') {
+                ['html' => $nuevoCuerpo, 'imagenes' => $imagenes] = CorreoHtml::reconstruir((string) GraphMail::mensaje($this->buzon(), $id)['html'], $this->rHtml);
+                GraphMail::cuerpoBorrador($this->buzon(), $id, $nuevoCuerpo);
+            }
+            GraphMail::destinatarios($this->buzon(), $id, $para, $cc, trim($this->rAsunto), true);
         } elseif ($this->rModo === 'nuevo') {
             $id = GraphMail::crearBorradorHtml($this->buzon(), $para, $cc, trim($this->rAsunto) ?: '(sin asunto)', $html);
         } else {
@@ -613,6 +636,15 @@ class CorreoClaude extends Component
         return $id;
     }
 
+    /** Tras cambiar un borrador, lo que estaba en caché de él ya no vale. */
+    protected function olvidarMensaje(): void
+    {
+        foreach (['correo_claude_msg_', 'correo_claude_img_', 'correo_claude_adj_'] as $k) {
+            $this->cache()->forget($k.md5($this->buzon().'|'.$this->sel));
+        }
+        Cache::forever('correo_claude_v', $this->v() + 1);
+    }
+
     public function guardarRespuesta(): void
     {
         if (($d = $this->validarRespuesta()) === null) {
@@ -625,6 +657,9 @@ class CorreoClaude extends Component
             $this->aviso = 'No se ha podido guardar el borrador. No se ha enviado nada.';
 
             return;
+        }
+        if ($this->rModo === 'borrador') {
+            $this->olvidarMensaje();
         }
         $this->cerrarRespuesta();
         $this->aviso = 'Guardado en Borradores de Outlook. No se ha enviado.';
@@ -691,7 +726,11 @@ class CorreoClaude extends Component
 
     protected function hayTextoEscrito(): bool
     {
-        return $this->respondiendo && $this->rModo !== 'borrador' && (trim($this->rTexto) !== '' || str_contains($this->rHtml, '<img'));
+        if ($this->respondiendo && $this->rModo === 'borrador') {
+            return $this->rHtml !== '';                 // solo si se ha tocado el texto
+        }
+
+        return $this->respondiendo && (trim($this->rTexto) !== '' || str_contains($this->rHtml, '<img'));
     }
 
     /** «✉ Nuevo» */
@@ -798,7 +837,7 @@ class CorreoClaude extends Component
 
     protected function claveLista(): string
     {
-        return 'correo_claude_lista_'.md5($this->v().'|'.$this->buzon().'|'.$this->carpeta.'|'.$this->max.'|'.mb_strtolower(trim($this->busqueda)));
+        return 'correo_claude_lista_'.md5($this->v().'|'.$this->buzon().'|'.$this->carpeta.'|'.$this->max.'|'.mb_strtolower(trim($this->busqueda)).'|'.(int) $this->enTodo);
     }
 
     /** El documento anonimizado de este correo (el último de quien está conectado), si ya se preparó. */
@@ -1086,6 +1125,16 @@ class CorreoClaude extends Component
         $seguro = $m ? self::documentoSeguro($m, $cid, $this->verImagenes) : null;
         $this->aviso = $this->aviso ?: $aviso;
 
+        $editorBorrador = null;
+        if ($this->respondiendo && $this->rModo === 'borrador' && $m) {
+            try {
+                $cuerpoBorrador = ($m['tipo'] ?? 'html') === 'html' ? (string) $m['html'] : nl2br(e((string) $m['html']), false);
+                $editorBorrador = CorreoHtml::documentoBorrador($cuerpoBorrador, str_contains($cuerpoBorrador, 'cid:') ? $this->imagenesIncrustadas() : []);
+            } catch (\Throwable $e) {
+                $this->aviso = 'No se ha podido preparar el borrador para editarlo.';
+            }
+        }
+        $buscandoEnTodo = $this->busquedaGlobal();
         $sugerencias = $this->sugerencias();
         $botones = $this->misBotones()->get();
         $destinosBoton = [];
@@ -1099,6 +1148,6 @@ class CorreoClaude extends Component
             }
         }
 
-        return view('livewire.correo-claude', compact('sugerencias', 'botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
+        return view('livewire.correo-claude', compact('editorBorrador', 'buscandoEnTodo', 'sugerencias', 'botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
     }
 }

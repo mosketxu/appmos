@@ -434,6 +434,33 @@ class CorreoClaudeTest extends TestCase
         }
     }
 
+    public function test_buscar_mira_en_todo_el_buzon_y_dice_la_carpeta(): void
+    {
+        $this->actingAs($this->adminUser());
+        Http::fake(['*users/*/messages?$search*' => Http::response(['value' => [['id' => 'AAA', 'subject' => 'Encontrado en otra', 'parentFolderId' => 'F3', 'receivedDateTime' => '2026-11-01T10:00:00Z', 'isRead' => true]]])]);
+        Livewire::test(CorreoClaude::class)->set('busqueda', 'encontrado')->assertSee('Encontrado en otra')->assertSee('Clientes / Eric 2026')
+            ->set('enTodo', false)->assertDontSee('Clientes / Eric 2026');
+    }
+
+    public function test_editar_un_borrador_conserva_su_formato_y_quita_lo_peligroso(): void
+    {
+        $H = \App\Support\CorreoHtml::class;
+        $orig = '<html><head><style>.q{color:red}</style></head><body lang="ES"><p>Hola año</p><img src="cid:logo_suma" width="10"><table class="q"><tr><td>cita</td></tr></table></body></html>';
+        $doc = $H::documentoBorrador($orig, ['logo_suma' => 'data:image/gif;base64,R0lG']);
+        $this->assertStringContainsString('data-cid="logo_suma"', $doc);
+        $this->assertStringContainsString('.q{color:red}', $doc);
+        $nuevo = base64_encode('png');
+        $r = $H::reconstruir($orig, '<p onclick="x()">Texto nuevo ñ</p><script>malo()</script><img src="data:image/gif;base64,R0lG" data-cid="logo_suma"><table class="q" style="width:5px"><tr><td>cita</td></tr></table><img src="data:image/png;base64,'.$nuevo.'"><a href="javascript:x()">j</a>');
+        $h = html_entity_decode($r['html'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $this->assertStringStartsWith('<html><head><style>.q{color:red}</style></head><body lang="ES">', $r['html']);
+        $this->assertStringContainsString('Texto nuevo ñ', $h);
+        $this->assertStringContainsString('src="cid:logo_suma"', $h);
+        $this->assertStringContainsString('<table class="q" style="width:5px">', $h);
+        $this->assertDoesNotMatchRegularExpression('/onclick|malo|javascript|data-cid|raiz-editor/', $h);
+        $this->assertCount(1, $r['imagenes']);
+        $this->assertSame($nuevo, $r['imagenes'][0]['base64']);
+    }
+
     public function test_el_boton_de_dictar_acompana_a_los_cuadros_de_texto(): void
     {
         $this->actingAs($this->adminUser());

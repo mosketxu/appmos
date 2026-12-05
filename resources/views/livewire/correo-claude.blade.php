@@ -51,6 +51,9 @@
                     <input type="text" wire:model.live.debounce.600ms="busqueda" placeholder="Buscar en el buzón…" class="flex-1 text-sm border-gray-300 rounded" style="min-width:0">
                     <button type="button" wire:click="refrescar" class="px-2 text-sm border rounded hover:bg-gray-50" title="Actualizar">↻</button>
                 </div>
+                @if (! $soloConv && trim($busqueda) !== '')
+                    <label class="block px-2 py-1 text-xs text-gray-600 border-b"><input type="checkbox" wire:model.live="enTodo" class="border-gray-300 rounded"> En todo el buzón</label>
+                @endif
                 <div class="px-2 py-1 border-b">
                     <button type="button" wire:click="alternarConv" class="w-full px-2 py-1 text-xs text-left rounded border {{ $soloConv ? 'bg-indigo-100 border-indigo-300 font-semibold text-indigo-800' : 'hover:bg-gray-50' }}"
                             title="Muestra solo los correos con los que has hablado con Claude, estén en la carpeta que estén">💬 Solo con conversación con Claude ({{ $soloConv ? count($lista) : count($idsConversacion) }}){{ $soloConv ? ' ✓' : '' }}</button>
@@ -86,9 +89,9 @@
                                 class="block w-full px-3 py-2 text-left border-b cursor-pointer hover:bg-indigo-50 {{ $sel === $c['id'] ? 'bg-indigo-100' : '' }}" style="user-select:none; -webkit-user-drag:element">
                             <div class="flex items-baseline justify-between gap-2">
                                 <input type="checkbox" wire:click.stop="alternarMarca('{{ $c['id'] }}')" @checked(in_array($c['id'], $marcados, true)) wire:key="chk-{{ md5($c['id']) }}-{{ in_array($c['id'], $marcados, true) ? 1 : 0 }}" class="self-center border-gray-300 rounded" aria-label="Marcar">
-                                <span class="flex-1 text-sm truncate {{ $c['leido'] ? 'text-gray-700' : 'font-bold text-blue-700' }}">{{ $carpeta === ($carpetas['borradores'] ?? null) && ! $soloConv ? 'Para: '.(($c['para'] ?? '') ?: '—') : $c['nombre'] }}</span>
+                                <span class="flex-1 text-sm truncate {{ $c['leido'] ? 'text-gray-700' : 'font-bold text-blue-700' }}">{{ $carpeta === ($carpetas['borradores'] ?? null) && ! $soloConv && ! $buscandoEnTodo ? 'Para: '.(($c['para'] ?? '') ?: '—') : $c['nombre'] }}</span>
                                 <span class="text-xs text-gray-400 whitespace-nowrap">{{ $f->isToday() ? $f->format('H:i') : ($f->isCurrentYear() ? $f->format('d/m H:i') : $f->format('d/m/Y')) }}
-                                    @if ($soloConv || $carpeta !== ($carpetas['eliminados'] ?? null))
+                                    @if ($soloConv || $buscandoEnTodo || $carpeta !== ($carpetas['eliminados'] ?? null))
                                         <button type="button" wire:click.stop="eliminarId('{{ $c['id'] }}')" class="px-1 rounded hover:bg-red-50" title="Eliminar (va a Elementos eliminados)" aria-label="Eliminar">🗑</button>
                                     @endif
                                 </span>
@@ -116,7 +119,7 @@
                             <span class="float-right text-xs text-gray-400">{{ \Carbon\Carbon::parse($m['fecha'])->timezone('Europe/Madrid')->format('d/m/Y H:i') }}</span></div>
                         <div class="relative flex flex-wrap gap-1 mt-1">
                             @if ($m['borrador'] ?? false)
-                                <button type="button" wire:click="abrirBorrador" class="px-2 py-0.5 text-xs text-white bg-green-600 rounded hover:bg-green-700">✉ Revisar y enviar</button>
+                                <button type="button" wire:click="abrirBorrador" class="px-2 py-0.5 text-xs text-white bg-green-600 rounded hover:bg-green-700">✏ Editar y enviar</button>
                             @endif
                             <button type="button" wire:click="reenviar" class="px-2 py-0.5 text-xs border border-indigo-300 text-indigo-700 rounded hover:bg-indigo-50">➜ Reenviar</button>
                             <button type="button" wire:click="marcarComo(false)" class="px-2 py-0.5 text-xs border rounded hover:bg-gray-50" title="Marcar como no leído">● No leído</button>
@@ -178,7 +181,9 @@
                     @if ($respondiendo)
                         @include('livewire._correo_responder')
                     @endif
-                    <iframe wire:key="msg-{{ md5($sel) }}" sandbox="" referrerpolicy="no-referrer" srcdoc="{{ $seguro }}" style="flex:1; width:100%; border:0"></iframe>
+                    @unless ($respondiendo && $rModo === 'borrador')
+                        <iframe wire:key="msg-{{ md5($sel) }}" sandbox="" referrerpolicy="no-referrer" srcdoc="{{ $seguro }}" style="flex:1; width:100%; border:0"></iframe>
+                    @endunless
                 @else
                     @if ($respondiendo && $rModo === 'nuevo')
                         @include('livewire._correo_responder')
@@ -412,14 +417,32 @@
         }, true);
 
         // Editor con formato de las respuestas: barra, imágenes pegadas (se reducen) y copia al componente sin recargar
+        // Borradores: se editan en un marco aislado (sin scripts) que se lee desde aquí
+        const leerBorrador = (f) => {
+            const d = f.contentDocument; if (!d || !d.body || !d.body.isContentEditable) return null;
+            const c = d.body.cloneNode(true); c.querySelectorAll('img[data-cid]').forEach(i => { if ((i.getAttribute('src') || '').startsWith('data:')) i.setAttribute('src', 'cid:' + i.getAttribute('data-cid')); });
+            return c.innerHTML;
+        };
+        const sincroBorradores = () => document.querySelectorAll('#correo-grid iframe.editor-borrador').forEach((f) => {
+            const h = leerBorrador(f); if (h === null || f.contentDocument.readyState !== 'complete') return;
+            if (f.__ult === undefined) { f.__ult = h; return; }
+            if (h === f.__ult) return;
+            f.__ult = h;
+            const w = window.Livewire.find(f.closest('[wire\\:id]').getAttribute('wire:id')); w.set('rHtml', h, false);
+        });
+        document.addEventListener('load', (ev) => { const f = ev.target; if (f && f.matches && f.matches('iframe.editor-borrador')) { const h = leerBorrador(f); if (h !== null) f.__ult = h; } }, true);
+        setInterval(sincroBorradores, 700);
+        window.addEventListener('click', sincroBorradores, true);      // antes de «Enviar…» o «Guardar», lo último escrito
+        window.addEventListener('mouseover', (ev) => { if (ev.target.closest && ev.target.closest('#correo-grid')) sincroBorradores(); });
         const sincro = (ed) => { const w = window.Livewire.find(ed.closest('[wire\\:id]').getAttribute('wire:id')); const vacio = !ed.innerText.trim() && !ed.querySelector('img'); w.set('rTexto', vacio ? '' : ed.innerText, false); w.set('rHtml', vacio ? '' : ed.innerHTML, false); };
         document.addEventListener('input', (ev) => { const ed = ev.target.closest && ev.target.closest('.editor-correo'); if (ed) sincro(ed); });
         document.addEventListener('mousedown', (ev) => { if (ev.target.closest && ev.target.closest('.barra-editor button')) ev.preventDefault(); });
         document.addEventListener('click', (ev) => {
             const b = ev.target.closest && ev.target.closest('.barra-editor button'); if (!b) return;
-            const ed = b.closest('.caja-editor').querySelector('.editor-correo'); ed.focus();
+            const caja = b.closest('.caja-editor'), marco = caja.querySelector('iframe.editor-borrador'), ed = caja.querySelector('.editor-correo');
             let v = null; if (b.dataset.cmd === 'createLink') { v = prompt('Dirección del enlace (https://…)'); if (!v) return; }
-            document.execCommand(b.dataset.cmd, false, v); sincro(ed);
+            if (marco) { marco.contentWindow.focus(); marco.contentDocument.execCommand(b.dataset.cmd, false, v); sincroBorradores(); return; }
+            ed.focus(); document.execCommand(b.dataset.cmd, false, v); sincro(ed);
         });
         document.addEventListener('paste', (ev) => {
             const ed = ev.target.closest && ev.target.closest('.editor-correo'); if (!ed || !ev.clipboardData) return;
