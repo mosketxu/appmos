@@ -143,7 +143,7 @@ class FiqIcValidacion
 
         // ── Ventas ────────────────────────────────────────────────────────────────
         $clientes = array_values(array_unique(array_map(fn ($c) => (string) $c['cliente'], $cuentas)));
-        $todasVentas = array_values(array_unique(array_map(fn ($c) => (string) $c['ventas'], FiqIc::CUENTAS)));
+        $todasVentas = array_values(array_unique(array_merge(array_map(fn ($c) => (string) $c['ventas'], FiqIc::CUENTAS), FiqIc::VENTAS_OTRAS)));
         $ventasCtas = array_values(array_unique(array_map(fn ($c) => (string) $c['ventas'], $cuentas)));
         $filasCli = array_values(array_filter($filas, fn ($f) => in_array($f['cuenta'], $clientes, true) && preg_match('/^Inv/i', $f['comentario'])));
         $emisiones = DB::table('fiq_ic_emisiones')->where('empresa', $emp)->where('periodo', $periodo)->orderBy('id')->get();

@@ -21,6 +21,9 @@ class FiqIc
         4000007 => ['empresa' => 'OMC', 'nombre' => 'Billionaire Int AG (PL) OMC', 'origen' => 'BI', 'gasto' => 6000006, 'cliente' => 4300008, 'cliente_nombre' => 'Billionaire International AG receivables OMC', 'ventas' => 7000006],
     ];
 
+    /** Otras cuentas de ventas que se leen del mayor para avisar «ventas en X en vez de 7000005» y comparar igual las tiendas (6-dic-2026: BR26/00012 en 7050000). */
+    public const VENTAS_OTRAS = ['7050000'];
+
     /** Canal → tienda (hoja Stores). */
     public const TIENDAS = [0 => 'BCN', 2 => 'LRV PPI', 3 => 'ROZ', 4 => 'ORT', 5 => 'MAR', 6 => 'MAL', 10 => 'LRV PS'];
 
@@ -131,6 +134,7 @@ class FiqIc
             array_push($c, (string) $cod, (string) $x['gasto'], (string) $x['cliente'], (string) $x['ventas']);
         }
         $c[] = '6000000';
+        array_push($c, ...self::VENTAS_OTRAS);
 
         return array_values(array_unique($c));
     }
