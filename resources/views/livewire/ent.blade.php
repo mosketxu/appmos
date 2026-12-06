@@ -378,13 +378,13 @@
             </div>
 
             <div class="grid grid-cols-1 gap-4 mx-2 md:grid-cols-7">
-                <div class="w-full form-item">
+                <div class="w-full form-item {{ $contactoId ? 'md:col-span-3' : 'md:col-span-6' }}">
                     <x-jet-label for="observaciones">{{ __('Observaciones') }}</x-jet-label>
                     <textarea wire:model.defer="entidad.observaciones" class="w-full text-xs border-gray-300 rounded-md" rows="3">{{ old('observaciones') }} </textarea>
                     <x-jet-input-error for="observaciones" class="mt-2" />
                 </div>
                 @if($contactoId)
-                    <div class="flex-col items-center w-full md:w-6/12">
+                    <div class="flex-col items-center w-full md:col-span-3">
                         <x-jet-label class="p-0 m-0 ">{{ __('Observaciones del contacto') }}</x-jet-label>
                         <div class="mx-auto">
                             <x-jet-input  wire:model.defer="departamento" type="text" id="departamento" name="departamento" :value="old('departamento')" class="w-full " placeholder="{{ __('Departamento') }}"/>
