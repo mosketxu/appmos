@@ -726,9 +726,10 @@
                                         </span>
                                     @endif
                                     @if (! empty($resultados[$id]))
-                                        <div class="flex flex-col min-w-0 gap-y-1 pt-1">
+                                        {{-- 6-dic-2026 (Alex): en la fila del checklist el resultado va compacto (📎 con la ruta al pasar el ratón), sin estirar la altura --}}
+                                        <div class="inline-flex flex-wrap items-center min-w-0 gap-x-1">
                                             @foreach ($resultados[$id] as $r)
-                                                <x-contabilidad.resultado-fichero :r="$r" />
+                                                <x-contabilidad.resultado-fichero :r="$r" compacto />
                                             @endforeach
                                         </div>
                                     @endif
@@ -766,7 +767,7 @@
                                     @endif
                                     <span wire:loading wire:target="pedirCashInStore,recordarCashInStore,grabarCashInStore" class="text-xs text-gray-500">⏳…</span>
                                     @foreach ($resultados['cis'] ?? [] as $r)
-                                        <x-contabilidad.resultado-fichero :r="$r" />
+                                        <x-contabilidad.resultado-fichero :r="$r" compacto />
                                     @endforeach
                                 </div>
                             @elseif ($auto === 'intrastat')
