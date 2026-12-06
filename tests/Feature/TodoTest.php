@@ -74,6 +74,24 @@ class TodoTest extends TestCase
             ->set('verUsuario', $ana->id)->assertSee('De Ana');
     }
 
+    public function test_borrar_varias_seleccionadas_solo_las_propias(): void
+    {
+        $ana = $this->usuario('Ana');
+        $bea = $this->usuario('Bea');
+        $a1 = TodoTarea::create(['titulo' => 'Uno', 'creador_id' => $ana->id]);
+        $a2 = TodoTarea::create(['titulo' => 'Dos', 'creador_id' => $ana->id]);
+        $b1 = TodoTarea::create(['titulo' => 'De Bea', 'creador_id' => $bea->id]);
+        $b1->asignados()->attach($ana->id, ['orden' => 1]);
+
+        $this->actingAs($ana);
+        Livewire::test(Todo::class)->set('seleccion', [(string) $a1->id, (string) $a2->id, (string) $b1->id])
+            ->call('borrarSeleccion')->assertSet('seleccion', [])->assertSee('2 tareas borradas');
+
+        $this->assertDatabaseMissing('todo_tareas', ['id' => $a1->id]);
+        $this->assertDatabaseMissing('todo_tareas', ['id' => $a2->id]);
+        $this->assertDatabaseHas('todo_tareas', ['id' => $b1->id]);
+    }
+
     public function test_la_pagina_carga(): void
     {
         $this->actingAs($this->usuario('Ana'))->get(route('todo'))->assertOk()->assertSee('TO-DO');

@@ -122,10 +122,25 @@
             </div>
         @endif
 
+        @if (count($seleccion))
+            <div class="flex items-center gap-3 px-3 py-2 text-sm border border-red-300 rounded-lg bg-red-50">
+                <span class="font-medium text-red-800">{{ count($seleccion) }} {{ count($seleccion) === 1 ? 'tarea seleccionada' : 'tareas seleccionadas' }}</span>
+                <button type="button" wire:click="borrarSeleccion" wire:confirm="¿Borrar {{ count($seleccion) }} {{ count($seleccion) === 1 ? 'tarea' : 'tareas' }} y sus comentarios? No se puede deshacer."
+                    class="px-3 py-1 text-xs font-medium text-white bg-red-600 rounded-md hover:bg-red-700">🗑 Borrar seleccionadas</button>
+                <button type="button" wire:click="$set('seleccion', [])" class="text-xs text-gray-600 underline">Quitar selección</button>
+            </div>
+        @endif
+
         <div class="overflow-x-auto bg-white border border-gray-200 rounded-lg todo-tabla-wrap">
             <table class="min-w-full text-sm whitespace-nowrap">
                 <thead class="text-xs text-left text-gray-500 uppercase bg-gray-100">
                     <tr>
+                        @php $soyAdminTodo = auth()->user()->hasRole('Admin'); $borrables = $tareas->filter(fn ($x) => $x->creador_id === auth()->id() || $soyAdminTodo)->pluck('id')->map(fn ($i) => (string) $i)->values()->all(); @endphp
+                        <th class="py-2 pl-2 pr-1 text-center todo-oc" title="Seleccionar todas las que puedes borrar">
+                            <input type="checkbox" class="rounded border-gray-300 text-red-600"
+                                @checked($borrables && ! array_diff($borrables, array_map('strval', $seleccion)))
+                                wire:click="$set('seleccion', {{ $borrables && ! array_diff($borrables, array_map('strval', $seleccion)) ? '[]' : json_encode($borrables) }})">
+                        </th>
                         @if ($filtroEstado !== 'cerradas') <th class="py-2 pl-2 pr-1 text-center todo-oc" title="Arrastra el ⠿ para cambiar el orden de TU lista de prioridades">⠿</th> @endif
                         <th class="px-2 py-2 todo-oc">Asignada a</th>
                         <th class="px-2 py-2 todo-oc">Creada por</th>
@@ -155,7 +170,7 @@
                                 $fondo = $esMia ? '#1d4ed8' : ($esClaude ? '#6d28d9' : '#4b5563');
                             @endphp
                             <tr wire:key="sec-{{ $seccion }}" aria-hidden="true" class="todo-sec">
-                                <td colspan="8" style="background:{{ $fondo }};color:#fff;padding:.45rem .75rem;border-top:{{ $seccionAnt === null ? '0' : '14px solid #f3f4f6' }}">
+                                <td colspan="9" style="background:{{ $fondo }};color:#fff;padding:.45rem .75rem;border-top:{{ $seccionAnt === null ? '0' : '14px solid #f3f4f6' }}">
                                     <span style="font-weight:700;letter-spacing:.04em">{{ $titulo }}</span>
                                     <span style="opacity:.85"> · {{ $cuentaSecciones[$seccion] }}</span>
                                     <span style="opacity:.75;font-size:.75rem;text-transform:none;margin-left:.75rem">{{ $nota }}</span>
@@ -171,6 +186,11 @@
                             class="todo-fila cursor-pointer hover:bg-indigo-50 {{ $t->abierta() ? '' : 'text-gray-400' }}"
                             style="{{ $abierta === $t->id ? 'background:#e0e7ff;box-shadow:inset 4px 0 0 #6366f1;border-top:2px solid #6366f1' : 'border-top:1px solid #9ca3af' }}"
                             @if ($destacar === $t->id) x-init="$nextTick(() => { $el.scrollIntoView({behavior: 'smooth', block: 'center'}); $el.animate([{background: '#fde68a'}, {background: '#e0e7ff'}], {duration: 1500, iterations: 2}) })" @endif>
+                            <td class="py-2 pl-2 pr-1 text-center todo-oc" wire:click.stop>
+                                @if ($t->creador_id === auth()->id() || $soyAdminTodo)
+                                    <input type="checkbox" value="{{ $t->id }}" wire:model.live="seleccion" class="rounded border-gray-300 text-red-600 cursor-pointer" title="Marcar para borrar">
+                                @endif
+                            </td>
                             @if ($filtroEstado !== 'cerradas')
                                 <td class="py-2 pl-2 pr-1 text-center whitespace-nowrap todo-oc" wire:click.stop>
                                     @if ($mia)
@@ -203,7 +223,7 @@
                         </tr>
                         @if ($detalle && $detalle->id === $t->id)
                             <tr wire:key="d{{ $t->id }}" class="todo-det" style="background:#eef2ff;box-shadow:inset 4px 0 0 #6366f1;border-bottom:2px solid #6366f1">
-                                <td colspan="8" class="p-3 whitespace-normal">
+                                <td colspan="9" class="p-3 whitespace-normal">
                                     <div class="grid gap-4 md:grid-cols-3">
                                         <div class="space-y-2">
                                             @if ($detalle->descripcion)
@@ -320,10 +340,10 @@
                                     </div>
                                 </td>
                             </tr>
-                            <tr wire:key="s{{ $t->id }}" aria-hidden="true" class="todo-esp"><td colspan="8" style="height:14px;padding:0;background:#f3f4f6"></td></tr>
+                            <tr wire:key="s{{ $t->id }}" aria-hidden="true" class="todo-esp"><td colspan="9" style="height:14px;padding:0;background:#f3f4f6"></td></tr>
                         @endif
                     @empty
-                        <tr><td colspan="8" class="px-3 py-6 text-center text-gray-400">No hay tareas aquí.</td></tr>
+                        <tr><td colspan="9" class="px-3 py-6 text-center text-gray-400">No hay tareas aquí.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -28,6 +28,9 @@ class Todo extends Component
 
     public ?int $abierta = null;
 
+    /** Tareas marcadas con la casilla para borrarlas de una vez (6-dic-2026). */
+    public array $seleccion = [];
+
     /** Tarea a la que se llega desde un aviso de la campana: se baja hasta ella y se resalta (17-oct-2026). */
     public ?int $destacar = null;
 
@@ -476,6 +479,29 @@ class Todo extends Component
         abort_unless($t->creador_id === auth()->id() || $this->esAdmin(), 403);
         $t->delete();
         $this->abierta = null;
+    }
+
+    /** Borra de una vez las tareas marcadas; solo las que el usuario puede borrar (creador o Admin). */
+    public function borrarSeleccion(): void
+    {
+        $ids = array_values(array_unique(array_map('intval', $this->seleccion)));
+        $borradas = 0;
+        $saltadas = 0;
+        foreach (TodoTarea::whereIn('id', $ids)->get() as $t) {
+            if ($t->creador_id === auth()->id() || $this->esAdmin()) {
+                $t->delete();
+                $borradas++;
+            } else {
+                $saltadas++;
+            }
+        }
+        if (in_array($this->abierta, $ids, true)) {
+            $this->abierta = null;
+        }
+        $this->seleccion = [];
+        $this->mensaje = $borradas.' tarea'.($borradas === 1 ? '' : 's').' borrada'.($borradas === 1 ? '' : 's').'.'
+            .($saltadas ? ' '.$saltadas.' no se han borrado: solo las puede borrar quien las creó o el Admin.' : '');
+        $this->mensajeTipo = $saltadas ? 'aviso' : 'ok';
     }
 
     public function render()
