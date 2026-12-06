@@ -113,6 +113,7 @@ HTML],
 <li>Si la asignas a <b>Claude</b>, la hace sola cada hora (o con «Ejecutar ya»). Si la crea otra persona que no sea Alex, Alex tiene que autorizarla.</li>
 <li>Las respuestas y dudas de Claude salen en la tarea y en la <b>campana</b> de arriba.</li>
 <li>«Pedir prioridad» avisa al responsable sin cambiarle el orden.</li>
+<li><b>Borrar</b>: una tarea, con «Borrar tarea» dentro de ella; varias, marcando sus casillas de la izquierda (la de la cabecera marca todas) y «🗑 Borrar seleccionadas». Solo puedes borrar las que creaste tú (el Admin, todas).</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>Cada uno solo ve sus tareas. Los errores automáticos se cierran solos si no se repiten en 24 horas.</li></ul>
