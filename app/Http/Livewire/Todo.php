@@ -479,6 +479,7 @@ class Todo extends Component
         abort_unless($t->creador_id === auth()->id() || $this->esAdmin(), 403);
         $t->delete();
         $this->abierta = null;
+        $this->seleccion = array_values(array_diff($this->seleccion, [(string) $id, $id]));
     }
 
     /** Borra de una vez las tareas marcadas; solo las que el usuario puede borrar (creador o Admin). */

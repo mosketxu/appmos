@@ -149,6 +149,7 @@
                         <th class="px-2 py-2 todo-oc">Prioridad</th>
                         <th class="px-2 py-2 todo-oc">Fecha límite</th>
                         <th class="px-2 py-2 text-center todo-oc">💬</th>
+                        <th class="px-2 py-2 todo-oc"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -170,7 +171,7 @@
                                 $fondo = $esMia ? '#1d4ed8' : ($esClaude ? '#6d28d9' : '#4b5563');
                             @endphp
                             <tr wire:key="sec-{{ $seccion }}" aria-hidden="true" class="todo-sec">
-                                <td colspan="9" style="background:{{ $fondo }};color:#fff;padding:.45rem .75rem;border-top:{{ $seccionAnt === null ? '0' : '14px solid #f3f4f6' }}">
+                                <td colspan="10" style="background:{{ $fondo }};color:#fff;padding:.45rem .75rem;border-top:{{ $seccionAnt === null ? '0' : '14px solid #f3f4f6' }}">
                                     <span style="font-weight:700;letter-spacing:.04em">{{ $titulo }}</span>
                                     <span style="opacity:.85"> · {{ $cuentaSecciones[$seccion] }}</span>
                                     <span style="opacity:.75;font-size:.75rem;text-transform:none;margin-left:.75rem">{{ $nota }}</span>
@@ -220,10 +221,15 @@
                             <td class="px-2 py-2 todo-oc {{ $prio[$t->prioridad] }}">{{ \App\Models\TodoTarea::PRIORIDADES[$t->prioridad] }}</td>
                             <td class="px-2 py-2 todo-oc {{ $vencida ? 'text-red-600 font-semibold' : '' }}">{{ $t->fecha_limite?->format('d/m/Y') ?? '—' }}{{ $vencida ? ' ⚠' : '' }}</td>
                             <td class="px-2 py-2 text-center todo-oc">{{ $t->comentarios_count ?: '' }}</td>
+                            <td class="px-2 py-2 text-center todo-oc" wire:click.stop>
+                                @if ($t->creador_id === auth()->id() || $soyAdminTodo)
+                                    <button type="button" wire:click="borrar({{ $t->id }})" wire:confirm="¿Borrar la tarea «{{ str_replace(['"', "'"], '', \Illuminate\Support\Str::limit($t->titulo, 60)) }}» y sus comentarios?" title="Borrar tarea" class="text-gray-400 hover:text-red-600">🗑</button>
+                                @endif
+                            </td>
                         </tr>
                         @if ($detalle && $detalle->id === $t->id)
                             <tr wire:key="d{{ $t->id }}" class="todo-det" style="background:#eef2ff;box-shadow:inset 4px 0 0 #6366f1;border-bottom:2px solid #6366f1">
-                                <td colspan="9" class="p-3 whitespace-normal">
+                                <td colspan="10" class="p-3 whitespace-normal">
                                     <div class="grid gap-4 md:grid-cols-3">
                                         <div class="space-y-2">
                                             @if ($detalle->descripcion)
@@ -340,10 +346,10 @@
                                     </div>
                                 </td>
                             </tr>
-                            <tr wire:key="s{{ $t->id }}" aria-hidden="true" class="todo-esp"><td colspan="9" style="height:14px;padding:0;background:#f3f4f6"></td></tr>
+                            <tr wire:key="s{{ $t->id }}" aria-hidden="true" class="todo-esp"><td colspan="10" style="height:14px;padding:0;background:#f3f4f6"></td></tr>
                         @endif
                     @empty
-                        <tr><td colspan="9" class="px-3 py-6 text-center text-gray-400">No hay tareas aquí.</td></tr>
+                        <tr><td colspan="10" class="px-3 py-6 text-center text-gray-400">No hay tareas aquí.</td></tr>
                     @endforelse
                 </tbody>
             </table>
