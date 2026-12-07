@@ -814,4 +814,30 @@ class CorreoClaudeTest extends TestCase
         $this->get('/correo/adjunto?m=AAA&a=PDF1')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->get('/correo/adjunto?m=AAA&a=TXT1')->assertNotFound();
     }
+
+    public function test_archivar_enviados_solo_propone_los_evidentes(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        $carpetas = fn (array $ids) => ['status' => 200, 'body' => ['value' => array_map(fn ($i) => ['parentFolderId' => $i], $ids)]];
+        Http::fake([
+            'login.microsoftonline.com/*' => Http::response(['access_token' => 'x']),
+            '*mailFolders/inbox?*' => Http::response(['id' => 'F1']),
+            '*mailFolders/sentitems?*' => Http::response(['id' => 'FS']),
+            '*mailFolders/sentitems/messages*' => Http::response(['value' => [
+                ['id' => 'E1', 'conversationId' => 'c1'], ['id' => 'E2', 'conversationId' => 'c2'], ['id' => 'E3', 'conversationId' => 'c3']]]),
+            '*childFolders*' => Http::response(['value' => []]),
+            '*mailFolders?*' => Http::response(['value' => [['id' => 'F2', 'displayName' => 'Clientes', 'childFolderCount' => 0]]]),
+            '*mailFolders/*?*' => Http::response([], 404),
+            '*$batch' => Http::response(['responses' => [['id' => '0'] + $carpetas(['FS', 'F2']), ['id' => '1'] + $carpetas(['FS', 'F2', 'F1']), ['id' => '2'] + $carpetas(['FS'])]]),
+            '*messages/E1/move' => Http::response(['id' => 'E1']),
+        ]);
+        $c = new CorreoClaude;
+        $this->actingAs($this->usuarioConCorreo());
+        $c->prepararArchivo();
+        $this->assertSame(['E1'], array_column($c->archivo['mover'], 'id'));
+        $this->assertSame(['pendientes' => 1, 'sin' => 1, 'varias' => 0], $c->archivo['resto']);
+        $c->archivar();
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), 'messages/E1/move') && $r['destinationId'] === 'F2');
+        $this->assertNull($c->archivo);
+    }
 }

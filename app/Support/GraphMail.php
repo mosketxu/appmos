@@ -171,6 +171,38 @@ class GraphMail
     }
 
     /** Carpetas de correo (lectura): las de primer nivel o, con $padre, sus subcarpetas. [id, nombre, hijos, noLeidos, total] */
+    /** Los últimos correos de Elementos enviados: [id, asunto, para, fecha, conversacion]. */
+    public static function enviados(string $buzon, int $max = 200): array
+    {
+        $url = 'users/'.rawurlencode($buzon).'/mailFolders/sentitems/messages?$select=id,subject,toRecipients,sentDateTime,conversationId&$top='.$max.'&$orderby='.rawurlencode('sentDateTime desc');
+
+        return collect(self::api('get', $url)['value'] ?? [])->map(fn ($m) => [
+            'id' => $m['id'], 'asunto' => $m['subject'] ?? '', 'fecha' => $m['sentDateTime'] ?? '', 'conversacion' => $m['conversationId'] ?? '',
+            'para' => collect($m['toRecipients'] ?? [])->map(fn ($x) => ($x['emailAddress']['name'] ?? '') ?: ($x['emailAddress']['address'] ?? ''))->filter()->implode(', '),
+        ])->all();
+    }
+
+    /** Carpetas en las que hay correos de cada conversación (de 20 en 20, con $batch). Una que no se pueda leer no sale. @return array<string, string[]> */
+    public static function carpetasDeConversaciones(string $buzon, array $conversaciones): array
+    {
+        $out = [];
+        foreach (array_chunk(array_values(array_filter($conversaciones)), 20) as $grupo) {
+            $peticiones = [];
+            foreach ($grupo as $i => $c) {
+                $peticiones[] = ['id' => (string) $i, 'method' => 'GET', 'headers' => ['Prefer' => 'IdType="ImmutableId"'],
+                    'url' => '/users/'.rawurlencode($buzon).'/messages?$select=parentFolderId&$top=100&$filter='.rawurlencode("conversationId eq '".str_replace("'", "''", $c)."'")];
+            }
+            foreach (self::api('post', '$batch', ['requests' => $peticiones])['responses'] ?? [] as $r) {
+                // con más de 100 mensajes no se ve la conversación entera: no es «evidente»
+                if (($r['status'] ?? 0) === 200 && empty($r['body']['@odata.nextLink'])) {
+                    $out[$grupo[(int) $r['id']]] = array_values(array_unique(array_column($r['body']['value'] ?? [], 'parentFolderId')));
+                }
+            }
+        }
+
+        return $out;
+    }
+
     public static function carpetasHijas(string $buzon, ?string $padre = null): array
     {
         $url = 'users/'.rawurlencode($buzon).'/mailFolders'.($padre ? '/'.rawurlencode($padre).'/childFolders' : '').'?$top=100&$select=id,displayName,childFolderCount,unreadItemCount,totalItemCount';

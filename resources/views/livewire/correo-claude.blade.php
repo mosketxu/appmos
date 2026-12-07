@@ -66,6 +66,9 @@
                     @endif
                     @if ($soloConv)<div class="mt-1 text-xs text-gray-500">{{ count($idsConversacion) }} {{ count($idsConversacion) === 1 ? 'conversación guardada' : 'conversaciones guardadas' }}; las carpetas de la izquierda son solo las que tienen alguna. @if ($convCarpeta !== '')<button type="button" wire:click="$set('convCarpeta','')" class="text-indigo-600 underline">Ver de todas las carpetas</button>@endif</div>@endif
                 </div>
+                @if (! $soloConv && $carpeta === ($carpetas['enviados'] ?? null))
+                    @include('livewire._correo_archivar')
+                @endif
                 @if ($marcados)
                     <div class="relative flex flex-wrap items-center gap-1 px-2 py-1 text-xs border-b bg-indigo-50">
                         <b>{{ count($marcados) }} marcados</b>

@@ -155,6 +155,7 @@ HTML],
 <li>Al entrar se abre el <b>primer correo</b>; al cambiar de carpeta, filtro o búsqueda sigue abierto el que tenías si la vista nueva lo enseña y, si no, el primero; las <b>flechas ↑ ↓</b> pasan al anterior o siguiente (si no responden, pincha antes en la lista). Al mover o eliminar el abierto se pasa al siguiente.</li>
 <li><b>Botones propios</b> (fila de arriba, como los pasos rápidos de Outlook): actúan sobre el correo abierto (marcar leído, mover, reenviar) o abren un correo nuevo. Los que mandan correo siempre piden confirmación. Con <b>⚙ Botones</b> los creas, cambias, ordenas o borras.</li>
 <li><b>Qué hacer con este correo</b> (derecha): escribe o <b>dicta 🎤</b> lo que quieres y elige cómo.</li>
+<li><b>📂 Archivar enviados</b> (en Elementos enviados): propone llevar cada uno a la carpeta donde está el resto de la conversación; no toca los que tienen algo en la entrada. Revisas y confirmas.</li>
 </ul>
 <h4>Pedirle cosas a Claude</h4>
 <ul>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire;
 
+use App\Http\Livewire\Concerns\ArchivarEnviados;
 use App\Http\Livewire\Concerns\BotonesCorreo;
 use App\Http\Livewire\Concerns\SeleccionCorreo;
 use App\Models\ConfidencialidadDoc;
@@ -20,7 +21,7 @@ use Livewire\WithFileUploads;
  */
 class CorreoClaude extends Component
 {
-    use BotonesCorreo, SeleccionCorreo, WithFileUploads;
+    use ArchivarEnviados, BotonesCorreo, SeleccionCorreo, WithFileUploads;
 
     public string $busqueda = '';
     public string $convVer = 'pendientes';   // en «solo con conversación»: pendientes | cerradas | todas
@@ -248,6 +249,7 @@ class CorreoClaude extends Component
     public function irACarpeta(string $id): void
     {
         $this->limpiarMarcas();
+        $this->cerrarArchivo();
         $this->revisarSel = true;
         $this->carpeta = $id;
         $this->convCarpeta = $this->soloConv ? $id : '';
@@ -517,7 +519,7 @@ class CorreoClaude extends Component
         };
         $anadir($raiz, 0);
 
-        return ['plana' => $plana, 'inbox' => array_search(0, $conocidas, true), 'borradores' => array_search(1, $conocidas, true), 'eliminados' => array_search(3, $conocidas, true)];
+        return ['plana' => $plana, 'inbox' => array_search(0, $conocidas, true), 'borradores' => array_search(1, $conocidas, true), 'enviados' => array_search(2, $conocidas, true), 'eliminados' => array_search(3, $conocidas, true)];
     }
 
     /** Todas las carpetas con su ruta (para el selector de «Mover a…»), recorridas por niveles; tope de 300 por si el buzón es enorme. */
