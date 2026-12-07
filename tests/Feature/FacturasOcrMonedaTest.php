@@ -23,4 +23,11 @@ class FacturasOcrMonedaTest extends TestCase
         $this->assertSame('121.00', $c->form['total']);
         $this->assertSame('100.00', $c->form['lineas'][0]['base']);
     }
+
+    public function test_la_vista_compila_sin_errores_de_sintaxis(): void
+    {
+        $php = app('blade.compiler')->compileString(file_get_contents(resource_path('views/livewire/contabilidad/facturas-ocr.blade.php')));
+        token_get_all($php, TOKEN_PARSE);
+        $this->assertStringContainsString('propuestaCambio', $php);
+    }
 }

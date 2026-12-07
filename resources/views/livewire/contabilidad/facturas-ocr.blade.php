@@ -791,7 +791,7 @@
                             @endif
                         </div>
                     </div>
-                    @php($cambio = $this->propuestaCambio())
+                    @php $cambio = $this->propuestaCambio(); @endphp
                     @if (! empty($form['original']))
                         <div class="flex gap-2" style="align-items:center; font-size:.8rem; margin:.3rem 0">
                             <span class="focr-chip c-ok">Convertida: {{ $eur((float) str_replace(',', '.', $form['original']['importe'])) }} {{ $form['moneda'] }} × {{ number_format($form['original']['tipo'], 5, ',', '.') }} (cambio del {{ \Illuminate\Support\Carbon::parse($form['original']['fecha'])->format('d/m/Y') }})</span>
