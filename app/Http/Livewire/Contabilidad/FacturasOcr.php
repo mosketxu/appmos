@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Contabilidad;
 
+use App\Support\Cambio;
 use App\Models\Entidad;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
@@ -713,6 +714,11 @@ class FacturasOcr extends Component
     public function updatedForm($valor = null, $clave = ''): void
     {
         $this->sucio = true;
+        // Otra moneda en el combo: si ya estaba convertida, primero vuelven los importes de la factura
+        if ($clave === 'moneda') {
+            $this->deshacerConversion();
+            $this->form['moneda'] = $valor;
+        }
         if ($clave === 'tipo_op') {
             $this->form['clave_operacion'] = $valor === '' ? '' : 'I';   // la P de algunas ADC la elige Alex después
             $this->ponerLineasTipo();
@@ -750,6 +756,85 @@ class FacturasOcr extends Component
         if (in_array($clave, ['codigo_transaccion', 'total'], true)) {
             $this->aplicarTransaccion38();
         }
+    }
+
+    // ------------------------------------------------------------ factura en otra moneda (7-dic-2026)
+
+    /** Cambio a euros de la moneda del combo a la fecha de la factura (el mismo de Contabilidad → Cambio). null si es en euros o ya está convertida. */
+    public function propuestaCambio(): ?array
+    {
+        $moneda = (string) ($this->form['moneda'] ?? 'EUR');
+        if (in_array($moneda, ['', 'EUR'], true) || ! empty($this->form['original'])) {
+            return null;
+        }
+        $fecha = (string) ($this->form['fecha_expedicion'] ?? '');
+        $total = $this->num($this->form['total'] ?? '');
+        if ($fecha === '' || $total === null) {
+            return ['error' => 'Para convertir hacen falta la fecha de expedición y el total'];
+        }
+        try {
+            $r = Cambio::tipo($moneda, 'EUR', $fecha);
+        } catch (\RuntimeException $e) {
+            return ['error' => $e->getMessage()];
+        }
+
+        return $r + ['moneda' => $moneda, 'importe' => $total, 'euros' => round($total * $r['tipo'], 2)];
+    }
+
+    /** Pasa total, bases, cuotas y retención a euros, guardando los de la factura para poder volver atrás. */
+    public function convertirMoneda(): void
+    {
+        $p = $this->propuestaCambio();
+        if (! $p || isset($p['error'])) {
+            return;
+        }
+        $campos = ['total', 'base_retencion', 'cuota_retencion'];
+        $original = ['lineas' => $this->form['lineas'], 'tipo' => $p['tipo'], 'fecha' => $p['fecha'], 'importe' => $p['importe']];
+        $cuadraba = ($d = $this->descuadre()) !== null && abs($d) < 0.015;
+        $pasar = function ($v) use ($p) {
+            $n = $this->num($v);
+
+            return $n === null ? (string) $v : number_format(round($n * $p['tipo'], 2), 2, '.', '');
+        };
+        foreach ($campos as $k) {
+            $original[$k] = (string) ($this->form[$k] ?? '');
+            $this->form[$k] = $pasar($original[$k]);
+        }
+        $mayor = null;
+        foreach ($this->form['lineas'] as $i => $l) {
+            $this->form['lineas'][$i]['base'] = $pasar($l['base']);
+            $this->form['lineas'][$i]['cuota'] = $pasar($l['cuota']);
+            if ($this->num($l['base']) !== null && ($mayor === null || abs($this->num($l['base'])) > abs($this->num($original['lineas'][$mayor]['base'])))) {
+                $mayor = $i;
+            }
+        }
+        // Céntimos del redondeo: a la base mayor (con ISP la cuota se recalcula de la base)
+        $dif = $this->descuadre();
+        if ($cuadraba && $mayor !== null && $dif !== null && abs($dif) >= 0.005 && abs($dif) < 0.055) {
+            $this->form['lineas'][$mayor]['base'] = number_format($this->num($this->form['lineas'][$mayor]['base']) + $dif, 2, '.', '');
+        }
+        if ($this->esIsp()) {
+            foreach (array_keys($this->form['lineas']) as $i) {
+                $this->cuota($i);
+            }
+        }
+        $this->form['original'] = $original;
+        $this->sucio = true;
+    }
+
+    public function deshacerConversion(): void
+    {
+        $o = $this->form['original'] ?? null;
+        if (! $o) {
+            $this->form['original'] = null;
+
+            return;
+        }
+        foreach (['total', 'base_retencion', 'cuota_retencion', 'lineas'] as $k) {
+            $this->form[$k] = $o[$k];
+        }
+        $this->form['original'] = null;
+        $this->sucio = true;
     }
 
     /** Código de retención de SAGE → % (lo validado en todos los clientes; si no hay, 18 = 15 % profesionales, 19 = 19 % alquileres). */
@@ -1791,6 +1876,10 @@ class FacturasOcr extends Component
         }
         if ($this->pluginsIsp()) {
             $d['tipo_op'] = (string) ($d['tipo_op'] ?? '');
+        }
+        // Moneda de la factura (combo junto al total): la elegida antes o, si no, la que detectó la lectura (su aviso)
+        if (empty($d['moneda'])) {
+            $d['moneda'] = preg_match('/parece estar en ([A-Z]{3})/', implode(' ', $f['avisos'] ?? []), $m) ? $m[1] : 'EUR';
         }
         $this->form = $d;
         if (($f['estado'] ?? '') === 'pendiente') {

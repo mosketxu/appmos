@@ -355,6 +355,7 @@ HTML],
 <p>Facturas recibidas en PDF → <b>plugin de SAGE</b>, revisadas aquí.</p>
 <ul>
 <li>Las facturas se <b>suben siempre al servidor</b> (solo las que no conoce); las escaneadas pasan por OCR.</li>
+<li><b>Otra moneda:</b> junto al total eliges la moneda; propone el importe en euros al cambio del BCE de la fecha de la factura y lo aplicas con «Convertir a €» (o escribes tú el importe del banco).</li>
 <li>Revisa cada factura (proveedor, NIF, importes, periodo), corrige lo que haga falta y <b>valídala</b>.</li>
 <li>Lo contabilizado se lleva a la carpeta de OneDrive con comprobación.</li>
 <li>En las empresas con ADC/ISP aparte (Durcal): elige el <b>Tipo</b> (Nacional, ADC o ISP). Se propone solo; en ADC e ISP la clave de operación es <b>I</b> (cámbiala a P si toca). En «% IVA» sale el código <b>921</b> (ADC) o <b>821</b> (ISP), que puedes cambiar a 910 / 810; la cuota se calcula al 21 % / 10 % y el total es la base. Al guardar el Excel para SAGE salen <b>hasta tres plugins</b>: nacionales, _ADC y _ISP.</li>

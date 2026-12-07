@@ -774,6 +774,13 @@
 
                     <div class="g4" style="margin-top:.45rem; padding-top:.4rem; border-top:1px solid #e5e7eb">
                         <div><label class="focr-lbl">Total factura {{ $isp ? '(= base, ISP)' : '' }}</label><input type="text" wire:model.blur="form.total" class="focr-in {{ $cl('importes') }} {{ $descuadre !== null && abs($descuadre) >= 0.015 ? 'mal' : '' }}" style="text-align:right"></div>
+                        <div><label class="focr-lbl">Moneda</label>
+                            <select wire:model.live="form.moneda" class="focr-in">
+                                @foreach (\App\Support\Cambio::monedas() as $cod => $nombre)
+                                    <option value="{{ $cod }}">{{ $nombre }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div style="align-self:end; padding-bottom:.15rem">
                             @if ($descuadre !== null)
                                 @if (abs($descuadre) < 0.015)
@@ -784,6 +791,21 @@
                             @endif
                         </div>
                     </div>
+                    @php($cambio = $this->propuestaCambio())
+                    @if (! empty($form['original']))
+                        <div class="flex gap-2" style="align-items:center; font-size:.8rem; margin:.3rem 0">
+                            <span class="focr-chip c-ok">Convertida: {{ $eur((float) str_replace(',', '.', $form['original']['importe'])) }} {{ $form['moneda'] }} × {{ number_format($form['original']['tipo'], 5, ',', '.') }} (cambio del {{ \Illuminate\Support\Carbon::parse($form['original']['fecha'])->format('d/m/Y') }})</span>
+                            <button type="button" wire:click="deshacerConversion" class="focr-btn b-gris">↩ Volver a {{ $form['moneda'] }}</button>
+                        </div>
+                    @elseif ($cambio && isset($cambio['error']))
+                        <div style="font-size:.8rem; margin:.3rem 0; color:#b45309">{{ $cambio['error'] }}</div>
+                    @elseif ($cambio)
+                        <div class="flex gap-2" style="align-items:center; font-size:.8rem; margin:.3rem 0">
+                            <span>{{ number_format($cambio['importe'], 2, ',', '.') }} {{ $cambio['moneda'] }} ≈ <b>{{ number_format($cambio['euros'], 2, ',', '.') }} €</b>
+                                ({{ $cambio['fuente'] }}, {{ \Illuminate\Support\Carbon::parse($cambio['fecha'])->format('d/m/Y') }}{{ $cambio['oficial'] ? '' : ', orientativo' }})</span>
+                            <button type="button" wire:click="convertirMoneda" wire:loading.attr="disabled" wire:target="convertirMoneda" class="focr-btn b-verde">Convertir a €</button>
+                        </div>
+                    @endif
                     <table class="focr-imp">
                         <tr><th></th><th>Base</th><th>% IVA @if ($pluginsIsp)<datalist id="focr-iva-auto"><option value="921"><option value="910"><option value="821"><option value="810"></datalist>@endif</th><th>Cuota</th><th></th></tr>
                         @foreach ([0, 1, 2] as $i)
@@ -808,7 +830,9 @@
                         <div class="flex gap-2 focr-acciones" style="align-items:center">
                             @php
                                 $cpNueva = $planCp && ($form['contrapartida'] ?? '') !== '' && ! isset($planCp[(string) $form['contrapartida']]);
-                                $pregunta = trim(($duplicados ? 'Parece DUPLICADA. ' : '').($noCuadra ? 'La factura NO CUADRA. ' : '')
+                                $sinConvertir = ($form['moneda'] ?? 'EUR') !== 'EUR' && empty($form['original'])
+                                    && (float) str_replace(',', '.', $form['total'] ?? '') === (float) ($actual['propuesta']['total'] ?? 0);
+                                $pregunta = trim(($sinConvertir ? 'La factura está en '.$form['moneda'].' y los importes no se han convertido a euros. ' : '').($duplicados ? 'Parece DUPLICADA. ' : '').($noCuadra ? 'La factura NO CUADRA. ' : '')
                                     .($cpNueva ? 'La contrapartida '.$form['contrapartida'].' no está en el plan de cuentas (puedes crearla con «➕ cuenta nueva»). ' : ''));
                             @endphp
                             {{-- La pregunta se lee del propio botón al pulsar (data-*): wire:confirm se quedaba con la de antes
