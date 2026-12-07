@@ -146,6 +146,16 @@ class TrabajadorApiController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** Estado de la sesión de Claude Code de un PC (`claude auth status`): avisa si caduca. */
+    public function claudeSesion(Request $r)
+    {
+        $t = $this->trabajador($r);
+        $d = $r->validate(['conectado' => 'required|boolean', 'expira' => 'nullable|date']);
+        \App\Support\SesionClaude::informar($t->nombre, (bool) $d['conectado'], $d['expira'] ?? null);
+
+        return response()->json(['ok' => true]);
+    }
+
     /** Copia diaria de la BD de mmcontrol: ¿está hecha hoy? (los trabajadores deciden si les toca hacerla) */
     public function mmcontrolBdEstado(Request $r)
     {

@@ -258,4 +258,25 @@ class TodoClaudeTest extends TestCase
         $this->assertSame(1, TodoAviso::where('user_id', $this->alex->id)->where('texto', 'like', '%posible riesgo%')->count());
         $this->assertDatabaseHas('todo_comentarios', ['tarea_id' => $t->id, 'tipo' => 'evento']);
     }
+
+    public function test_avisa_si_la_sesion_de_claude_de_un_pc_caduca_y_se_borra_al_renovarla(): void
+    {
+        config(['contabilidad.claude_todo_gestores' => [\App\Models\User::factory()->create()->email]]);
+        $h = ['X-Token' => ColaTareas::crearTrabajador('miniServ')];
+        $avisos = fn () => \App\Models\TodoTarea::where('descripcion', 'like', '[claude-sesion-miniServ]%')->get();
+        $enviar = fn (array $d) => $this->postJson('/api/trabajador/claude-sesion', $d, $h)->assertOk();
+
+        $enviar(['conectado' => true, 'expira' => now()->addDays(20)->toIso8601String()]);
+        $this->assertCount(0, $avisos());
+        $pronto = ['conectado' => true, 'expira' => now()->addDays(3)->toIso8601String()];
+        $enviar($pronto);
+        $enviar($pronto);
+        $this->assertCount(1, $avisos());
+        $this->assertSame(1, \App\Models\TodoAviso::count());
+        $enviar(['conectado' => false, 'expira' => null]);
+        $this->assertStringContainsString('ha caducado', $avisos()->sole()->titulo);
+        $this->assertSame(2, \App\Models\TodoAviso::count());
+        $enviar(['conectado' => true, 'expira' => now()->addDays(30)->toIso8601String()]);
+        $this->assertCount(0, $avisos());
+    }
 }
