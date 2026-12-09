@@ -161,7 +161,7 @@
                                     @else
                                         <a href="{{ $bajar }}" download class="px-2 py-0.5 text-xs bg-gray-100 border rounded hover:bg-indigo-50" title="Descargar">📎 {{ $a['nombre'] }} <span class="text-gray-400">{{ $a['tamano'] >= 1048576 ? round($a['tamano'] / 1048576, 1).' MB' : max(1, round($a['tamano'] / 1024)).' KB' }}</span></a>
                                     @endif
-                                    <a href="{{ $bajar }}" download class="bajar-adj px-1 py-0.5 text-xs border rounded hover:bg-indigo-50" title="Descargar «{{ $a['nombre'] }}»" aria-label="Descargar">⬇</a>
+                                    <a href="{{ $bajar }}" download data-nombre="{{ $a['nombre'] }}" class="bajar-adj px-1 py-0.5 text-xs border rounded hover:bg-indigo-50" title="Descargar «{{ $a['nombre'] }}»" aria-label="Descargar">⬇</a>
                                     </span>
                                 @endforeach
                                 @if (count($adjuntos) > 1)
@@ -411,10 +411,37 @@
         });
         window.addEventListener('correo-sel', () => setTimeout(() => { const f = document.querySelector('#correo-grid [data-correo].bg-indigo-100'); if (f) f.scrollIntoView({ block: 'nearest' }); }, 60));
 
-        // «Descargar todos»: uno tras otro (el navegador puede pedir permiso para varias descargas)
-        document.addEventListener('click', (ev) => {
+        // «Descargar todos»: la carpeta se pide UNA sola vez (se recuerda en este navegador) y los adjuntos se guardan ahí sin más preguntas.
+        // Sin soporte (Firefox/Safari) o si se cancela, vuelve al modo anterior: descargas una tras otra.
+        const bd = () => new Promise((ok, ko) => { const r = indexedDB.open('appmos-correo', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+        const bdGet = async () => { const d = await bd(); return new Promise((ok) => { const q = d.transaction('k').objectStore('k').get('carpetaAdjuntos'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); };
+        const bdSet = async (h) => { const d = await bd(); d.transaction('k', 'readwrite').objectStore('k').put(h, 'carpetaAdjuntos'); };
+        const carpetaAdjuntos = async () => {
+            let h = await bdGet().catch(() => null);
+            if (h && (await h.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') h = null;
+            if (!h) { h = await window.showDirectoryPicker({ id: 'adjuntos-correo', mode: 'readwrite' }); await bdSet(h).catch(() => {}); }
+            return h;
+        };
+        const nombreLibre = async (dir, nombre) => {
+            const i = nombre.lastIndexOf('.'), base = i > 0 ? nombre.slice(0, i) : nombre, ext = i > 0 ? nombre.slice(i) : '';
+            for (let n = 0; ; n++) {
+                const c = n ? `${base} (${n})${ext}` : nombre;
+                try { await dir.getFileHandle(c); } catch (e) { return c; }
+            }
+        };
+        document.addEventListener('click', async (ev) => {
             if (!ev.target.closest || !ev.target.closest('#correo-grid .btn-bajar-todos')) return;
-            document.querySelectorAll('#correo-grid .bajar-adj').forEach((a, i) => setTimeout(() => a.click(), i * 600));
+            const enlaces = [...document.querySelectorAll('#correo-grid .bajar-adj')];
+            const aparte = () => enlaces.forEach((a, i) => setTimeout(() => a.click(), i * 600));
+            if (!window.showDirectoryPicker || !window.indexedDB) return aparte();
+            try {
+                const dir = await carpetaAdjuntos();
+                for (const a of enlaces) {
+                    const r = await fetch(a.href, { credentials: 'same-origin' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+                    const fh = await dir.getFileHandle(await nombreLibre(dir, a.dataset.nombre || 'adjunto'), { create: true });
+                    const w = await fh.createWritable(); await w.write(await r.blob()); await w.close();
+                }
+            } catch (e) { if (e && e.name !== 'AbortError') aparte(); }
         });
 
         // Ctrl+clic y Mayús+clic en la lista: marcar varios (se atiende antes que el clic normal)

@@ -151,7 +151,7 @@ HTML],
 <li><b>Borradores</b>: «✏ Editar y enviar» deja cambiar texto, destinatarios, asunto y adjuntos; «Guardar cambios» o «Enviar…».</li>
 <li>«<b>📁 Mover a…</b>» (en la fila de arriba, junto a tus botones) enseña arriba las <b>últimas 20 carpetas</b> a las que has movido (sirve también con varios marcados).</li>
 <li><b>Buscar</b> mira en <b>todo el buzón</b> (cada resultado dice su carpeta); desmarca «En todo el buzón» para buscar solo en la carpeta abierta.</li>
-<li><b>Adjuntos</b>: la <b>⬇</b> de cada uno lo descarga (los correos adjuntos, como .eml); con varios, «⬇ Descargar todos».</li>
+<li><b>Adjuntos</b>: la <b>⬇</b> de cada uno lo descarga (los correos adjuntos, como .eml); con varios, «⬇ Descargar todos»: te pide la carpeta <b>una sola vez</b> (Chrome/Edge la recuerdan; si cambia la sesión, solo pide permiso) y guarda ahí todos los adjuntos, sin repetir nombres.</li>
 <li>Al entrar se abre el <b>primer correo</b>; al cambiar de carpeta, filtro o búsqueda sigue abierto el que tenías si la vista nueva lo enseña y, si no, el primero; las <b>flechas ↑ ↓</b> pasan al anterior o siguiente (si no responden, pincha antes en la lista). Al mover o eliminar el abierto se pasa al siguiente.</li>
 <li><b>Botones propios</b> (fila de arriba, como los pasos rápidos de Outlook): actúan sobre el correo abierto (marcar leído, mover, reenviar) o abren un correo nuevo. Los que mandan correo siempre piden confirmación. Con <b>⚙ Botones</b> los creas, cambias, ordenas o borras.</li>
 <li><b>Qué hacer con este correo</b> (derecha): escribe o <b>dicta 🎤</b> lo que quieres y elige cómo.</li>
