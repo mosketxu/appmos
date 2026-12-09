@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
  * PDF de impuestos (7-oct-2026). Los de OneDrive (carpetas de impuestos de _Clientes y de _RUR_Marta_Alex, ver config
  * contabilidad.impuestos_raices) los sube un PC trabajador (tarea pc.impuestos_pdfs) o el comando impuestos:indexar-pdfs; el servidor
  * los guarda, deduce del nombre (<cliente> M303 1T 2026.pdf) a qué cliente, impuesto y periodo pertenecen y, si es un PDF
- * «presentado», pasa a presentado la casilla que estuviera pendiente (y crea la obligación si el cliente no la tenía).
+ * «presentado», pasa a presentado la casilla que estuviera pendiente, en revisión o revisada (y crea la obligación si el cliente no la tenía).
  */
 class ImpuestosPdfs
 {
@@ -263,7 +263,7 @@ class ImpuestosPdfs
         if (! $fila) {
             DB::table('impuesto_estados')->insert(['entidad_impuesto_id' => $ob->id, 'ejercicio' => $doc->ejercicio, 'periodo' => $doc->periodo,
                 'estado' => 'presentado', 'created_at' => $ahora, 'updated_at' => $ahora]);
-        } elseif (in_array($fila->estado, ['no', 'pendiente'], true)) {
+        } elseif (in_array($fila->estado, ['no', 'pendiente', 'revision', 'revisado'], true)) {
             DB::table('impuesto_estados')->where('id', $fila->id)->update(['estado' => 'presentado', 'updated_at' => $ahora]);
         }
     }
