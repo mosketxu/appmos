@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Contabilidad;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Process;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -463,6 +464,14 @@ class Bancos extends Component
         natcasesort($out);
         $out = array_values($out);
         return $recientes ? array_reverse($out) : $out;
+    }
+
+    /** 10-dic-2026: al subir un fichero base en el recuadro de arriba, Bancos lo pasa a su base al momento (antes solo al abrir o cambiar de cliente). */
+    #[On('ficheros-base-cambiados')]
+    public function alCambiarFicherosBase(): void
+    {
+        $this->sincronizarCentral();
+        $this->cargarMaestro();
     }
 
     public function updatedCliente(): void
