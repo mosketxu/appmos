@@ -277,6 +277,12 @@ class CorreoClaude extends Component
         $this->mostrarMover = false;
     }
 
+    public function cerrarMover(): void
+    {
+        $this->mostrarMover = false;
+        $this->mostrarMoverVarios = false;
+    }
+
     public function abrirMover(): void
     {
         $this->mostrarMover = ! $this->mostrarMover;
