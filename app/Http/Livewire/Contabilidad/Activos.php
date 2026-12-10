@@ -60,6 +60,7 @@ class Activos extends Component
     public $ficheroNomina;
     public int $nomMes = 1;
     public array $nomina = [];
+    public array $asientoNomina = [];
     public bool $nomConfirmar = false;
 
     // Importaciones
@@ -500,7 +501,7 @@ class Activos extends Component
 
     public function updatedNomMes(): void
     {
-        $this->reset('nomina', 'nomConfirmar', 'msg', 'error');
+        $this->reset('nomina', 'nomConfirmar', 'msg', 'error', 'asientoNomina');
     }
 
     protected function periodoNomina(): string
@@ -513,7 +514,7 @@ class Activos extends Component
     public function updatedFicheroNomina(): void
     {
         $eid = $this->eid();
-        $this->reset('msg', 'error', 'nomina', 'nomConfirmar');
+        $this->reset('msg', 'error', 'nomina', 'nomConfirmar', 'asientoNomina');
         $f = $this->ficheroNomina;
         if (! $f) {
             return;
@@ -524,6 +525,11 @@ class Activos extends Component
                 $this->error = '⚠️ El nombre del fichero empieza por '.$m[1].' y has elegido el mes '.sprintf('%02d', $this->nomMes).': compruébalo antes de dar de alta.';
             }
             $this->nomina = $this->preparar($eid, ActivosFicheros::nomina($f->getRealPath()));
+            try {
+                $this->asientoNomina = ActivosFicheros::asientoNomina($f->getRealPath(), $this->nomMes, (int) substr($this->periodoNomina(), 0, 4));
+            } catch (\Throwable $e) {
+                $this->asientoNomina = ['lineas' => [], 'nota' => $e instanceof \Symfony\Component\HttpKernel\Exception\HttpException ? $e->getMessage() : 'formato no reconocido'];
+            }
         } catch (\Throwable $e) {
             $this->error = 'No se ha podido leer la nómina: '.$e->getMessage();
         } finally {

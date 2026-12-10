@@ -121,7 +121,8 @@ Route::middleware(['auth:sanctum', 'verified', 'activo'])->group(function () {
     })->whereUuid('id')->whereNumber('n')->name('contabilidad.facturacion-pdf.generado')->middleware('can:contabilidad.facturacionpdf');
 
     // Contabilidad (Durcal): activación de sueldos/SS por proyecto y amortización
-    Route::get('/contabilidad/durcal', function () {return view('contabilidad.durcal');})->name('contabilidad.durcal')->middleware('can:contabilidad.durcal');
+    // Durcal se retiró el 10-dic-2026: lo hace Activos y amortizaciones (la ruta queda como redirección por los enlaces antiguos)
+    Route::get('/contabilidad/durcal', fn () => redirect()->route('contabilidad.activos'))->name('contabilidad.durcal');
 
     // Contabilidad (Bancos): conciliación de extractos bancarios -> bancos.xlsx para SAGE
     // En local con BANCOS_URL (y sin BANCOS_EJECUCION) lleva directamente a la web, donde está la copia buena

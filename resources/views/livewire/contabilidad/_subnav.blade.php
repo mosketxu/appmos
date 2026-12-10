@@ -19,7 +19,6 @@
         ['contabilidad.whatsapp', 'contabilidad.whatsapp', 'WhatsApp', null],
         ['contabilidad.procesos', 'contabilidad.procesos', 'Fashion IQ', null],
         ['contabilidad.facturacionpdf', 'contabilidad.suma', 'Suma', null],
-        ['contabilidad.durcal', 'contabilidad.durcal', 'Durcal', null],
         ['contabilidad.neteges', 'contabilidad.neteges', 'Neteges', null],
         ['contabilidad.facturacionpdf', 'contabilidad.balerga', 'Balerga', null],
         ['contabilidad.leoybra', 'contabilidad.leoybra', 'LeoyBra', null],

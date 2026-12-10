@@ -112,4 +112,26 @@ class ActivosTest extends TestCase
         $t->call('altaNomina', 'sustituir');
         $this->assertSame(2, Activo::count());
     }
+
+    public function test_asiento_de_la_nomina_cuadra_con_anticipo_y_embargo(): void
+    {
+        $libro = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $libro->getActiveSheet()->fromArray([
+            ['ID', 'TRABAJADOR', 'T DEVENGAD', 'SS OBRERA', 'RET IRPF', 'LIQUIDO', 'SS.EMPRESA'],
+            ['010001', 'UNO', 2000, -130, -300, 1570, 600],
+            ['010123', 'DOS', 1000, -65, 0, 880, 300],      // embargo 55
+            ['010127', 'TRES', 1000, -65, 0, 785, 300],     // anticipo 150
+            ['TOTAL EMPRESA']], null, 'A1');
+        $ruta = tempnam(sys_get_temp_dir(), 'nom').'.xls';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xls($libro))->save($ruta);
+        $a = \App\Support\ActivosFicheros::asientoNomina($ruta, 11, 2026);
+        $this->assertTrue($a['cuadra']);
+        $this->assertSame('2026-11-28', $a['fecha']);
+        $por = fn ($cta, $com = null) => collect($a['lineas'])->where('cuenta', $cta)->when($com, fn ($c) => $c->filter(fn ($l) => str_contains($l['comentario'], $com)));
+        $this->assertSame(4000.0, $por('640000')->sum('debe'));
+        $this->assertSame(1200.0, $por('642000')->sum('debe'));
+        $this->assertSame(55.0, $por('465010')->sum('haber'));
+        $this->assertSame(150.0, $por('465000', 'anticipo')->sum('haber'));
+        $this->assertSame(300.0, (float) $por('475100')->sum('haber'));
+    }
 }

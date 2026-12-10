@@ -219,4 +219,102 @@ class ActivosFicheros extends MayorLector
 
         return $out;
     }
+    /**
+     * Asiento de la nómina del mes (10-dic-2026), con el criterio de los asientos del mayor de Durcal (ene–oct 2026, al céntimo):
+     * D 640000 = Σ T DEVENGAD, D 642000 = Σ SS.EMPRESA; H 465000 = Σ LIQUIDO, H 465000 «anticipo» = lo retenido de más por trabajador
+     * (devengado − SS obrera − IRPF − líquido), H 465010 si su código está en `contabilidad.asiento_nomina.embargo_ids`,
+     * H 475100 = IRPF, H 476000 = SS obrera y 476000 = SS empresa. Solo totales: no guarda nombres.
+     *
+     * @return array{fecha: string, lineas: array, debe: float, haber: float, cuadra: bool, avisos: array}
+     */
+    public static function asientoNomina(string $ruta, int $mes, int $anio): array
+    {
+        $cfg = config('contabilidad.asiento_nomina');
+        $filas = self::filasLibro($ruta);
+        $cab = null;
+        foreach (array_slice($filas, 0, 40, true) as $n => $f) {
+            $t = [];
+            foreach ($f as $i => $v) {
+                if (is_string($v)) {
+                    $t[mb_strtoupper(trim($v))] = $i;
+                }
+            }
+            if (isset($t['TRABAJADOR'], $t['T DEVENGAD'], $t['SS.EMPRESA'], $t['SS OBRERA'], $t['RET IRPF'], $t['LIQUIDO'])) {
+                $cab = [$n, $t];
+                break;
+            }
+        }
+        abort_unless($cab, 422, 'No encuentro en la nómina las columnas T DEVENGAD, SS OBRERA, RET IRPF, LIQUIDO y SS.EMPRESA');
+        [$ini, $t] = $cab;
+        $tot = ['dev' => 0.0, 'emp' => 0.0, 'obr' => 0.0, 'irpf' => 0.0, 'liq' => 0.0];
+        $anticipos = $embargos = $fechas = $avisos = [];
+        $fin = false;
+        foreach (array_slice($filas, $ini + 1, null, true) as $f) {
+            if (str_starts_with(self::norma(is_string($f[0] ?? null) ? $f[0] : ''), 'TOTAL EMPRESA')) {
+                $fin = true;
+                break;
+            }
+            if (trim((string) ($f[$t['TRABAJADOR']] ?? '')) === '') {
+                continue;
+            }
+            $n = fn ($k) => is_numeric($f[$t[$k]] ?? null) ? (float) $f[$t[$k]] : 0.0;
+            $v = ['dev' => $n('T DEVENGAD'), 'emp' => $n('SS.EMPRESA'), 'obr' => $n('SS OBRERA'), 'irpf' => $n('RET IRPF'), 'liq' => $n('LIQUIDO')];
+            foreach ($v as $k => $x) {
+                $tot[$k] += $x;
+            }
+            $ded = round($v['dev'] + $v['obr'] + $v['irpf'] - $v['liq'], 2);
+            if ($v['liq'] != 0 && abs($ded) > 0.005) {
+                $id = null;
+                foreach ($f as $c => $x) {
+                    if ($c < $t['T DEVENGAD'] && is_string($x) && preg_match('/^\d{6}$/', trim($x))) {
+                        $id = trim($x);
+                    }
+                }
+                if (in_array($id, $cfg['embargo_ids'], true)) {
+                    $embargos[] = $ded;
+                } else {
+                    $anticipos[] = $ded;
+                }
+            }
+            if (isset($t['FECHA COBRO']) && is_numeric($f[$t['FECHA COBRO']] ?? null)) {
+                $d = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject((float) $f[$t['FECHA COBRO']])->format('Y-m-d');
+                $fechas[$d] = ($fechas[$d] ?? 0) + 1;
+            }
+        }
+        abort_unless($fin, 422, 'No encuentro la fila «TOTAL EMPRESA» en la nómina');
+        abort_if(abs($tot['liq']) < 0.005, 422, 'La columna LIQUIDO suma 0: ¿es la nómina del mes?');
+        if ($fechas) {
+            arsort($fechas);
+            $fecha = array_key_first($fechas);
+        } else {
+            $fecha = sprintf('%d-%02d-28', $anio, $mes);
+            $avisos[] = 'La nómina no trae FECHA COBRO: fecha del asiento = día 28 (cámbiala si no es esa).';
+        }
+        $meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        $txt = 'Nóminas mes de '.$meses[$mes - 1];
+        $l = [];
+        $add = function (string $cta, float $debe, float $haber, string $com) use (&$l, $cfg) {
+            $l[] = ['cuenta' => $cta, 'nombre' => $cfg['cuentas'][$cta] ?? '', 'debe' => round($debe, 2), 'haber' => round($haber, 2), 'comentario' => $com];
+        };
+        $add('640000', $tot['dev'], 0, $txt);
+        $add('642000', $tot['emp'], 0, $txt);
+        $add('465000', 0, $tot['liq'], $txt);
+        foreach ($anticipos as $d) {
+            $add('465000', 0, $d, $txt.' anticipo');
+        }
+        foreach ($embargos as $d) {
+            $add('465010', 0, $d, $txt.' embargo');
+        }
+        $add('475100', 0, -$tot['irpf'], $txt);
+        $add('476000', 0, -$tot['obr'], $txt);
+        $add('476000', 0, $tot['emp'], $txt);
+        $debe = round(array_sum(array_column($l, 'debe')), 2);
+        $haber = round(array_sum(array_column($l, 'haber')), 2);
+        $cuadra = abs($debe - $haber) < 0.005;
+        if (! $cuadra) {
+            $avisos[] = 'El asiento NO cuadra (diferencia '.number_format($debe - $haber, 2, ',', '.').'): revisa la nómina.';
+        }
+
+        return ['fecha' => $fecha, 'lineas' => $l, 'debe' => $debe, 'haber' => $haber, 'cuadra' => $cuadra, 'avisos' => $avisos];
+    }
 }

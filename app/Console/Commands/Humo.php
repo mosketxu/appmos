@@ -36,7 +36,7 @@ class Humo extends Command
             'Estado de los PCs' => [$c.'TrabajadoresEstado', []],
             'Procesos FIQ' => [$c.'Contabilidad\\Procesos', []],
             'Facturación PDF' => [$c.'Contabilidad\\FacturacionPdf', []],
-            'Durcal' => [$c.'Contabilidad\\Durcal', []],
+            'Activos' => [$c.'Contabilidad\\Activos', []],
             'Facturas OCR · revisar' => [$c.'Contabilidad\\FacturasOcr', ['vista' => 'revisar']],
             'Facturas OCR · validadas' => [$c.'Contabilidad\\FacturasOcr', ['vista' => 'historico']],
             'Facturas OCR · proveedores' => [$c.'Contabilidad\\FacturasOcr', ['vista' => 'proveedores']],

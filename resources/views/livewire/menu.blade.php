@@ -3,7 +3,6 @@
     $rutaContabilidad = collect([
         'contabilidad.procesos' => 'contabilidad.procesos',
         'contabilidad.facturacionpdf' => 'contabilidad.facturacion-pdf',
-        'contabilidad.durcal' => 'contabilidad.durcal',
         'contabilidad.bancos' => 'contabilidad.bancos',
         'contabilidad.facturasocr' => 'contabilidad.facturas-ocr',
         'contabilidad.neteges' => 'contabilidad.neteges',

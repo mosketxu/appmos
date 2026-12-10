@@ -266,9 +266,6 @@ return [
         'balerga' => ['scripts' => ['informe_mensual.py']],
         // Facturas OCR (web): OCR de Windows por adelantado de las facturas escaneadas (ocr_previo.py)
         'facturasocr' => ['scripts' => ['ocr_previo.py']],
-        // Durcal: el .XLS de nóminas y el Amortizacion (.xlsm, con Excel por COM) están en el OneDrive del PC; un solo PC para no escribir
-        // dos veces: DURCAL_PC=AlexMiniPC en el .env del VPS. Los ficheros resultado NO se suben a la web (son nóminas).
-        'durcal' => ['pc' => env('DURCAL_PC'), 'exclusivo' => true, 'relevo' => array_filter(explode(',', env('DURCAL_RELEVO', 'PortalExomen'))), 'scripts' => ['activarDurcal.py']],
         // Neteges: la base (xlsx) va por git, así que solo un PC debe modificarla: NETEGES_PC=AlexMiniPC en el .env del VPS.
         'neteges' => ['pc' => env('NETEGES_PC'), 'exclusivo' => true, 'relevo' => array_filter(explode(',', env('NETEGES_RELEVO', 'PortalExomen'))), 'scripts' => [
             'neteges_base.py', 'neteges_cobros.py', 'neteges_conciliar.py', 'neteges_estado.py', 'neteges_extractos.py',
@@ -302,4 +299,11 @@ return [
     'errores_permisos' => array_filter(array_map('trim', explode(',', env('ERRORES_PERMISOS', 'scripts')))),
     'claude_todo_cada_minutos' => (int) env('CLAUDE_TODO_CADA_MINUTOS', 60),
 
+
+    // Asiento de la nómina (Activos → Nómina): cuentas como en el mayor de Durcal; embargo_ids = códigos de trabajador cuyo descuento va a 465010
+    'asiento_nomina' => [
+        'cuentas' => ['640000' => 'Sueldos y Salarios', '642000' => 'Seguridad Social a cargo de la empresa', '465000' => 'Remuneraciones pendientes de pago',
+            '465010' => 'Embargos', '475100' => 'H.P. Acree. Reten. Practicadas', '476000' => 'Organismos S.S. Acreedores'],
+        'embargo_ids' => ['010123'],
+    ],
 ];

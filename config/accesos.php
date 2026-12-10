@@ -47,7 +47,6 @@ return [
         'Contabilidad' => [
             'contabilidad.procesos' => 'Fashion IQ',
             'contabilidad.facturacionpdf' => 'Acciones PDF',
-            'contabilidad.durcal' => 'Durcal',
             'contabilidad.saldos' => 'Saldos (cuentas 400, 410 y 430 pendientes)',
             'contabilidad.activos' => 'Activos y amortizaciones',
             'contabilidad.cambio' => 'Cambio (conversor de moneda a una fecha)',

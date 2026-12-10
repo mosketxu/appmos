@@ -41,3 +41,27 @@
         <p class="text-sm text-red-700">Ninguno de los empleados marcados aparece en la nómina ({{ $nomina['en_nomina'] }} trabajadores leídos).</p>
     @endif
 @endif
+
+@if (! empty($asientoNomina['lineas']))
+    <div class="overflow-x-auto bg-white border rounded-lg shadow">
+        <div class="flex flex-wrap items-center justify-between p-2 text-sm font-semibold border-b bg-gray-50">
+            <span>🧾 Asiento propuesto de la nómina · {{ \Carbon\Carbon::parse($asientoNomina['fecha'])->format('d/m/Y') }}</span>
+            <span class="{{ $asientoNomina['cuadra'] ? 'text-green-700' : 'text-red-600' }}">{{ $asientoNomina['cuadra'] ? '✔ cuadra' : '⚠ NO cuadra' }}</span>
+        </div>
+        <table class="w-full text-sm">
+            <thead><tr>@foreach (['Cuenta', 'Nombre', 'Debe', 'Haber', 'Comentario'] as $i => $t)<th style="{{ $th }}{{ in_array($i, [2, 3]) ? '; text-align:right' : '' }}">{{ $t }}</th>@endforeach</tr></thead>
+            <tbody>
+            @foreach ($asientoNomina['lineas'] as $i => $l)
+                <tr wire:key="an-{{ $i }}">
+                    <td style="{{ $td }}">{{ $l['cuenta'] }}</td><td style="{{ $td }}">{{ $l['nombre'] }}</td>
+                    <td style="{{ $num }}">{{ $l['debe'] ? $eur($l['debe']) : '' }}</td><td style="{{ $num }}">{{ $l['haber'] ? $eur($l['haber']) : '' }}</td><td style="{{ $td }}">{{ $l['comentario'] }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+            <tfoot><tr class="font-bold bg-gray-50"><td colspan="2" style="{{ $td }}">TOTAL</td><td style="{{ $num }}">{{ $eur($asientoNomina['debe']) }}</td><td style="{{ $num }}">{{ $eur($asientoNomina['haber']) }}</td><td></td></tr></tfoot>
+        </table>
+        @foreach ($asientoNomina['avisos'] as $a)<p class="px-2 text-xs text-amber-700">⚠ {{ $a }}</p>@endforeach
+        <p class="px-2 py-1 text-xs text-gray-500">Mismo criterio que los asientos de nóminas del mayor (ene–oct 2026, al céntimo). Solo totales por cuenta; con embargo, el código del trabajador está en <code>config/contabilidad.php</code>.</p>
+    </div>
+@endif
+@if (! empty($asientoNomina['nota']))<p class="text-xs text-amber-700">No he podido proponer el asiento de la nómina: {{ $asientoNomina['nota'] }}.</p>@endif

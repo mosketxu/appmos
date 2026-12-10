@@ -327,18 +327,6 @@ HTML],
 <ul><li>Es correo real a terceros y una remesa al banco: revisa antes de enviarla.</li></ul>
 HTML],
 
-    'contabilidad.durcal' => ['titulo' => 'Durcal', 'html' => <<<'HTML'
-<p><b>Activa (capitaliza) los sueldos y la Seguridad Social de empresa de los empleados marcados «ACTIVAR»</b>, repartidos por proyecto, y da de alta la amortización a 36 meses. Se ejecuta en un PC fijo, sobre los ficheros reales de OneDrive.</p>
-<ul>
-<li>Elige el <b>mes</b> junto al título. Antes de ejecutar se ve lo que el PC encuentra: la nómina del mes y el estado del Amortizacion.</li>
-<li>Los empleados a activar salen de <code>Datos\personal.xlsx</code> (columna «ACTIVAR») y su porcentaje por proyecto de la hoja de datos de Durcal: si hay cambios de plantilla, se actualizan allí.</li>
-<li>Rellena la tabla de resultado en el propio fichero de nómina y da de alta las filas en <code>Amortizacion Alpify AAAA.xlsm</code> (carpeta <code>OneDrive\_Clientes\AAAA\Durcal AAAA\Laboral</code>).</li>
-<li>Va primero en <b>modo prueba</b> (fichero aparte); revisa y solo entonces se hace sobre el Excel real.</li>
-</ul>
-<h4>Ojo</h4>
-<ul><li>El Amortizacion tiene que estar <b>cerrado</b>: se escribe con el propio Excel para no perder la escala de tiempo, las tablas dinámicas ni la macro.</li></ul>
-HTML],
-
     'contabilidad.bancos' => ['titulo' => 'Bancos → SAGE', 'html' => <<<'HTML'
 <p><b>Conciliación bancaria</b>: de los extractos al plugin de SAGE.</p>
 <ul>
@@ -383,7 +371,7 @@ HTML],
 <li><b>Activos</b>: «Nuevo activo» para una factura (proveedor, número, importe sin IVA, fecha de adquisición, fecha en que empieza a amortizar, cuenta y años). 📊 enseña su cuadro; ✏️ edita o da de baja. La descripción aparece al pasar el ratón por la factura. El empleado se elige en un desplegable (o se escribe uno nuevo).</li>
 <li><b>En horizontal</b>: a la derecha van las cuotas por años; pulsando ▸ en un año salen sus trimestres, y en un trimestre sus meses (a la izquierda de su total) (o usa «Desplegar: Años / Trimestres / Meses»). Se abre con los meses del trimestre actual. <b>⇤ Contraer</b> (en el título de la columna del activo; la tabla se coloca en los periodos actuales) deja solo activo, cuenta, contrapartida, fecha de activación y control (✓ si el cuadro suma lo que hay que amortizar; en rojo la diferencia).</li>
 <li><b>Importar Excel de amortización</b>: trae el histórico (modelo Durcal, hoja «Amortizacion») con sus cuotas tal cual. Volver a subirlo sustituye lo importado antes.</li>
-<li><b>Activar nómina</b>: eliges el mes y subes el Excel de nóminas; sale lo que se activa de cada empleado (devengado + SS de empresa, por su % en cada cuenta). Al dar de alta, queda fechado el día 28 y empieza a amortizar el mes siguiente. El fichero no se guarda.</li>
+<li><b>Activar nómina</b> (sustituye a la antigua pestaña Durcal): además de las activaciones, propone el <b>asiento contable de la nómina</b> (640000 y 642000 al debe; 465000, 465010, 475100 y 476000 al haber) con el criterio de los asientos del mayor, y dice si cuadra. Eliges el mes y subes el Excel de nóminas; sale lo que se activa de cada empleado (devengado + SS de empresa, por su % en cada cuenta). Al dar de alta, queda fechado el día 28 y empieza a amortizar el mes siguiente. El fichero no se guarda.</li>
 <li><b>Desde el mayor</b>: cargos en cuentas 20x y 21x que aún no tienen activo; «Activar» rellena la ficha.</li>
 <li><b>Asientos del mes</b>, tal como se meten en SAGE: 1) <b>activación</b> de lo adquirido en el mes (Debe: inmovilizado; Haber: 730… en nóminas, según «Cuentas y personal», o la contrapartida puesta en el activo; las facturas sin contrapartida no llevan asiento); 2) <b>amortización</b> (Debe: gasto 68x; Haber: 28x de cada inmovilizado). El botón <b>Excel</b> saca el cuadro del año y el resumen del mes.</li>
 <li><b>Cuentas y personal</b>: años de cada cuenta, sus cuentas 68x y 28x, y quién se activa y en qué porcentaje (se puede importar «personal.xlsx»).</li>
