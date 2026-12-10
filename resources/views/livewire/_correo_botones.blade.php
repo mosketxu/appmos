@@ -1,7 +1,7 @@
 {{-- Botones propios (como los pasos rápidos de Outlook). --}}
 <div class="flex flex-wrap items-center gap-1 mb-2">
     <button type="button" wire:click="nuevoCorreo" class="px-2 py-1 text-xs font-semibold text-white bg-indigo-600 rounded shadow-sm hover:bg-indigo-700">✉ Nuevo correo</button>
-    <div class="relative">
+    <div class="relative" x-data @click.outside="$wire.mostrarMover && ($wire.mostrarMover = false)" @keydown.escape.window="$wire.mostrarMover && ($wire.mostrarMover = false)">
         <button type="button" wire:click="abrirMover" class="px-2 py-1 text-xs font-semibold bg-white border border-indigo-300 rounded shadow-sm text-indigo-700 hover:bg-indigo-50" title="Mueve el correo abierto (o los marcados) a una carpeta">📁 Mover a… ▾</button>
         @if ($mostrarMover)
             <div class="absolute bg-white border rounded shadow-lg" style="z-index:40; top:100%; left:0; width:min(44rem, 90vw)">

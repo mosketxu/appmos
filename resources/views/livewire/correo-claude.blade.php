@@ -70,7 +70,7 @@
                     @include('livewire._correo_archivar')
                 @endif
                 @if ($marcados)
-                    <div class="relative flex flex-wrap items-center gap-1 px-2 py-1 text-xs border-b bg-indigo-50">
+                    <div class="relative flex flex-wrap items-center gap-1 px-2 py-1 text-xs border-b bg-indigo-50" x-data @click.outside="$wire.mostrarMoverVarios && ($wire.mostrarMoverVarios = false)" @keydown.escape.window="$wire.mostrarMoverVarios && ($wire.mostrarMoverVarios = false)">
                         <b>{{ count($marcados) }} marcados</b>
                         <button type="button" wire:click="eliminarVarios" class="px-2 py-0.5 text-red-700 bg-white border rounded">🗑 Eliminar</button>
                         <button type="button" wire:click="$toggle('mostrarMoverVarios')" class="px-2 py-0.5 bg-white border rounded">📁 Mover a… ▾</button>
