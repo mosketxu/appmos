@@ -121,7 +121,7 @@
                     <x-jet-label class="inline-flex items-center mt-3">
                         <x-input.checkbox wire:model.defer="entidad.enviar" class="w-4 h-4 text-red-400 -500 form-checkbox"/><span class="ml-2 text-gray-700">{{ __('Enviar') }}</span>
                     </x-jet-label>
-                    <x-jet-label class="inline-flex items-center mt-3 md:ml-auto">
+                    <x-jet-label class="inline-flex items-center mt-3">
                         <span class="mr-2 text-gray-700">{{ __('Estado') }}</span>
                         <select wire:model.live="entidad.estado" class="py-1 text-sm border-gray-300 rounded-md">
                             <option value="">—</option>
