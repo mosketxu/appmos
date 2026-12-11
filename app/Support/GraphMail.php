@@ -564,6 +564,17 @@ class GraphMail
         return (string) $d['id'];
     }
 
+    /** Pone Para, CC y (si se da) asunto a un borrador ya creado (reenvíos). Solo toca el borrador; nunca envía. */
+    public static function ponerDestinatarios(string $buzon, string $id, array $para, array $cc = [], string $asunto = ''): void
+    {
+        $dest = fn (array $l) => array_map(fn ($a) => ['emailAddress' => ['address' => $a]], array_values($l));
+        $cambios = ['toRecipients' => $dest($para), 'ccRecipients' => $dest($cc)];
+        if (trim($asunto) !== '') {
+            $cambios['subject'] = $asunto;
+        }
+        self::api('patch', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id), $cambios);
+    }
+
     /** Adjunta un fichero del disco a un mensaje ya creado. Hasta 3 MB en una llamada; si pesa más, por sesión de subida (trozos). */
     public static function adjuntar(string $buzon, string $id, string $nombre, string $ruta): void
     {

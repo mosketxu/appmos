@@ -500,7 +500,7 @@ class Confidencialidad
                     .'Los datos personales están sustituidos por etiquetas (Persona1, Empresa1, Mail1…): usa esas mismas etiquetas en tu respuesta; Appmos las convierte de nuevo en los datos reales al mostrársela a quien lo pidió.')
                 .($d->correo_id ? "\n\nSi te piden REDACTAR un correo: Appmos solo muestra el campo «respuesta» de tu línea RESULTADO_TODO, así que el TEXTO COMPLETO del correo tiene que ir DENTRO de ese campo, en líneas propias "
                     ."(con \\n para los saltos de línea del JSON): una línea «---BORRADOR---», después opcionalmente las líneas «MODO: respuesta» (contesta al correo abierto, por defecto) o «MODO: nuevo» (correo nuevo a otra persona), "
-                    ."«PARA: direcciones», «ASUNTO: texto» y, si deben ir con el borrador ficheros adjuntos del correo original, «ADJUNTOS: todos» o «ADJUNTOS: nombre1; nombre2» (Appmos los adjunta al borrador al crearlo; solo si procede), luego el correo (saludo, cuerpo y despedida SIN nombre ni firma; Appmos pone la firma y el pie) y por último una línea «---FIN---». "
+                    ."«PARA: direcciones», «ASUNTO: texto» y, si deben ir con el borrador ficheros adjuntos del correo original, «ADJUNTOS: todos» o «ADJUNTOS: nombre1; nombre2» (Appmos los adjunta al borrador al crearlo; solo si procede; si los ficheros están en OTRO correo del buzón, añade «ADJUNTOS_DE: asunto exacto de ese correo»), «CC: direcciones», y «MODO: reenviar» para REENVIAR el correo abierto (con «PARA:»): Appmos lo reenvía con tu texto encima y el original citado debajo, con sus adjuntos; en ese modo NO copies ni traduzcas el original dentro del bloque salvo que te pidan la traducción (entonces ponla en el bloque en negrita con ** **), luego el correo (saludo, cuerpo y despedida SIN nombre ni firma; Appmos pone la firma y el pie) y por último una línea «---FIN---». "
                     ."Si el borrador es largo (traducciones, textos citados), escríbelo FUERA del JSON: en líneas propias justo ANTES de la línea RESULTADO_TODO, con sus marcas «---BORRADOR---» y «---FIN---», y en «respuesta» pon solo una frase corta; Appmos recoge el bloque igual. Escríbelo siempre entero y con la marca final: sin «---FIN---» no se crea. "
                     ."Appmos crea el borrador AL MOMENTO en el Outlook de quien lo pidió (carpeta Borradores; nunca se envía). No describas el correo ni lo resumas: escríbelo entero. No intentes crear el borrador tú ni enviar nada. Fuera del bloque puedes añadir una nota breve." : ''),
             'creador_id' => $u->id,
@@ -557,14 +557,16 @@ class Confidencialidad
         if (($meta['borrador_auto']['hash'] ?? null) === $hash || mb_strlen($bloque) < 10) {
             return false;
         }
-        $cab = ['modo' => 'respuesta', 'para' => '', 'asunto' => '', 'adjuntos' => ''];
+        $cab = ['modo' => 'respuesta', 'para' => '', 'cc' => '', 'asunto' => '', 'adjuntos' => '', 'adjuntos_de' => ''];
         $lineas = preg_split('/\R/u', $bloque);
-        while ($lineas && preg_match('/^\s*(MODO|PARA|ASUNTO|ADJUNTOS)\s*:\s*(.*)$/iu', $lineas[0], $h)) {
+        while ($lineas && preg_match('/^\s*(MODO|PARA|CC|ASUNTO|ADJUNTOS_DE|ADJUNTOS)\s*:\s*(.*)$/iu', $lineas[0], $h)) {
             $cab[mb_strtolower($h[1])] = trim($h[2]);
             array_shift($lineas);
         }
         $cuerpo = self::restaurar($d, trim(implode("\n", $lineas)));         // si el documento iba anonimizado, vuelven los datos reales
         $cab['asunto'] = self::restaurar($d, $cab['asunto']);
+        $cab['para'] = self::restaurar($d, $cab['para']);
+        $cab['cc'] = self::restaurar($d, $cab['cc']);
         if ($cuerpo === '') {
             return false;
         }
@@ -574,17 +576,33 @@ class Confidencialidad
             return false;
         }
         $html = GraphMail::html($cuerpo."\n\n".self::firmaDe($u)).GraphMail::pieRgpd();
-        $modo = mb_strtolower($cab['modo']) === 'nuevo' ? 'nuevo' : 'respuesta';
+        $modo = match (mb_strtolower($cab['modo'])) {
+            'nuevo' => 'nuevo',
+            'reenviar', 'reenvio', 'reenvío' => 'reenviar',      // 11-dic-2026: reenvío del correo abierto con el texto de Claude encima y la cita (y sus adjuntos) debajo
+            default => 'respuesta',
+        };
+        $correos = fn (string $x) => array_values(array_filter(preg_split('/[\s,;]+/', $x) ?: [], fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL)));
         if ($modo === 'respuesta') {
             $borradorId = GraphMail::crearBorradorRespuesta($buzon, $d->correo_id, $html);
+        } elseif ($modo === 'reenviar') {
+            $borradorId = GraphMail::crearBorradorRespuesta($buzon, $d->correo_id, $html, false, true);
+            GraphMail::ponerDestinatarios($buzon, $borradorId, $correos($cab['para']), $correos($cab['cc']), $cab['asunto']);
         } else {
-            $para = array_values(array_filter(preg_split('/[\s,;]+/', $cab['para']) ?: [], fn ($x) => filter_var($x, FILTER_VALIDATE_EMAIL)));
-            $borradorId = GraphMail::crearBorradorHtml($buzon, $para, [], $cab['asunto'] !== '' ? $cab['asunto'] : '(sin asunto)', $html);
+            $para = $correos($cab['para']);
+            $borradorId = GraphMail::crearBorradorHtml($buzon, $para, $correos($cab['cc']), $cab['asunto'] !== '' ? $cab['asunto'] : '(sin asunto)', $html);
         }
         $meta['borrador_auto'] = ['hash' => $hash, 'modo' => $modo, 'hora' => now()->format('H:i'), 'id' => $borradorId];
         if (trim($cab['adjuntos']) !== '') {          // Claude pide que vayan adjuntos del correo original (solo al borrador; nunca se envía nada)
             try {
-                $meta['borrador_auto']['adjuntados'] = self::adjuntarOriginales($buzon, $d->correo_id, $borradorId, self::restaurar($d, $cab['adjuntos']));
+                $origenAdj = $d->correo_id;           // ADJUNTOS_DE: asunto exacto de OTRO correo del buzón de quien lo pide (p. ej. el que trajo los ficheros después)
+                if (trim($cab['adjuntos_de']) !== '') {
+                    $otro = GraphMail::buscarPorAsunto($buzon, self::restaurar($d, $cab['adjuntos_de']));
+                    if (! $otro) {
+                        throw new \RuntimeException('No encuentro el correo de los adjuntos.');
+                    }
+                    $origenAdj = $otro['id'];
+                }
+                $meta['borrador_auto']['adjuntados'] = self::adjuntarOriginales($buzon, $origenAdj, $borradorId, self::restaurar($d, $cab['adjuntos']));
             } catch (\Throwable $e) {
                 $meta['borrador_auto']['adjuntados'] = [];
                 $meta['borrador_auto']['adjuntos_error'] = 'No se han podido adjuntar los ficheros ('.class_basename($e).').';

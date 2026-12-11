@@ -302,7 +302,7 @@
                                 <div class="mt-1 text-sm text-gray-400">⏳ Claude está en ello (suele tardar menos de un minuto; esto se actualiza solo).</div>
                             @endif
                             @if ($borradorAuto)
-                                <div class="p-2 mt-2 text-sm text-green-800 bg-green-50 border border-green-200 rounded">✔ Borrador creado en tu Outlook (Borradores) a las {{ $borradorAuto['hora'] }}{{ ($borradorAuto['modo'] ?? '') === 'nuevo' ? ' como correo nuevo' : ' como respuesta a este correo' }}. No se ha enviado nada.
+                                <div class="p-2 mt-2 text-sm text-green-800 bg-green-50 border border-green-200 rounded">✔ Borrador creado en tu Outlook (Borradores) a las {{ $borradorAuto['hora'] }}{{ match ($borradorAuto['modo'] ?? '') { 'nuevo' => ' como correo nuevo', 'reenviar' => ' como reenvío de este correo', default => ' como respuesta a este correo' } }}. No se ha enviado nada.
                                     @if (! empty($borradorAuto['adjuntados']))<br>📎 Adjuntados solos: {{ implode(', ', $borradorAuto['adjuntados']) }}.@endif
                                     @if (! empty($borradorAuto['adjuntos_error']))<br>⚠ {{ $borradorAuto['adjuntos_error'] }}@endif
                                     <button type="button" wire:click="verBorrador" class="font-semibold underline">Verlo aquí</button> · <a href="https://outlook.office.com/mail/drafts" target="_blank" class="underline">Abrir Borradores en Outlook</a></div>
