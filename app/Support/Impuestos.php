@@ -100,7 +100,11 @@ class Impuestos
 
     public static function siguiente(string $estado, ?string $codigo = null): string
     {
-        if (in_array($codigo, ['MAYOR', 'BANC', '303C', '111C', 'DURCAL'], true)) {
+        if ($codigo === '111C') {
+            // Informe al cliente del 111: pendiente (x) → revisión (r) → revisado (p) → pendiente (11-dic-2026: antes saltaba la r)
+            return ['pendiente' => 'revision', 'revision' => 'revisado'][$estado] ?? 'pendiente';
+        }
+        if (in_array($codigo, ['MAYOR', 'BANC', '303C', 'DURCAL'], true)) {
             return $estado === 'revisado' ? 'pendiente' : 'revisado';   // Revisión del mayor y Bancos: solo pendiente ↔ revisado (validado en Bancos; 18-oct-2026)
         }
         if ($estado === 'nopresenta') {
