@@ -68,7 +68,7 @@
             <code style="background:#f3f4f6;padding:4px 8px;border-radius:4px;font-size:13px">{{ $carpeta ? 'OneDrive\\'.str_replace('/', '\\', $carpeta) : '— sin carpeta asignada a esta empresa —' }}</code>
             @php $arbol = $this->arbolCarpetas(); @endphp
             @if ($arbol['dirs'])
-                <x-explorador-carpetas model="carpetaElegida" :dirs="$arbol['dirs']" :marcas="$arbol['marcas']" :actual="$carpeta" />
+                <x-explorador-carpetas model="carpetaElegida" :dirs="$arbol['dirs']" :marcas="$arbol['marcas']" :actual="$carpeta" refrescar="actualizarCarpetas" />
             @endif
             <button type="button" wire:click="actualizarCarpetas" wire:loading.attr="disabled" class="li-btn" @disabled($espera !== '')
                 title="Un PC vuelve a leer las carpetas de OneDrive (tarda unos 30 s)">🔄 {{ $arbol['dirs'] ? 'Actualizar lista' : 'Leer carpetas de OneDrive' }}</button>

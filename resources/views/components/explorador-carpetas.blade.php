@@ -3,9 +3,9 @@
     para subir), hay buscador en todos los niveles y un aviso 📗 en las carpetas con Excel de IVA. «Elegir esta carpeta» escribe la ruta (relativa a
     OneDrive) en la propiedad Livewire $model. Uso: <x-explorador-carpetas model="carpetaElegida" :dirs="$dirs" :marcas="$marcas" :actual="$carpeta" />
 --}}
-@props(['model', 'dirs' => [], 'marcas' => [], 'actual' => ''])
+@props(['model', 'dirs' => [], 'marcas' => [], 'actual' => '', 'refrescar' => null])
 <div wire:ignore wire:key="exp-{{ $model }}-{{ count($dirs) }}-{{ md5($actual) }}" x-data="{
-        abierto: false, cur: '', q: '', dirs: (() => { const t = new Set(); @js(array_values($dirs)).forEach(d => { const p = d.split('/'); for (let i = 1; i <= p.length; i++) t.add(p.slice(0, i).join('/')) }); return [...t].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })) })(), marcas: new Set(@js(array_values($marcas))), actual: @js((string) $actual),
+        abierto: false, leyendo: false, cur: '', q: '', dirs: (() => { const t = new Set(); @js(array_values($dirs)).forEach(d => { const p = d.split('/'); for (let i = 1; i <= p.length; i++) t.add(p.slice(0, i).join('/')) }); return [...t].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })) })(), marcas: new Set(@js(array_values($marcas))), actual: @js((string) $actual),
         norm(t) { return (t || '').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() },
         padre(d) { const i = d.lastIndexOf('/'); return i < 0 ? '' : d.slice(0, i) },
         nombre(d) { return d.slice(d.lastIndexOf('/') + 1) },
@@ -14,6 +14,7 @@
         get encontradas() { const w = this.norm(this.q).split(/\s+/).filter(Boolean); if (!w.length) return []; return this.dirs.filter(d => { const n = this.norm(d); return w.every(x => n.includes(x)) }).slice(0, 80) },
         abrir() { this.abierto = true; this.q = ''; this.cur = this.actual && this.dirs.includes(this.actual) ? this.padre(this.actual) : '' },
         ir(d) { this.cur = d; this.q = '' },
+        refrescar() { this.leyendo = true; $wire.call('{{ $refrescar }}') },
         elegir(d) { this.abierto = false; this.actual = d; $wire.set('{{ $model }}', d) },
     }" style="display:inline-block">
     <button type="button" class="li-btn" x-on:click="abrir()">📁 {{ $actual ? 'Cambiar carpeta…' : 'Buscar carpeta…' }}</button>
@@ -22,6 +23,9 @@
             <div style="padding:12px 14px; border-bottom:1px solid #e5e7eb; display:flex; gap:10px; align-items:center">
                 <b style="white-space:nowrap">📁 Elegir carpeta</b>
                 <input type="text" x-model="q" placeholder="Buscar en todas las carpetas… (p. ej. aldribo iva)" class="border-gray-300 rounded-md text-sm" style="flex:1" x-ref="buscar" x-init="$watch('abierto', v => v && $nextTick(() => $refs.buscar.focus()))">
+                @if ($refrescar)
+                    <button type="button" x-on:click="refrescar()" x-bind:disabled="leyendo" class="li-btn" style="white-space:nowrap" title="Un PC vuelve a leer las carpetas de OneDrive (unos 30 s)" x-text="leyendo ? '⏳ Leyendo… (cierra y reabre en 30 s)' : '🔄 Actualizar lista'"></button>
+                @endif
                 <button type="button" x-on:click="abierto = false" style="color:#6b7280">✕</button>
             </div>
             <div x-show="!q" style="padding:8px 14px; font-size:13px; border-bottom:1px solid #f1f5f9">
