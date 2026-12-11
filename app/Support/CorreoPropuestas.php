@@ -164,4 +164,23 @@ class CorreoPropuestas
 
         return null;
     }
+
+    /**
+     * Respaldo cuando el historial no basta (carpeta nueva, remitente nuevo): si el asunto contiene como palabra el nombre de un botón
+     * («Traspaso», «Laboral»…), se propone ese. Nombres de menos de 6 letras (Suma, Claude, Sage) se ignoran: salen en demasiados asuntos.
+     * Si encajan dos botones distintos, no se propone ninguno. @param array<string,string> $nombres carpeta_id => nombre del botón
+     */
+    public function sugerirPorNombre(array $nombres, string $de, string $asunto): ?array
+    {
+        $a = ' '.preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower(Str::ascii($asunto))).' ';
+        $hallados = [];
+        foreach ($nombres as $carpeta => $nombre) {
+            $palabra = trim(preg_replace('/[^a-z]+/', ' ', mb_strtolower(Str::ascii($nombre))));
+            if (mb_strlen($palabra) >= 6 && ! str_contains($palabra, ' ') && str_contains($a, ' '.$palabra.' ') && ! isset($this->vetos[md5(mb_strtolower($de).'|'.$carpeta)])) {
+                $hallados[] = $carpeta;
+            }
+        }
+
+        return count($hallados) === 1 ? ['carpeta' => $hallados[0], 'motivo' => 'por el nombre del botón en el asunto'] : null;
+    }
 }

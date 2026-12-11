@@ -44,7 +44,8 @@ trait BotonesCorreo
         $p = CorreoPropuestas::para($this->buzon());
         $out = [];
         foreach ($correos as $c) {
-            $s = $p->sugerir((string) ($c['de'] ?? ''), (string) ($c['asunto'] ?? ''));
+            $s = $p->sugerir((string) ($c['de'] ?? ''), (string) ($c['asunto'] ?? ''))
+                ?? $p->sugerirPorNombre(array_map(fn ($b) => $b->nombre, $porCarpeta), (string) ($c['de'] ?? ''), (string) ($c['asunto'] ?? ''));
             if ($s && isset($porCarpeta[$s['carpeta']])) {
                 $out[$c['id']] = ['boton' => $porCarpeta[$s['carpeta']], 'motivo' => $s['motivo']];
             }
