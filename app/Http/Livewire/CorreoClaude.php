@@ -28,6 +28,9 @@ class CorreoClaude extends Component
     public bool $enTodo = true;          // al buscar: en todo el buzón (si no, solo en la carpeta abierta)
     public int $max = 40;
     public ?string $sel = null;
+    /** Orden de la lista (como Outlook): fecha | de | para | asunto, y sentido asc | desc. Vale para todas las carpetas. */
+    public string $orden = 'fecha';
+    public string $sentido = 'desc';
     public bool $revisarSel = false;     // se ha cambiado la vista: el abierto sigue si sale en la lista nueva; si no, el primero
     public bool $autoPrimero = true;     // al entrar (o cambiar de carpeta) se abre el primer correo de la lista
     /** Carpeta que se ve: «inbox» o el id de Graph. */
@@ -321,6 +324,35 @@ class CorreoClaude extends Component
     }
 
     /** Mueve un correo concreto (el que se arrastra a una carpeta). Graph le da un id nuevo: se cierra el abierto y se refresca todo. */
+    /** Pulsar una columna: ordena por ella; pulsar la misma otra vez invierte el sentido (fecha empieza por lo más nuevo, el resto de A a Z). */
+    public function ordenarPor(string $campo): void
+    {
+        if (! in_array($campo, ['fecha', 'de', 'para', 'asunto'], true)) {
+            return;
+        }
+        if ($this->orden === $campo) {
+            $this->sentido = $this->sentido === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->orden = $campo;
+            $this->sentido = $campo === 'fecha' ? 'desc' : 'asc';
+        }
+        $this->autoPrimero = false;
+    }
+
+    protected function ordenar(array $lista): array
+    {
+        $clave = fn ($c) => match ($this->orden) {
+            'de' => mb_strtolower((string) (($c['nombre'] ?? '') ?: ($c['de'] ?? ''))),
+            'para' => mb_strtolower((string) ($c['para'] ?? '')),
+            'asunto' => mb_strtolower((string) ($c['asunto'] ?? '')),
+            default => (string) ($c['fecha'] ?? ''),
+        };
+        $mult = $this->sentido === 'asc' ? 1 : -1;
+        usort($lista, fn ($x, $y) => $mult * (strnatcasecmp($clave($x), $clave($y)) ?: strcmp((string) ($y['fecha'] ?? ''), (string) ($x['fecha'] ?? ''))));
+
+        return $lista;
+    }
+
     /** La lista que se está viendo. */
     protected function listaActual(array $idsConversacion): array
     {
@@ -1180,7 +1212,7 @@ class CorreoClaude extends Component
         $cerrado = ! GraphMail::configurado();
         if (! $cerrado) {
             try {
-                $lista = $this->listaActual($idsConversacion);
+                $lista = $this->ordenar($this->listaActual($idsConversacion));
                 if ($this->revisarSel) {
                     $this->ajustarSeleccion($lista);
                 }

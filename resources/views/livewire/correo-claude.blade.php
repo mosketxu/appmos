@@ -86,6 +86,12 @@
                         @endif
                     </div>
                 @endif
+                <div class="flex items-center gap-1 px-2 py-1 text-xs border-b bg-gray-50">
+                    <span class="text-gray-500">Ordenar:</span>
+                    @foreach (['fecha' => 'Fecha', 'de' => 'De', 'para' => 'Para', 'asunto' => 'Asunto'] as $k => $t)
+                        <button type="button" wire:key="ord-{{ $k }}" wire:click="ordenarPor('{{ $k }}')" class="px-1.5 py-0.5 border rounded {{ $orden === $k ? 'bg-indigo-600 text-white' : 'bg-white hover:bg-gray-50' }}" title="Ordenar por {{ mb_strtolower($t) }}; púlsalo otra vez para invertir">{{ $t }}{{ $orden === $k ? ($sentido === 'asc' ? ' ▲' : ' ▼') : '' }}</button>
+                    @endforeach
+                </div>
                 <div style="overflow-y:auto; flex:1">
                     @forelse ($lista as $c)
                         @php $f = \Carbon\Carbon::parse($c['fecha'])->timezone('Europe/Madrid'); @endphp
