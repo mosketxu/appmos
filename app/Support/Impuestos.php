@@ -84,14 +84,17 @@ class Impuestos
         };
     }
 
-    public static function etiquetaPeriodo(string $periodo, int $ejercicio, ?int $desfase = 0): string
+    public static function etiquetaPeriodo(?string $periodo, int $ejercicio, ?int $desfase = 0): string
     {
         $anio = $ejercicio - (int) $desfase;
+        if ($periodo === null || $periodo === '') {
+            return (string) $anio;       // alta/baja guardada solo con el año
+        }
         return match ($periodo[0] ?? '') {
             'T' => substr($periodo, 1).'T '.$anio,
             'P' => substr($periodo, 1).'P '.$anio,
             'A' => 'Anual '.$anio,
-            default => self::MESES[(int) $periodo - 1].' '.$anio,
+            default => (self::MESES[(int) $periodo - 1] ?? $periodo).' '.$anio,
         };
     }
 
