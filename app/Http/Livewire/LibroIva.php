@@ -53,6 +53,26 @@ class LibroIva extends Component
         $this->alCambiarEmpresa();
         if (! $this->carpetasIva()) {   // primera vez: un PC lee las carpetas IVA de OneDrive para el desplegable
             $this->actualizarCarpetas();
+        } else {
+            $this->refrescarCarpetasSiCaducadas();
+        }
+    }
+
+    /** 11-dic-2026: la lista de carpetas es una foto que sube un PC; si tiene más de 6 horas se pide otra en segundo plano (sin avisos ni esperas) para que las carpetas nuevas de cliente salgan solas. */
+    protected function refrescarCarpetasSiCaducadas(): void
+    {
+        try {
+            $a = ColaTareas::estado('onedrive.arbol_iva');
+            $fecha = strtotime((string) ($a['fecha'] ?? '')) ?: 0;
+            if (time() - $fecha < 6 * 3600) {
+                return;
+            }
+            $vivos = DB::table('trabajadores')->where('activo', true)->where('ultimo_latido', '>=', now()->subSeconds(ColaTareas::LATIDO_MAX))->count();
+            if ($vivos > 0 && ! DB::table('tareas')->where('proceso', 'pc.arbol_carpetas')->whereIn('estado', ['pendiente', 'en_curso'])->exists()) {
+                ColaTareas::crear('pc.arbol_carpetas', ['modo' => 'iva'], ColaTareas::pcElegido() ?: null, auth()->id());
+            }
+        } catch (\Throwable $e) {
+            // no es crítico
         }
     }
 
