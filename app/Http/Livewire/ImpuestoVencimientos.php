@@ -179,6 +179,44 @@ class ImpuestoVencimientos extends Component
         return array_values($res);
     }
 
+    /**
+     * Impuestos que se pagan este mes y TODAVÍA no están presentados (11-dic-2026, pedido de Alex): también salen en el vencimiento, marcados como borrador.
+     * 303 → «RESULTADO FINAL» del libro de IVA de ese periodo (Seguimiento); 111 → casilla 30 del M111 de Appmos (storage/app/m111/<entidad>/<AAAA>-<MM>/salida/resumen.json).
+     * Solo para las obligaciones que la empresa tiene y que no están dadas por «no se presenta»; si ya hay justificante presentado, manda ese.
+     */
+    protected function borradores(array $presentados): array
+    {
+        $hechos = collect($presentados)->map(fn ($j) => $j['modelo'].'|'.$j['periodo'])->flip();
+        $res = [];
+        foreach ($this->periodosQuePagan() as [$ej, $per]) {
+            foreach (['303', '111'] as $modelo) {
+                if ($hechos->has($modelo.'|'.$per)) {
+                    continue;
+                }
+                $ob = DB::table('entidad_impuestos as ei')->join('impuesto_modelos as m', 'm.id', '=', 'ei.modelo_id')
+                    ->where('ei.entidad_id', $this->entId)->where('m.codigo', $modelo)->where('ei.periodicidad', 'M')->select('ei.id')->first();
+                if (! $ob || DB::table('impuesto_estados')->where(['entidad_impuesto_id' => $ob->id, 'ejercicio' => $ej, 'periodo' => $per])->whereIn('estado', ['nopresenta', 'no', 'presentado', 'visto'])->exists()) {
+                    continue;   // sin obligación mensual, o no se presenta, o ya presentado (entonces falta su PDF: lo avisa sinPdf)
+                }
+                if ($modelo === '303') {
+                    $doc = DB::table('impuesto_documentos')->where(['entidad_id' => $this->entId, 'ejercicio' => $ej, 'periodo' => $per, 'modelo' => '303', 'tipo' => 'libro_iva'])->whereNull('quitado_at')->orderByDesc('id')->first();
+                    $ruta = $doc ? storage_path('app/'.$doc->almacen) : '';
+                    if ($ruta && is_file($ruta)) {
+                        $res[] = ['modelo' => '303', 'periodo' => $per, 'ejercicio' => $ej, 'ruta' => $ruta, 'tipo' => 'libro_iva', 'borrador' => true];
+                    }
+                } else {
+                    $f = storage_path('app/m111/'.$this->entId.'/'.$ej.'-'.$per.'/salida/resumen.json');
+                    $c30 = is_file($f) ? (json_decode((string) file_get_contents($f), true)['casillas']['30'] ?? null) : null;
+                    if ($c30 !== null) {
+                        $res[] = ['modelo' => '111', 'periodo' => $per, 'ejercicio' => $ej, 'ruta' => '', 'tipo' => 'm111', 'importe' => (float) $c30, 'borrador' => true];
+                    }
+                }
+            }
+        }
+
+        return $res;
+    }
+
     /** Obligaciones presentadas (o vistas) que se pagan este mes y no tienen PDF subido: [«303 09/2026»]. */
     protected function sinPdf(array $conPdf): array
     {
@@ -243,6 +281,7 @@ class ImpuestoVencimientos extends Component
         try {
             // Impuestos a pagar: importe de los justificantes ya presentados y subidos a Seguimiento (impuestos_a_pagar.py)
             $just = $this->justificantes();
+            $just = array_merge($just, $this->borradores($just));   // lo que se pagará y aún no está presentado (11-dic-2026)
             $aviso = $this->faltan ? 'Faltan los PDF de: '.implode(', ', $this->faltan).'. '.$this->buscarEnOneDrive().' Cuando termine (unos minutos), vuelve a preparar. ' : '';
             if ($just) {
                 file_put_contents($d.'/justificantes.json', json_encode($just));
