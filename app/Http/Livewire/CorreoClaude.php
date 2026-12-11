@@ -398,7 +398,7 @@ class CorreoClaude extends Component
             if ($r && $r['carpetaId'] === $aqui) {
                 $antes = $this->max;
                 $this->max = 200;
-                $mas = $this->listaActual($this->idsConConversacion());
+                $mas = $this->ordenar($this->listaActual($this->idsConConversacion()));
                 if (in_array($this->sel, array_column($mas, 'id'), true)) {
                     $lista = $mas;
                 } else {
@@ -439,7 +439,7 @@ class CorreoClaude extends Component
     protected function idsDeLaLista(): array
     {
         try {
-            return array_column($this->listaActual($this->idsConConversacion()), 'id');
+            return array_column($this->ordenar($this->listaActual($this->idsConConversacion())), 'id');
         } catch (\Throwable $e) {
             return [];
         }
