@@ -99,6 +99,9 @@ class Ent extends Component
             ['id' => $entidad->id],
             $entidad->toArray()
         );
+        if (! $entidad->id && empty($this->entidad['suma_id'])) {
+            $this->entidad['suma_id'] = \App\Models\Suma::porDefectoEntidadNueva();
+        }
         $this->contacto=$contacto;
         $this->ruta=$ruta;
         $this->estadoOriginal = $entidad->id ? (string) $entidad->estado : null;
@@ -140,6 +143,9 @@ class Ent extends Component
     public function save()
     {
         $existe = $this->entidad['id'] ?? null;
+        if (! $existe && empty($this->entidad['suma_id'])) {
+            $this->entidad['suma_id'] = \App\Models\Suma::porDefectoEntidadNueva();
+        }
         abort_unless(auth()->user()?->can($existe ? 'entidades.editar' : 'entidades.altas'), 403);
         if ($existe) {
             $actual = Entidad::find($existe);

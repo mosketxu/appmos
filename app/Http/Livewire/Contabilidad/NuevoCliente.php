@@ -271,6 +271,7 @@ class NuevoCliente extends Component
                 if (! empty($c['ciclo'])) {
                     $datos['ciclofacturacion_id'] = (int) $c['ciclo'];
                 }
+                $datos['suma_id'] = $datos['suma_id'] ?: \App\Models\Suma::porDefectoEntidadNueva();
                 $e = Entidad::create($datos);
                 $e->guardarReparto(['marta' => $c['porcentajemarta'] ?? null, 'susana' => $c['porcentajesusana'] ?? null]);
                 $partes = ['Alta desde el correo «'.$this->asunto.'».'];
