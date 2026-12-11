@@ -13,6 +13,12 @@ class EntidadHistorial extends Component
     public $histTexto='';
     public $histImporte='';
     public $histPeriodo='';
+    // edición de una línea ya hecha
+    public $editId=null;
+    public $edFecha='';
+    public $edTexto='';
+    public $edImporte='';
+    public $edPeriodo='';
 
     public function mount(Entidad $entidad)
     {
@@ -32,7 +38,7 @@ class EntidadHistorial extends Component
         if (! ($this->entidad->id ?? null) || ! auth()->user()->can('entidades.editar')) {
             return;
         }
-        $this->validate(['histFecha' => 'required|date', 'histTexto' => 'nullable|string|max:2000', 'histImporte' => 'nullable|numeric', 'histPeriodo' => 'nullable']);
+        $this->validate(['histFecha' => 'required|date', 'histTexto' => 'nullable|string|max:20000', 'histImporte' => 'nullable|numeric', 'histPeriodo' => 'nullable']);
         if (trim((string) $this->histTexto) === '' && (string) $this->histImporte === '') {
             $this->addError('histTexto', 'Escribe un comentario o un importe.');
             return;
@@ -54,6 +60,47 @@ class EntidadHistorial extends Component
         if (auth()->user()->can('entidades.editar')) {
             \App\Models\EntidadHistorico::where('entidad_id', $this->entidad->id)->whereKey($id)->delete();
         }
+    }
+
+    public function editarHistorico(int $id)
+    {
+        if (! auth()->user()->can('entidades.editar')) {
+            return;
+        }
+        $h = \App\Models\EntidadHistorico::where('entidad_id', $this->entidad->id)->find($id);
+        if (! $h) {
+            return;
+        }
+        $this->resetErrorBag();
+        $this->editId = $h->id;
+        $this->edFecha = $h->fecha->toDateString();
+        $this->edTexto = (string) $h->comentario;
+        $this->edImporte = $h->importe_facturacion === null ? '' : (string) $h->importe_facturacion;
+        $this->edPeriodo = (string) ($h->periodo_facturacion ?? '');
+    }
+
+    public function cancelarEdicion()
+    {
+        $this->editId = null;
+        $this->resetErrorBag();
+    }
+
+    public function guardarEdicion()
+    {
+        if (! $this->editId || ! auth()->user()->can('entidades.editar')) {
+            return;
+        }
+        $this->validate(['edFecha' => 'required|date', 'edTexto' => 'nullable|string|max:20000', 'edImporte' => 'nullable|numeric', 'edPeriodo' => 'nullable']);
+        $h = \App\Models\EntidadHistorico::where('entidad_id', $this->entidad->id)->find($this->editId);
+        if ($h) {
+            $h->update([
+                'fecha' => $this->edFecha,
+                'comentario' => trim((string) $this->edTexto) ?: null,
+                'importe_facturacion' => (string) $this->edImporte === '' ? null : $this->edImporte,
+                'periodo_facturacion' => (string) $this->edPeriodo === '' ? null : $this->edPeriodo,
+            ]);
+        }
+        $this->editId = null;
     }
 
 }
