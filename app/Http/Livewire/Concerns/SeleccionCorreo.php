@@ -118,19 +118,25 @@ trait SeleccionCorreo
     /** Mueve un correo (y sus conversaciones con Claude). Devuelve su id nuevo, o null si ha fallado. */
     protected function moverUno(string $destino, string $id, bool $leer): ?string
     {
-        $deBoton = \App\Models\CorreoBoton::where('user_id', auth()->id())->where('carpeta_id', $destino)->exists();
-        $fila = $deBoton ? $this->correoPorId($id) : null;     // antes de mover: remitente y asunto, para aprender a proponer
+        $fila = $this->filaParaAprender($destino, $id);
         try {
-            if ($leer) {
-                try {
-                    GraphMail::marcarLeido($this->buzon(), $id);      // al archivarlo queda como leído (si falla, no impide moverlo)
-                } catch (\Throwable $e) {
-                }
-            }
-            $nuevo = GraphMail::mover($this->buzon(), $id, $destino);
+            $nuevo = GraphMail::moverLote($this->buzon(), [$id], $destino, $leer)[$id] ?? null;     // marcar leído + mover en una sola petición
         } catch (\Throwable $e) {
             return null;
         }
+
+        return $nuevo === null ? null : $this->tras($destino, $id, $nuevo, $fila);
+    }
+
+    /** Remitente y asunto, antes de mover, si el destino es un botón del usuario (para aprender a proponer). */
+    protected function filaParaAprender(string $destino, string $id): ?array
+    {
+        return \App\Models\CorreoBoton::where('user_id', auth()->id())->where('carpeta_id', $destino)->exists() ? $this->correoPorId($id) : null;
+    }
+
+    /** Lo que se hace una vez movido (carpeta reciente, aprendizaje, conversaciones). */
+    protected function tras(string $destino, string $id, string $nuevo, ?array $fila): string
+    {
         $this->apuntarDestino($destino);
         try {
             if ($fila) {
@@ -155,9 +161,20 @@ trait SeleccionCorreo
         $ids = $this->marcados;
         $siguiente = in_array($this->sel, $ids, true) ? $this->siguienteTras($ids) : false;
         $fallos = [];
+        $filas = [];
         foreach ($ids as $id) {
-            if ($this->moverUno($destino, $id, $leer) === null) {
+            $filas[$id] = $this->filaParaAprender($destino, $id);
+        }
+        try {
+            $res = GraphMail::moverLote($this->buzon(), $ids, $destino, $leer);       // todos en pocas peticiones, no dos por correo
+        } catch (\Throwable $e) {
+            $res = [];
+        }
+        foreach ($ids as $id) {
+            if (($res[$id] ?? null) === null) {
                 $fallos[] = $id;
+            } else {
+                $this->tras($destino, $id, $res[$id], $filas[$id]);
             }
         }
         Cache::forever('correo_claude_v', $this->v() + 1);

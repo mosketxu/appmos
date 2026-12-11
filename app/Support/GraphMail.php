@@ -304,6 +304,39 @@ class GraphMail
         return (string) (self::api('post', 'users/'.rawurlencode($buzon).'/messages/'.rawurlencode($id).'/move', ['destinationId' => $destino])['id'] ?? '');
     }
 
+    /**
+     * Mueve varios correos (y los marca como leídos antes, si $leer) con UNA sola petición a Graph ($batch, de 10 en 10 correos)
+     * en vez de dos por correo. Devuelve [id => id nuevo, o null si ese no se pudo mover]. Marcar como leído no impide mover si falla.
+     */
+    public static function moverLote(string $buzon, array $ids, string $destino, bool $leer = true): array
+    {
+        $out = [];
+        $base = '/users/'.rawurlencode($buzon).'/messages/';
+        $cab = ['Content-Type' => 'application/json', 'Prefer' => 'IdType="ImmutableId"'];
+        foreach (array_chunk(array_values($ids), 10) as $trozo) {
+            $peticiones = [];
+            foreach ($trozo as $i => $id) {
+                $m = 'm'.$i;
+                if ($leer) {
+                    $peticiones[] = ['id' => 'l'.$i, 'method' => 'PATCH', 'url' => $base.rawurlencode($id), 'headers' => $cab, 'body' => ['isRead' => true]];
+                }
+                $peticiones[] = ['id' => $m, 'method' => 'POST', 'url' => $base.rawurlencode($id).'/move', 'headers' => $cab, 'body' => ['destinationId' => $destino]]
+                    + ($leer ? ['dependsOn' => ['l'.$i]] : []);
+            }
+            $r = Http::withToken(self::token())->timeout(60)->post('https://graph.microsoft.com/v1.0/$batch', ['requests' => $peticiones]);
+            if ($r->status() === 403) {
+                throw GraphSinPermiso::para($buzon, 'leer o mover correo');
+            }
+            $resp = $r->successful() ? collect($r->json('responses') ?? [])->keyBy('id') : collect();
+            foreach ($trozo as $i => $id) {
+                $x = $resp->get('m'.$i);
+                $out[$id] = ($x && ($x['status'] ?? 0) >= 200 && ($x['status'] ?? 0) < 300) ? (string) ($x['body']['id'] ?? '') : null;
+            }
+        }
+
+        return $out;
+    }
+
     /** Nombre, tamaño y tipo de los adjuntos de un correo, SIN su contenido (lectura). @return array<int, array{nombre:string, tamano:int, tipo:string, incrustado:bool}> */
     public static function adjuntosInfo(string $buzon, string $id): array
     {
