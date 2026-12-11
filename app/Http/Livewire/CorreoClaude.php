@@ -565,7 +565,7 @@ class CorreoClaude extends Component
     {
         $b = $this->buzon();
 
-        return $this->cache()->remember('correo_claude_todas2_'.md5($b), 600, function () use ($b) {
+        return $this->cache()->remember('correo_claude_todas3_'.md5($b), 600, function () use ($b) {
             $out = [];
             $cola = array_map(fn ($c) => $c + ['ruta' => $c['nombre']], GraphMail::carpetasHijas($b));
             while ($cola && count($out) < 300) {
@@ -577,7 +577,13 @@ class CorreoClaude extends Component
                     }
                 }
             }
-            usort($out, fn ($x, $y) => self::compararCarpetas($x['ruta'], $y['ruta']));
+            // «Mover a…»: alfabético por el nombre de la propia carpeta (sin guiones bajos iniciales ni tildes), no por la ruta entera
+            $clave = function (array $c): string {
+                $n = trim((string) preg_replace('/^.*\s\/\s/u', '', $c['ruta']), " _\t");
+
+                return mb_strtolower((string) (iconv('UTF-8', 'ASCII//TRANSLIT', $n) ?: $n));
+            };
+            usort($out, fn ($x, $y) => strnatcmp($clave($x), $clave($y)) ?: strcmp($x['ruta'], $y['ruta']));
 
             return $out;
         });
