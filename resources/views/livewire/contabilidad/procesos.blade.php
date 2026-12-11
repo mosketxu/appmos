@@ -881,21 +881,7 @@
                             <td colspan="{{ 3 + count($this->checklistMeses) }}" class="px-2 pb-3">
                                 <div class="flex flex-wrap gap-6 p-2 border border-gray-200 rounded">
                                     <div style="flex:1 1 420px;min-width:0">
-                                        <div class="mb-1 text-sm font-semibold text-gray-800">«{{ \Carbon\Carbon::create($anio, $mes, 1)->locale('en')->monthName }} Taxes» · importes en euros (vacío = no va en el correo)</div>
-                                        <table class="text-sm text-gray-800">
-                                            <tr class="text-xs text-left text-gray-500"><th class="pr-2">Modelo</th><th class="pr-2">En el correo</th><th class="pr-2">Importe</th><th>Día de cargo</th></tr>
-                                            @foreach (\App\Http\Livewire\Contabilidad\Procesos::CI_FILAS as $k => [$modelo, $texto])
-                                                <tr wire:key="ci-{{ $k }}">
-                                                    <td class="py-0.5 pr-2 font-semibold">{{ $modelo }}</td>
-                                                    <td class="py-0.5 pr-2 text-gray-600">{{ $texto }}</td>
-                                                    <td class="py-0.5 pr-2">
-                                                        <input type="text" wire:model.blur="ciImp.{{ $k }}" class="px-1 py-0 text-sm text-right border-gray-300 rounded" style="width:110px"
-                                                            placeholder="{{ $k === 'm303' ? 'Buscar 303' : '' }}">
-                                                    </td>
-                                                    <td class="py-0.5"><input type="text" wire:model.blur="ciFecha.{{ $k }}" class="px-1 py-0 text-sm border-gray-300 rounded" style="width:95px" placeholder="dd/mm/aaaa"></td>
-                                                </tr>
-                                            @endforeach
-                                        </table>
+                                        <div class="mb-1 text-sm font-semibold text-gray-800">«{{ \Carbon\Carbon::create($anio, $mes, 1)->locale('en')->monthName }} Taxes» · edita el correo a la derecha</div>
                                         <div class="flex flex-wrap items-center mt-2 gap-x-2 gap-y-1">
                                             <label class="text-xs font-medium text-gray-600 shrink-0">To</label>
                                             <input type="text" wire:model="ciTo" class="flex-1 min-w-0 text-sm border-gray-300 rounded shadow-sm">
@@ -907,7 +893,6 @@
                                         <div class="flex flex-wrap items-center mt-2 gap-x-2 gap-y-2">
                                             @php $ciT = 'buscar303,comunicarImpuestos,armarComunicarImpuestos'; @endphp
                                             <x-button.secondary wire:click="buscar303" wire:loading.attr="disabled" wire:target="{{ $ciT }}">🔎 Buscar 303</x-button.secondary>
-                                            <x-button.secondary wire:click="comunicarImpuestos('vista')" wire:loading.attr="disabled" wire:target="{{ $ciT }}">Vista previa</x-button.secondary>
                                             <input type="email" wire:model="ciEmailPrueba" class="text-sm border-gray-300 rounded-md shadow-sm" style="min-width:200px">
                                             <x-button.secondary wire:click="comunicarImpuestos('prueba')" wire:loading.attr="disabled" wire:target="{{ $ciT }}">Enviar a prueba</x-button.secondary>
                                             <x-button.secondary wire:click="comunicarImpuestos('borrador')" wire:loading.attr="disabled" wire:target="{{ $ciT }}" title="Lo deja en Borradores de Outlook para revisarlo y enviarlo desde allí (queda P)">✉ Borrador en Outlook</x-button.secondary>
@@ -928,22 +913,32 @@
                                             </div>
                                         @endif
                                     </div>
-                                    <div style="flex:1 1 320px;min-width:0">
-                                        <div class="mb-1 text-xs font-semibold text-gray-600">Así sale la tabla del correo</div>
-                                        <table class="text-sm text-gray-800 border-collapse">
-                                            <tr><td></td><td></td><td class="px-2 border border-gray-500"><b>BBVA DD</b></td></tr>
-                                            <tr>
-                                                <td class="px-2 border border-gray-500"><b>{{ \Carbon\Carbon::create($anio, $mes, 1)->locale('en')->monthName }} {{ $anio }}</b></td>
-                                                <td class="px-2 border border-gray-500"><b>Amount</b></td>
-                                                <td class="px-2 border border-gray-500"><b>Payment day</b></td>
-                                            </tr>
-                                            @forelse ($this->ciLineas as [$t, $v, $d])
-                                                <tr><td class="px-2 border border-gray-500">{{ $t }}</td><td class="px-2 text-right border border-gray-500">{{ $v }}</td><td class="px-2 text-right border border-gray-500">{{ $d }}</td></tr>
-                                            @empty
-                                                <tr><td colspan="3" class="px-2 text-xs text-gray-500 border border-gray-500">Sin importes todavía.</td></tr>
-                                            @endforelse
-                                        </table>
-                                        <p class="mt-1 text-xs text-gray-500">Si el M303 está vacío al preparar el correo, el script lo busca solo. Al enviar o dejar el borrador, los destinatarios quedan como base del mes siguiente.</p>
+                                    <div style="flex:1 1 420px;min-width:0">
+                                        <div class="mb-1 text-xs font-semibold text-gray-600">Así sale el correo (editable aquí mismo; importes en euros, vacío = no va en el correo)</div>
+                                        <div class="p-3 space-y-2 bg-white border border-gray-300 rounded" style="font-family:Calibri,Arial,sans-serif;font-size:11pt">
+                                            <textarea wire:model.blur="ciTexto" rows="{{ max(4, substr_count($ciTexto, "\n") + 2) }}" class="w-full text-sm border-gray-200 rounded"></textarea>
+                                            <table class="text-sm text-gray-800 border-collapse">
+                                                <tr><td></td><td></td><td class="px-2 border border-gray-500"><b>BBVA DD</b></td></tr>
+                                                <tr>
+                                                    <td class="px-2 border border-gray-500"><b>{{ \Carbon\Carbon::create($anio, $mes, 1)->locale('en')->monthName }} {{ $anio }}</b></td>
+                                                    <td class="px-2 border border-gray-500"><b>Amount</b></td>
+                                                    <td class="px-2 border border-gray-500"><b>Payment day</b></td>
+                                                </tr>
+                                                @foreach (\App\Http\Livewire\Contabilidad\Procesos::CI_FILAS as $k => [$modelo, $texto])
+                                                    @php $vacio = trim((string) $ciImp[$k]) === ''; @endphp
+                                                    <tr wire:key="ci-{{ $k }}" class="{{ $vacio ? 'bg-gray-50 text-gray-400' : '' }}" title="{{ $modelo }}{{ $vacio ? ' · sin importe: no va en el correo' : '' }}">
+                                                        <td class="px-2 border border-gray-500">{{ $texto }} <span class="text-xs text-gray-400">{{ $modelo }}</span></td>
+                                                        <td class="p-0 border border-gray-500"><input type="text" wire:model.blur="ciImp.{{ $k }}" class="w-full px-1 py-0 text-sm text-right border-0" style="width:110px" placeholder="{{ $k === 'm303' ? 'Buscar 303' : 'sin importe' }}"></td>
+                                                        <td class="p-0 border border-gray-500"><input type="text" wire:model.blur="ciFecha.{{ $k }}" class="w-full px-1 py-0 text-sm text-right border-0" style="width:95px" placeholder="dd/mm/aaaa"></td>
+                                                    </tr>
+                                                @endforeach
+                                            </table>
+                                            <input type="text" wire:model.blur="ciFinal" class="w-full text-sm border-gray-200 rounded">
+                                            <div class="text-xs text-gray-500">
+                                                Atentamente<br>Alexander Arregui · Tel. 638 12 26 14<br>Suma Apoyo Empresarial SL (firma con logo y aviso RGPD, la pone el script)
+                                            </div>
+                                        </div>
+                                        <p class="mt-1 text-xs text-gray-500">Si el M303 está vacío al preparar el correo, el script lo busca solo. Al enviar o dejar el borrador, los destinatarios y los textos quedan como base del mes siguiente.</p>
                                     </div>
                                 </div>
                             </td>

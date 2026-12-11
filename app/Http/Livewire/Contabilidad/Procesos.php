@@ -2986,6 +2986,9 @@ class Procesos extends Component
 
     public array $ciImp = ['m111' => '', 'm115' => '', 'm216' => '', 'm303' => ''];
     public array $ciFecha = ['m111' => '', 'm115' => '', 'm216' => '', 'm303' => ''];
+    /** Texto de arriba y frase final del correo, editables en la vista del correo. */
+    public string $ciTexto = '';
+    public string $ciFinal = '';
     public string $ciTo = '';
     public string $ciCc = '';
     public string $ciEnviado = '';
@@ -3016,6 +3019,9 @@ class Procesos extends Component
             $this->ciImp[$k] = (string) ($m[$k] ?? '');
             $this->ciFecha[$k] = (string) ($m['f'.substr($k, 1)] ?? $this->ciFechaDefecto($k));
         }
+        $mesEn = \Carbon\Carbon::create($this->anio, $this->mes, 1)->locale('en')->monthName;
+        $this->ciTexto = str_replace('{month}', $mesEn, str_replace(['{{', '}}'], ['{', '}'], (string) ($conf['texto'] ?? "Dear all,\n\nPlease find below the result of {month} taxes.\nIf you agree we´ll submit them and they will be charged in BBVA as following.")));
+        $this->ciFinal = (string) ($conf['final'] ?? 'Please, ensure there are funds enough these days');
         $this->ciTo = implode(', ', $conf['to'] ?? []);
         $this->ciCc = implode(', ', $conf['cc'] ?? []);
         $this->ciEnviado = (string) ($m['enviado'] ?? '');
@@ -3092,7 +3098,7 @@ class Procesos extends Component
             // con «=»: un importe negativo no se confunde con una opción
             array_push($args, "--{$k}=".trim((string) $this->ciImp[$k]), '--f'.substr($k, 1).'='.trim((string) $this->ciFecha[$k]));
         }
-        array_push($args, '--to', $this->ciTo, '--cc', $this->ciCc);
+        array_push($args, '--to', $this->ciTo, '--cc', $this->ciCc, '--texto', $this->ciTexto, '--final', $this->ciFinal);
         $args = array_merge($args, match ($modo) {
             'real' => ['--real'],
             'borrador' => ['--borrador'],
