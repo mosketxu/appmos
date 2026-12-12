@@ -6,7 +6,7 @@
         $color = \App\Support\Impuestos::COLOR;
         $letra = \App\Support\Impuestos::LETRA;
         $etq = \App\Support\Impuestos::ESTADOS;
-        $vistas = ['anio' => 'Año', 'T1' => 'T1', 'T2' => 'T2', 'T3' => 'T3', 'T4' => 'T4'];
+        $vistas = ['anio' => 'Año', 'T1' => 'T1', 'T2' => 'T2', 'T3' => 'T3', 'T4' => 'T4', 'A' => 'Anuales'];
         $vistaSel = explode(',', $vista);   // varios periodos con Ctrl+clic
         $sinAsignar = $this->sinAsignar;
         $tarea = $this->tareaPdfsEstado;
@@ -121,7 +121,7 @@
             <div class="inline-flex">
                 @foreach ($vistas as $k => $t)
                     <button type="button" wire:click="elegirVista('{{ $k }}', $event.ctrlKey || $event.metaKey, $event.shiftKey)" class="imp-btn {{ in_array($k, $vistaSel, true) ? 'on' : '' }}"
-                        title="{{ $k === 'anio' ? 'Año completo' : 'Clic: solo '.$t.' · Ctrl+clic: añadirlo o quitarlo · Mayús+clic: rango desde el último pulsado' }}">{{ $t }}</button>
+                        title="{{ $k === 'anio' ? 'Año completo' : 'Clic: solo '.($k === 'A' ? 'los impuestos anuales' : $t).' · Ctrl+clic: añadirlo o quitarlo · Mayús+clic: rango desde el último pulsado' }}">{{ $t }}</button>
                 @endforeach
             </div>
             <div class="inline-flex">

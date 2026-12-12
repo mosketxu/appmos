@@ -34,5 +34,12 @@ class ImpuestosVariosPeriodosTest extends TestCase
             ->call('elegirVista', 'T1')->call('elegirVista', 'T3', false, true)->assertSet('vista', 'T1,T2,T3')
             ->call('elegirVista', '08', false, true)->assertSet('vista', '01,02,03,04,05,06,07,08')
             ->call('elegirVista', 'T4', true)->call('elegirVista', 'T2', false, true)->assertSet('vista', 'T2,T3,T4');
+
+        // Botón «Anuales» (12-dic-2026): clic = solo anuales; Ctrl+clic lo suma o lo quita; Mayús+clic con él no hace rangos raros
+        Livewire::test(Impuestos::class)
+            ->call('elegirVista', 'A')->assertSet('vista', 'A')->assertOk()
+            ->call('elegirVista', '03', true)->assertSet('vista', '03,A')
+            ->call('elegirVista', 'A', true)->assertSet('vista', '03')
+            ->call('elegirVista', 'A', false, true)->assertSet('vista', 'A')->assertOk();
     }
 }

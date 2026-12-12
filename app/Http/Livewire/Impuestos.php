@@ -88,7 +88,7 @@ class Impuestos extends Component
     /** Periodos que se pueden elegir en la vista. */
     protected function tokensVista(): array
     {
-        return array_merge(['T1', 'T2', 'T3', 'T4'], array_map(fn ($m) => sprintf('%02d', $m), range(1, 12)));
+        return array_merge(['T1', 'T2', 'T3', 'T4'], array_map(fn ($m) => sprintf('%02d', $m), range(1, 12)), ['A']);   // A = «Anuales» (12-dic-2026)
     }
 
     /** Deja la vista en «anio» o en una lista ordenada y sin repetidos de T1..T4 / 01..12 (lo que no valga se quita). */
@@ -112,7 +112,7 @@ class Impuestos extends Component
         if ($k === 'anio' || ! in_array($k, $this->tokensVista(), true)) {
             $this->vista = 'anio';
             $this->anclaVista = '';
-        } elseif ($rango && $ancla !== '' && $ancla !== $k) {
+        } elseif ($rango && $ancla !== '' && $ancla !== $k && $k !== 'A' && $ancla !== 'A') {
             $this->vista = $this->normalizarVista(implode(',', $this->rangoVista($ancla, $k)));
         } elseif (! $sumar || $this->vista === 'anio') {
             $this->vista = $k;
@@ -149,6 +149,9 @@ class Impuestos extends Component
         }
         $meses = $qs = [];
         foreach (explode(',', $this->vista) as $t) {
+            if ($t === 'A') {
+                continue;   // «Anuales»: no es un periodo, lo mira anualEnVista()
+            }
             ctype_digit($t) ? $meses[] = (int) $t : $qs[] = (int) substr($t, 1);
         }
 
@@ -166,7 +169,7 @@ class Impuestos extends Component
     /** Texto de la vista para la impresión y el Excel: «año completo», «mes 03», «T1 + T3»… */
     public function vistaTexto(): string
     {
-        return $this->vista === 'anio' ? 'año completo' : collect(explode(',', $this->vista))->map(fn ($t) => ctype_digit($t) ? 'mes '.$t : $t)->implode(' + ');
+        return $this->vista === 'anio' ? 'año completo' : collect(explode(',', $this->vista))->map(fn ($t) => $t === 'A' ? 'anuales' : (ctype_digit($t) ? 'mes '.$t : $t))->implode(' + ');
     }
 
     public function updated($propiedad): void
@@ -217,9 +220,12 @@ class Impuestos extends Component
         $this->plegados = in_array($k, $this->plegados, true) ? array_values(array_diff($this->plegados, [$k])) : [...$this->plegados, $k];
     }
 
-    /** ¿Cae un impuesto anual en la vista actual? (año: siempre; trimestre o mes: si su mes cae ahí). */
+    /** ¿Cae un impuesto anual en la vista actual? (año o botón «Anuales»: siempre; trimestre o mes: si su mes cae ahí). */
     protected function anualEnVista(object $m): bool
     {
+        if (in_array('A', explode(',', $this->vista), true)) {
+            return true;
+        }
         $mes = Imp::mesDe('A', $m->mes_anual);
         [$meses, $qs] = $this->seleccion();
 

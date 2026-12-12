@@ -196,7 +196,7 @@ HTML],
 <li>Cada casilla cambia de color: <b>rojo</b> pendiente → <b>naranja</b> en revisión → <b>azul</b> revisado → <b>verde</b> presentado (con su PDF).</li>
 <li>Cada uno ve lo suyo; Admin y Suma tienen «ver todos».</li>
 <li><b>Pagos del 202</b>: 1P en abril, 2P en octubre y 3P en diciembre; el mes anterior (marzo, septiembre, noviembre) sale una <b>réplica difuminada</b> para que no se escape. Es la misma casilla: se marca en cualquiera de las dos y cambian las dos.</li>
-<li><b>Varios periodos a la vez</b>: clic en un trimestre o mes = solo ese; <b>Ctrl+clic</b> en otros botones los añade (o los quita) para verlos juntos y comparar lo hecho (p. ej. T1 + T3, o 03 + 06); <b>Mayús+clic</b> elige el rango desde el último pulsado (clic en feb y Mayús+clic en may = feb a may; T1 y Mayús+clic en T3 = T1 a T3). «Año» vuelve al año completo.</li>
+<li><b>Varios periodos a la vez</b>: clic en un trimestre o mes = solo ese; <b>Ctrl+clic</b> en otros botones los añade (o los quita) para verlos juntos y comparar lo hecho (p. ej. T1 + T3, o 03 + 06); <b>Mayús+clic</b> elige el rango desde el último pulsado (clic en feb y Mayús+clic en may = feb a may; T1 y Mayús+clic en T3 = T1 a T3). «Año» vuelve al año completo. <b>Anuales</b>: clic = solo los impuestos anuales; Ctrl+clic los suma a los meses o trimestres elegidos (los meses ya muestran los anuales que caen en ese mes, p. ej. diciembre el 390/190 y noviembre el 232).</li>
 <li>El icono del documento de cada periodo es la <b>petición de documentación</b> al cliente.</li>
 <li>Qué impuestos presenta cada cliente se define en <b>Entidades</b> (zona Impuestos): si falta una casilla, mira allí.</li>
 <li>Los PDF de presentación los sube solo un PC desde OneDrive.</li>
