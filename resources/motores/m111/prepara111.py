@@ -422,6 +422,20 @@ def prepara(spec: dict) -> dict:
             prof += lee_profesionales(r, meses, ej, avisos, alquileres)
         except ErrorDatos as e:
             errores.append(f'Profesionales «{os.path.basename(r)}»: {e}')
+    # 12-dic-2026: si se suben dos listados de SAGE del mismo periodo (uno antiguo y otro rehecho), la misma factura venía dos veces.
+    # Una factura que ya ha salido en OTRO fichero (mismo NIF, nº, fecha, base y retención) no se vuelve a sumar; dentro de un mismo fichero se respeta.
+    def sin_repetidas(lista: list) -> list:
+        vistas, out = {}, []
+        for x in lista:
+            k = (nif_clave(x['nif']), x['factura'].strip().upper(), x['fecha'], x['base'], x['retencion'])
+            if k in vistas and vistas[k] != x['fichero']:
+                avisos.append(f'Profesionales: «{x["nombre"]}» ({x["factura"]}) está en «{vistas[k]}» y en «{x["fichero"]}»: se cuenta una vez (quita el listado viejo).')
+                continue
+            vistas.setdefault(k, x['fichero'])
+            out.append(x)
+        return out
+    prof = sin_repetidas(prof)
+    alquileres[:] = sin_repetidas(alquileres)
     # código postal de cada profesional: del listado de proveedores de SAGE (fichero base del cliente)
     cps = {}
     for r in fic.get('proveedores', []):
