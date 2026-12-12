@@ -229,12 +229,18 @@
                         title="Junta en un solo Excel los vencimientos de este mes de las empresas del Grupo, con el formato de Z:\VENCIMIENTOS\Vencimientos _MM_AAAA.xlsx. Toma el «MM Vtos …» que has repasado en la carpeta Vtos de cada empresa (el más reciente) y lo deja en Grupo/Vencimientos/MM AAAA.">📅 Agrupar vencimientos del Grupo</button>
                     @php $tg = $this->tareaVencGrupo; $rg = $tg ? json_decode($tg->resultado ?? 'null', true) : null; @endphp
                     @if ($tg)
-                        @if (in_array($tg->estado, ['pendiente', 'en_curso']))<span wire:poll.5s class="text-xs text-indigo-700">⏳ agrupando…</span>@endif
+                        @if (in_array($tg->estado, ['pendiente', 'en_curso']))<span wire:poll.5s></span>@endif
+                        @php $colorTg = ['ok' => '#15803d', 'error' => '#b91c1c'][$tg->estado] ?? '#4338ca'; @endphp
+                        <span class="text-xs" style="color: {{ $colorTg }}" title="{{ is_array($rg) ? ($rg['fichero'] ?? '') : '' }}">
+                            {{ ['pendiente' => '⏳ Agrupado en cola', 'en_curso' => '⏳ Agrupando…', 'ok' => '✅ Agrupado terminado', 'error' => '❌ Agrupado con error'][$tg->estado] ?? $tg->estado }}
+                            {{ \Illuminate\Support\Carbon::parse($tg->terminada_at ?? $tg->created_at)->diffForHumans() }}
+                        </span>
                         <x-neteges-info>
                             Último agrupado de vencimientos: {{ \Illuminate\Support\Carbon::parse($tg->terminada_at ?? $tg->created_at)->diffForHumans() }} ·
                             {{ ['pendiente' => 'en cola', 'en_curso' => 'en marcha…', 'ok' => 'terminado', 'error' => 'con error'][$tg->estado] ?? $tg->estado }}
                             @if (is_array($rg) && isset($rg['resumen'])) · {{ $rg['resumen'] }} @endif
                             @if (is_array($rg) && ! empty($rg['fichero'])) <br>Fichero: <b>{{ $rg['fichero'] }}</b> @endif
+                            @if (is_array($rg) && ! empty($rg['error'])) <br>Error: {{ $rg['error'] }} @endif
                         </x-neteges-info>
                     @endif
                 @endif
