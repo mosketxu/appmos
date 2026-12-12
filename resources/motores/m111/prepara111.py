@@ -422,16 +422,25 @@ def prepara(spec: dict) -> dict:
             prof += lee_profesionales(r, meses, ej, avisos, alquileres)
         except ErrorDatos as e:
             errores.append(f'Profesionales «{os.path.basename(r)}»: {e}')
-    # 12-dic-2026: si se suben dos listados de SAGE del mismo periodo (uno antiguo y otro rehecho), la misma factura venía dos veces.
-    # Una factura que ya ha salido en OTRO fichero (mismo NIF, nº, fecha, base y retención) no se vuelve a sumar; dentro de un mismo fichero se respeta.
+    # 12-dic-2026: el listado de retenciones de SAGE se saca cada mes y es ACUMULADO (el de noviembre trae octubre y noviembre).
+    # Una factura (mismo NIF y nº) que está en varios listados se toma solo del más reciente (fecha del fichero); dentro de un mismo listado se respeta todo.
+    # Si entre un listado y otro cambió el importe, manda el reciente y se avisa.
+    orden = {os.path.basename(r): (os.path.getmtime(r), os.path.basename(r)) for r in fic.get('profesionales', []) if os.path.exists(r)}
     def sin_repetidas(lista: list) -> list:
-        vistas, out = {}, []
+        clave = lambda x: (nif_clave(x['nif']), re.sub(r'\s', '', x['factura']).upper())
+        ultimo = {}
         for x in lista:
-            k = (nif_clave(x['nif']), x['factura'].strip().upper(), x['fecha'], x['base'], x['retencion'])
-            if k in vistas and vistas[k] != x['fichero']:
-                avisos.append(f'Profesionales: «{x["nombre"]}» ({x["factura"]}) está en «{vistas[k]}» y en «{x["fichero"]}»: se cuenta una vez (quita el listado viejo).')
+            k = clave(x)
+            if k not in ultimo or orden.get(x['fichero'], (0, '')) > orden.get(ultimo[k]['fichero'], (0, '')):
+                ultimo[k] = x
+        out = []
+        for x in lista:
+            u = ultimo[clave(x)]
+            if x['fichero'] != u['fichero']:
+                if (x['base'], x['retencion']) != (u['base'], u['retencion']):
+                    avisos.append(f'Profesionales: «{x["nombre"]}» ({x["factura"]}) ha cambiado de importe entre «{x["fichero"]}» ({x["retencion"]:.2f}) '
+                                  f'y «{u["fichero"]}» ({u["retencion"]:.2f}): se toma el listado más reciente.')
                 continue
-            vistas.setdefault(k, x['fichero'])
             out.append(x)
         return out
     prof = sin_repetidas(prof)
