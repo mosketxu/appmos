@@ -220,16 +220,10 @@ class Impuestos extends Component
         $this->plegados = in_array($k, $this->plegados, true) ? array_values(array_diff($this->plegados, [$k])) : [...$this->plegados, $k];
     }
 
-    /** ¿Cae un impuesto anual en la vista actual? (año o botón «Anuales»: siempre; trimestre o mes: si su mes cae ahí). */
+    /** ¿Se ven los impuestos anuales? Solo con «Año» o con el botón «Anuales» (12-dic-2026, Alex: los meses y trimestres ya no los arrastran). */
     protected function anualEnVista(object $m): bool
     {
-        if (in_array('A', explode(',', $this->vista), true)) {
-            return true;
-        }
-        $mes = Imp::mesDe('A', $m->mes_anual);
-        [$meses, $qs] = $this->seleccion();
-
-        return in_array($mes, $meses, true) || in_array((int) ceil($mes / 3), $qs, true);
+        return $this->vista === 'anio' || in_array('A', explode(',', $this->vista), true);
     }
 
     /**
