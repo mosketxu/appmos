@@ -448,20 +448,28 @@ class LibroIva extends Component
         if ($subir) {
             $this->validate(['excelSubido' => 'file|max:20480|mimes:xlsx,xlsm']);
         }
+        // 12-dic-2026 (Alex): manda el MAYOR de SAGE (fichero base): qué facturas son del periodo (fecha de asiento de su IVA) y el resultado anterior (saldo 4700/472/477/4750)
+        $mayor = $accion === 'generar' && $this->entidadId ? \App\Support\FicherosBase::ultimo((int) $this->entidadId, 'mayor', null, (int) $this->ejercicio) : null;
         $this->tareaId = ColaTareas::crear('pc.libro_iva', [
             'accion' => $accion, 'carpeta' => $this->carpeta, 'periodo' => $this->periodoMotor(),
             'cliente' => $this->nombreEmpresa(), 'entidad_id' => (int) $this->entidadId, 'm216' => $this->presentaM216(), 'devolver' => $this->devolverEfectivo(),
             'anterior' => $accion === 'generar' ? $this->anteriorDeImpuesto() : null,
             'entrada' => $subir ? ['archivo' => 'original.xlsx', 'nombre' => basename(str_replace('\\', '/', $this->excelSubido->getClientOriginalName()))] : null,
-        ], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, $subir ? 'preparando' : 'pendiente');
-        if ($subir) {
+            'mayor' => $mayor ? ['archivo' => 'mayor.xlsx', 'nombre' => $mayor['nombre'], 'fecha' => date('d/m/Y H:i', $mayor['fecha'])] : null,
+        ], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, ($subir || $mayor) ? 'preparando' : 'pendiente');
+        if ($subir || $mayor) {
             $dir = ColaTareas::carpetaEntradas($this->tareaId);
             if (! is_dir($dir)) {
                 mkdir($dir, 0775, true);
             }
-            copy($this->excelSubido->getRealPath(), $dir.'/original.xlsx');
+            if ($subir) {
+                copy($this->excelSubido->getRealPath(), $dir.'/original.xlsx');
+                $this->excelSubido = null;
+            }
+            if ($mayor) {
+                copy($mayor['ruta'], $dir.'/mayor.xlsx');
+            }
             ColaTareas::liberar($this->tareaId);
-            $this->excelSubido = null;
         }
         $this->espera = $accion;
         $this->mensaje = $accion === 'generar' ? 'Pedido a un PC: monta el libro en la carpeta de OneDrive…' : 'Pedido a un PC: mirando la carpeta…';
