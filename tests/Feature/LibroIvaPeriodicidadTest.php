@@ -62,6 +62,18 @@ class LibroIvaPeriodicidadTest extends TestCase
         $this->assertSame('T', DB::table('entidad_impuestos')->where('entidad_id', $m->id)->value('periodicidad'));
     }
 
+    public function test_un_trimestre_abierto_pregunta_si_es_acumulado(): void
+    {
+        $this->travelTo('2026-12-14');
+        $this->actingAs($this->adminUser(['activo' => 1]));
+        $t = $this->empresa('Trimestral SL', 'T');
+        $c = Livewire::test(LibroIva::class)->set('verTodos', true)->set('entidadId', (string) $t->id)->set('ejercicio', '2026')->set('periodo', '4T')->set('carpeta', '_Clientes/x');
+        $c->call('generar')->assertSet('preguntaAcumulado', true)->assertSet('acumuladoHasta', '11')->assertSee('¿Es acumulado?');
+        $this->assertSame([10, 11, 12], $c->instance()->mesesAcumulables());
+        $c->set('periodo', '3T');
+        $this->assertSame([], $c->instance()->mesesAcumulables());
+    }
+
     public function test_en_trimestral_solo_se_devuelve_en_el_4t(): void
     {
         $this->actingAs($this->adminUser(['activo' => 1]));

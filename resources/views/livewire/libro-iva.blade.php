@@ -120,6 +120,21 @@
                 </div>
             </div>
         @endif
+        @if ($preguntaAcumulado)
+            <div style="position:fixed; inset:0; z-index:70; background:rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center" wire:key="pregunta-acumulado">
+                <div style="background:#fff; border-radius:10px; padding:18px 20px; width:480px; max-width:94vw; box-shadow:0 10px 30px rgba(0,0,0,.25)">
+                    <div style="font-weight:700; font-size:16px; margin-bottom:8px">¿Es acumulado?</div>
+                    <div style="font-size:14px; color:#374151; line-height:1.4">El {{ $periodo }} {{ $ejercicio }} todavía no ha terminado. Si estás juntando varios meses, el fichero se llamará con esos meses («IVA {{ sprintf('%02d', $this->mesesAcumulables()[0] ?? 10) }} … {{ $ejercicio }} …»).</div>
+                    <label style="display:block; font-size:14px; margin-top:10px">Acumulado desde {{ sprintf('%02d', $this->mesesAcumulables()[0] ?? 10) }} hasta
+                        <select wire:model="acumuladoHasta" style="font-size:13px">@foreach ($this->mesesAcumulables() as $mm)<option value="{{ $mm }}">{{ sprintf('%02d', $mm) }}</option>@endforeach</select></label>
+                    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px">
+                        <button type="button" class="li-btn" wire:click="$set('preguntaAcumulado', false)">Cancelar</button>
+                        <button type="button" class="li-btn" wire:click="generarAcumulado(false)">No, es el {{ $periodo }} completo</button>
+                        <button type="button" class="li-btn pri" wire:click="generarAcumulado(true)">Sí, es acumulado</button>
+                    </div>
+                </div>
+            </div>
+        @endif
         @if ($avisoPeriodo !== '')
             <div style="position:fixed; inset:0; z-index:70; background:rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center" wire:key="aviso-periodo">
                 <div style="background:#fff; border-radius:10px; padding:18px 20px; width:480px; max-width:94vw; box-shadow:0 10px 30px rgba(0,0,0,.25)">

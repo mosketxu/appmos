@@ -212,6 +212,7 @@ HTML],
 <li>Queda registrado en la casilla 303 del seguimiento y se sincroniza solo al editarlo en OneDrive.</li>
 <li><b>Resultado del periodo anterior:</b> sale del 303 presentado (subido en Impuestos); si no está, del mayor de SAGE. Nunca de otros Excel.</li>
 <li><b>Acumulados:</b> si lo último presentado es un trimestre y pides un mes posterior (sin 303 mensuales ese año), el libro lleva todo lo posterior a ese 303 («IVA 10 11 …»).</li>
+<li>Si pides un trimestre que aún no ha terminado (4T en diciembre), pregunta <b>¿Es acumulado?</b>: con «Sí» el fichero se nombra con los meses («IVA 10 11 …»).</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>La carpeta tiene que estar en OneDrive. Mira siempre CONTROL y AVISOS antes de dar nada por bueno.</li></ul>

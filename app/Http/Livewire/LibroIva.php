@@ -362,6 +362,42 @@ class LibroIva extends Component
     /** Aviso (modal) de que no está el Excel de SAGE del periodo en la carpeta ni se ha subido uno: sin él no hay libro que hacer. */
     public string $avisoSinLibro = '';
 
+    /** Modal «¿Es acumulado?»: se pide un trimestre que aún no ha terminado (p. ej. el 4T en diciembre porque van juntos octubre y noviembre). */
+    public bool $preguntaAcumulado = false;
+
+    public string $acumuladoHasta = '';
+
+    /** ['desde' => mes, 'hasta' => mes] de la generación en curso; nulo = periodo completo. */
+    protected ?array $acumulado = null;
+
+    /** Meses del trimestre elegido mientras ese trimestre sigue abierto; vacío = no se pregunta. */
+    public function mesesAcumulables(): array
+    {
+        if (! preg_match('/^([1-4])T$/', $this->periodo, $m)) {
+            return [];
+        }
+        $ultimo = 3 * (int) $m[1];
+        $finTrimestre = \Illuminate\Support\Carbon::create((int) $this->ejercicio, $ultimo, 1)->endOfMonth();
+
+        return now()->lte($finTrimestre) && now()->gte($finTrimestre->copy()->startOfMonth()->subMonthsNoOverflow(2)) ? range($ultimo - 2, $ultimo) : [];
+    }
+
+    public function generarAcumulado(bool $si): void
+    {
+        $meses = $this->mesesAcumulables();
+        $this->preguntaAcumulado = false;
+        if ($si) {
+            $hasta = (int) $this->acumuladoHasta;
+            if (! in_array($hasta, $meses, true)) {
+                $this->error = 'Mes no válido para el acumulado.';
+
+                return;
+            }
+            $this->acumulado = ['desde' => $meses[0], 'hasta' => $hasta];
+        }
+        $this->lanzar('generar');
+    }
+
     public function generar(bool $confirmado = false): void
     {
         if (! $this->periodoValido()) {
@@ -373,6 +409,16 @@ class LibroIva extends Component
         if (! $this->excelSubido && $this->listado !== null && ! $this->originalDelPeriodo()) {   // según el último listado de la carpeta
             $this->avisoSinLibro = 'No encuentro en la carpeta el Excel del libro de IVA de '.$this->periodo.' '.$this->ejercicio.' (el export de SAGE, tipo «'
                 .(preg_match('/^[1-4]T$/', $this->periodo) ? 'T'.$this->periodo[0] : $this->periodo).' '.$this->ejercicio.' …»). Sin él no se puede generar: súbelo con «Excel del libro de IVA» o cópialo a la carpeta y vuelve a comprobarla.';
+
+            return;
+        }
+        if (! $confirmado && ($meses = $this->mesesAcumulables())) {
+            // por defecto, hasta el mes anterior (en diciembre: octubre y noviembre)
+            $this->acumuladoHasta = (string) max($meses[0], min($meses[2], (int) now()->subMonthNoOverflow()->format('n')));
+            if (now()->month === $meses[0]) {
+                $this->acumuladoHasta = (string) $meses[0];
+            }
+            $this->preguntaAcumulado = true;
 
             return;
         }
@@ -454,6 +500,7 @@ class LibroIva extends Component
             'accion' => $accion, 'carpeta' => $this->carpeta, 'periodo' => $this->periodoMotor(),
             'cliente' => $this->nombreEmpresa(), 'entidad_id' => (int) $this->entidadId, 'm216' => $this->presentaM216(), 'devolver' => $this->devolverEfectivo(),
             'anterior' => $accion === 'generar' ? $this->anteriorDeImpuesto() : null,
+            'acumulado' => $accion === 'generar' ? $this->acumulado : null,
             'entrada' => $subir ? ['archivo' => 'original.xlsx', 'nombre' => basename(str_replace('\\', '/', $this->excelSubido->getClientOriginalName()))] : null,
             'mayor' => $mayor ? ['archivo' => 'mayor.xlsx', 'nombre' => $mayor['nombre'], 'fecha' => date('d/m/Y H:i', $mayor['fecha'])] : null,
         ], ColaTareas::pcElegido() ?: null, auth()->id(), null, null, ($subir || $mayor) ? 'preparando' : 'pendiente');
