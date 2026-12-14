@@ -193,6 +193,7 @@ HTML],
 <p>El checklist de presentación de impuestos por <b>cliente, impuesto y periodo</b>.</p>
 <h4>Cómo se usa</h4>
 <ul>
+<li>🏖 <b>Días de cortesía</b> (junto a «Anuales»): marca tus clientes, elige rangos o días sueltos (las mismas fechas para todos) y «Ejecutar». El PC elegido entra en la AEAT con el certificado de cada cliente (tiene que estar encendido, desbloqueado y sin usarse), firma y guarda el recibo en OneDrive/_Clientes/&lt;año&gt;/Dias Cortesia &lt;año&gt;. En el primero pulsas tú «Firmar y Enviar». Solo <b>añade</b> días, no quita los ya pedidos.</li>
 <li>Cada casilla cambia de color: <b>rojo</b> pendiente → <b>naranja</b> en revisión → <b>azul</b> revisado → <b>verde</b> presentado (con su PDF).</li>
 <li>Cada uno ve lo suyo; Admin y Suma tienen «ver todos».</li>
 <li><b>Pagos del 202</b>: 1P en abril, 2P en octubre y 3P en diciembre; el mes anterior (marzo, septiembre, noviembre) sale una <b>réplica difuminada</b> para que no se escape. Es la misma casilla: se marca en cualquiera de las dos y cambian las dos.</li>

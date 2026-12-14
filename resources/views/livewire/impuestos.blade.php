@@ -124,6 +124,7 @@
                         title="{{ $k === 'anio' ? 'Año completo' : 'Clic: solo '.($k === 'A' ? 'los impuestos anuales' : $t).' · Ctrl+clic: añadirlo o quitarlo · Mayús+clic: rango desde el último pulsado' }}">{{ $t }}</button>
                 @endforeach
             </div>
+            @livewire('dias-cortesia', [], key('dias-cortesia'))
             <div class="inline-flex">
                 @foreach (\App\Support\Impuestos::MESES as $i => $t)
                     @php $cierra = ($i + 1) % 3 === 0; @endphp
