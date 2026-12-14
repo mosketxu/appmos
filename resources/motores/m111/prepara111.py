@@ -10,7 +10,7 @@ Nóminas (no las hacemos nosotros; manda lo primero que haya):
 Profesionales (los calculamos nosotros): listado de retenciones de SAGE (ESTLisRetencionTMP_*.xlsx), agrupado por NIF → casillas 07-09.
 Si hay de las dos partes, se suman («a veces es la suma de los dos»).
 
-  python3 prepara111.py spec.json      → escribe en spec["salida"]: 111_<NIF>_<AAAA><PP>.txt, Retenciones <PP> <AAAA><NIF>C<NOMBRE>.xlsx y resumen.json
+  python3 prepara111.py spec.json      → escribe en spec["salida"]: 111_<NIF>_<AAAA><PP>.txt, Retenciones <PP> <NOMBRE>.xlsx y resumen.json
 
 spec = {"nif", "nombre", "ejercicio": 2026, "periodo": "09" | "3T", "salida": dir,
         "ficheros": {"txt": [...], "pdf": [...], "mayor": [...], "profesionales": [...]},
@@ -658,7 +658,8 @@ def excel(d: dict, ruta: str) -> None:
 
 
 def nombre_excel(d: dict) -> str:
-    return f'Retenciones {d["periodo"]} {d["ejercicio"]}{d["nif"]}C{d["nombre"]}.xlsx'
+    # sin «<año><NIF>C» delante del nombre (Alex, 14-dic-2026)
+    return f'Retenciones {d["periodo"]} {d["nombre"]}.xlsx'
 
 
 def main() -> None:
