@@ -210,6 +210,8 @@ HTML],
 <li>Elige la carpeta del cliente en el explorador (se recuerda).</li>
 <li>Se genera el Excel «IVA T3 …» con expedidas y recibidas por bloques, subtotales por tipo, el resultado, una pestaña <b>CONTROL</b> (roja si no cuadra) y <b>AVISOS</b>.</li>
 <li>Queda registrado en la casilla 303 del seguimiento y se sincroniza solo al editarlo en OneDrive.</li>
+<li><b>Resultado del periodo anterior:</b> sale del 303 presentado (subido en Impuestos); si no está, del mayor de SAGE. Nunca de otros Excel.</li>
+<li><b>Acumulados:</b> si lo último presentado es un trimestre y pides un mes posterior (sin 303 mensuales ese año), el libro lleva todo lo posterior a ese 303 («IVA 10 11 …»).</li>
 </ul>
 <h4>Ojo</h4>
 <ul><li>La carpeta tiene que estar en OneDrive. Mira siempre CONTROL y AVISOS antes de dar nada por bueno.</li></ul>

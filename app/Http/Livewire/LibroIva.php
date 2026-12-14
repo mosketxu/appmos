@@ -494,6 +494,10 @@ class LibroIva extends Component
             $candidatos = [[$ejA, sprintf('%02d', $mesA)]];
             if ($mesA % 3 === 0) {
                 $candidatos[] = [$ejA, 'T'.($mesA / 3)];
+            } elseif ($this->acumulaDesdeTrimestre($ej)) {
+                // Acumulado (14-dic-2026): no hay mensuales, así que el anterior es el último trimestre presentado y el libro lleva lo posterior a él
+                $q = intdiv($mes - 1, 3);
+                $candidatos[] = $q ? [$ej, 'T'.$q] : [$ej - 1, 'T4'];
             }
         }
         $doc = null;
@@ -535,11 +539,28 @@ class LibroIva extends Component
         } elseif ($res < 0 && ! $eligio) {
             $texto .= '; ojo: no consta si se pidió devolución o compensación (casillas 72/73 vacías), se supone compensación';
         }
+        // último día que cubre ese 303: si el libro que se pide empieza más tarde, el motor acumula desde el día siguiente
+        $finMes = str_starts_with($doc->periodo, 'T') ? 3 * (int) substr($doc->periodo, 1) : (int) $doc->periodo;
+        $hasta = \Illuminate\Support\Carbon::create((int) $doc->ejercicio, $finMes, 1)->endOfMonth()->format('Y-m-d');
         if ($pend > 0.005) {
-            return ['valor' => -round($pend, 2), 'origen' => $texto.' → A compensar '.number_format($pend, 2, ',', '.')];
+            return ['valor' => -round($pend, 2), 'origen' => $texto.' → A compensar '.number_format($pend, 2, ',', '.'), 'hasta' => $hasta];
         }
 
-        return ['valor' => max(0.0, $res), 'origen' => $texto];
+        return ['valor' => max(0.0, $res), 'origen' => $texto, 'hasta' => $hasta];
+    }
+
+    /**
+     * ¿Los meses sueltos de este ejercicio son un acumulado del trimestre? Sí cuando la empresa no ha presentado ningún 303 mensual en el año y
+     * no tiene un alta mensual expresa (una que pasa a REDEME con su fecha de alta no acumula).
+     */
+    protected function acumulaDesdeTrimestre(int $ej): bool
+    {
+        $mensualPresentado = \App\Models\ImpuestoDocumento::where('entidad_id', (int) $this->entidadId)->where('modelo', '303')->where('tipo', 'presentado')
+            ->where('ejercicio', $ej)->whereNull('quitado_at')->where('periodo', 'not like', 'T%')->exists();
+        $altaMensual = DB::table('entidad_impuestos as ei')->join('impuesto_modelos as m', 'm.id', '=', 'ei.modelo_id')
+            ->where('ei.entidad_id', (int) $this->entidadId)->where('m.codigo', '303')->where('ei.periodicidad', 'M')->where('ei.alta_ejercicio', $ej)->exists();
+
+        return ! $mensualPresentado && ! $altaMensual;
     }
 
     /** wire:poll mientras se espera a un PC. */
