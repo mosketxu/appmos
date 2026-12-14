@@ -93,6 +93,11 @@ class ErroresApp
     /** Excepción no controlada de la web (500). */
     public static function deExcepcion(\Throwable $e): void
     {
+        // Scripts sueltos de consola fuera de la app (p. ej. /tmp/z.php de una prueba a mano, 3-dic-2026, tarea #165): no son errores de Appmos.
+        $script = (string) ($_SERVER['argv'][0] ?? $_SERVER['SCRIPT_FILENAME'] ?? '');
+        if (app()->runningInConsole() && $script !== '' && str_starts_with($script, '/') && ! str_starts_with($script, base_path().'/')) {
+            return;
+        }
         $url = app()->runningInConsole() ? 'consola' : (request()->method().' '.request()->path());
         $detalle = get_class($e).': '.$e->getMessage()."\nen ".str_replace(base_path().'/', '', $e->getFile()).':'.$e->getLine()."\nPetición: {$url}\n\nTraza:\n"
             .implode("\n", array_slice(explode("\n", $e->getTraceAsString()), 0, 12));
