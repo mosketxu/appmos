@@ -579,18 +579,18 @@ class LibroIva extends Component
         $dev73 = (float) ($cas['73'] ?? 0);
         $eligio = $comp72 > 0 || $dev73 > 0;
         $pend = (float) ($d['pendientes'] ?? 0) + ($eligio ? $comp72 : max(0.0, -$res));
-        $texto = $doc->nombre.' · Cas.71 = '.number_format($res, 2, ',', '.')
-            .(isset($cas['87']) ? ' + Cas.87 = '.number_format((float) $cas['87'], 2, ',', '.') : '');
+        // Comentario corto (Alex, 14-dic-2026): «Obtenido de M303 2026 10.pdf Devolución solicitada», sin nombre de empresa ni casillas
+        $texto = 'Obtenido de '.(preg_match('/M303.*$/i', $doc->nombre, $mn) ? $mn[0] : $doc->nombre);
         if ($dev73 > 0) {
-            $texto .= '; DEVOLUCIÓN SOLICITADA, casilla 73 = '.number_format($dev73, 2, ',', '.').' (no se compensa)';
+            $texto .= ' Devolución solicitada';
         } elseif ($res < 0 && ! $eligio) {
-            $texto .= '; ojo: no consta si se pidió devolución o compensación (casillas 72/73 vacías), se supone compensación';
+            $texto .= ' (ojo: no consta si se pidió devolución; se supone compensación)';
         }
         // último día que cubre ese 303: si el libro que se pide empieza más tarde, el motor acumula desde el día siguiente
         $finMes = str_starts_with($doc->periodo, 'T') ? 3 * (int) substr($doc->periodo, 1) : (int) $doc->periodo;
         $hasta = \Illuminate\Support\Carbon::create((int) $doc->ejercicio, $finMes, 1)->endOfMonth()->format('Y-m-d');
         if ($pend > 0.005) {
-            return ['valor' => -round($pend, 2), 'origen' => $texto.' → A compensar '.number_format($pend, 2, ',', '.'), 'hasta' => $hasta];
+            return ['valor' => -round($pend, 2), 'origen' => $texto, 'hasta' => $hasta];
         }
 
         return ['valor' => max(0.0, $res), 'origen' => $texto, 'hasta' => $hasta];
