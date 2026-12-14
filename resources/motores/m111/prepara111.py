@@ -659,7 +659,10 @@ def excel(d: dict, ruta: str) -> None:
 
 def nombre_excel(d: dict) -> str:
     # sin «<año><NIF>C» delante del nombre (Alex, 14-dic-2026)
-    return f'Retenciones {d["periodo"]} {d["nombre"]}.xlsx'
+    # y con el nombre corto de algunas empresas del Grupo (mismo criterio que libro_iva.py)
+    nombre = re.sub(r'\b(?:(ALDRIBO) INVESTMENTS|(MONTRAS [12]|SA[UÜ]C) RESIDENCIAL|(YINMAL) INVEST)\b',
+                    lambda m: m.group(1) or m.group(2) or m.group(3), d['nombre'], flags=re.I)
+    return f'Retenciones {d["periodo"]} {nombre}.xlsx'
 
 
 def main() -> None:
