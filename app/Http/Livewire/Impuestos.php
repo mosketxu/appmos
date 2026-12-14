@@ -876,6 +876,29 @@ class Impuestos extends Component
         $this->aviso = 'Pedido a un PC: mirará si has modificado algún libro de IVA en OneDrive y lo actualizará aquí.';
     }
 
+    /** Botón «Agrupar IVA y retenciones» (mes elegido): un PC deja en Grupo/Impuestos/MM Mes la versión reducida de los libros y retenciones de cada empresa. */
+    public function agruparIva(): void
+    {
+        abort_unless($this->puedeTodos(), 403);
+        if (! preg_match('/^\d{2}$/', (string) $this->vista)) {
+            $this->aviso = 'Elige primero un solo mes (ene…dic) para agrupar su IVA y retenciones.';
+
+            return;
+        }
+        if (DB::table('tareas')->where('proceso', 'pc.iva_grupo')->whereIn('estado', ['pendiente', 'en_curso'])->exists()) {
+            $this->aviso = 'Ya hay un agrupado de IVA y retenciones en marcha.';
+
+            return;
+        }
+        ColaTareas::crear('pc.iva_grupo', ['mes' => $this->ejercicio.'-'.$this->vista], ColaTareas::pcElegido() ?: null, auth()->id());
+        $this->aviso = 'Pedido a un PC: agrupará el IVA y las retenciones de '.$this->vista.'/'.$this->ejercicio.' del Grupo (un minuto o dos).';
+    }
+
+    public function getTareaIvaGrupoProperty(): ?object
+    {
+        return DB::table('tareas')->where('proceso', 'pc.iva_grupo')->orderByDesc('id')->first(['id', 'estado', 'resultado', 'terminada_at', 'created_at']);
+    }
+
     /** Botón «Agrupar vencimientos» (mes elegido): un PC junta los «MM Vtos …xlsx» repasados de cada empresa del Grupo en un Excel con el formato de Z:\\VENCIMIENTOS. */
     public function agruparVencimientos(): void
     {

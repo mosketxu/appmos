@@ -200,6 +200,7 @@ HTML],
 <li>El icono del documento de cada periodo es la <b>petición de documentación</b> al cliente.</li>
 <li>Qué impuestos presenta cada cliente se define en <b>Entidades</b> (zona Impuestos): si falta una casilla, mira allí.</li>
 <li>Los PDF de presentación los sube solo un PC desde OneDrive.</li>
+<li><b>🧾 Agrupar IVA y retenciones del Grupo</b> (con un solo mes elegido): deja en <b>Grupo/Impuestos/MM Mes</b> una versión reducida de los libros de IVA y las retenciones de cada empresa (sin control, avisos, facturas sin IVA ni notas de Appmos; lo que añadiste tú se queda). Lo que ya esté allí no se toca: si no coincide, avisa en la ⓘ.</li>
 </ul>
 <p>Las subpestañas (IVA M303 / Libros IVA, IRPF M111, IS M200, Pago a cuenta M202, M349, M216, Intrastat) son los procesos de cada modelo.</p>
 HTML],

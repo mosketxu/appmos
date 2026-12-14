@@ -225,6 +225,26 @@
                 <button type="button" wire:click="actualizarLibros" class="imp-btn" style="border-radius:6px"
                     title="Un PC mira si has modificado a mano algún libro de IVA (Excel «IVA …») en OneDrive y actualiza la copia de la casilla 303. Se hace solo cada pocos minutos; el botón lo fuerza.">📒 Actualizar libros IVA</button>
                 @if (preg_match('/^\d{2}$/', (string) $vista))
+                    <button type="button" wire:click="agruparIva" wire:loading.attr="disabled" class="imp-btn" style="border-radius:6px"
+                        title="Deja en Grupo/Impuestos/MM Mes una versión reducida de los libros de IVA y las retenciones de este mes de cada empresa del Grupo: sin pestañas de control ni avisos, sin facturas sin IVA y sin las notas de Appmos; lo que hayas añadido tú se queda. Los que ya estén allí no se tocan.">🧾 Agrupar IVA y retenciones del Grupo</button>
+                    @php $ti = $this->tareaIvaGrupo; $ri = $ti ? json_decode($ti->resultado ?? 'null', true) : null; @endphp
+                    @if ($ti)
+                        @if (in_array($ti->estado, ['pendiente', 'en_curso']))<span wire:poll.5s></span>@endif
+                        @php $colorTi = ['ok' => '#15803d', 'error' => '#b91c1c'][$ti->estado] ?? '#4338ca'; @endphp
+                        <span class="text-xs" style="color: {{ $colorTi }}" title="{{ is_array($ri) ? ($ri['fichero'] ?? '') : '' }}">
+                            {{ ['pendiente' => '⏳ IVA en cola', 'en_curso' => '⏳ Agrupando IVA…', 'ok' => '✅ IVA agrupado', 'error' => '❌ IVA con error'][$ti->estado] ?? $ti->estado }}
+                            {{ \Illuminate\Support\Carbon::parse($ti->terminada_at ?? $ti->created_at)->diffForHumans() }}
+                        </span>
+                        <x-neteges-info>
+                            Último agrupado de IVA y retenciones: {{ \Illuminate\Support\Carbon::parse($ti->terminada_at ?? $ti->created_at)->diffForHumans() }}
+                            @if (is_array($ri) && isset($ri['resumen'])) · {{ $ri['resumen'] }} @endif
+                            @if (is_array($ri) && ! empty($ri['fichero'])) <br>Carpeta: <b>{{ $ri['fichero'] }}</b> @endif
+                            @foreach ((array) ($ri['creados'] ?? []) as $x) <br>✅ {{ $x }} @endforeach
+                            @foreach ((array) ($ri['distintos'] ?? []) as $x) <br>⚠ No coincide: {{ $x }} @endforeach
+                            @foreach ((array) ($ri['avisos'] ?? []) as $x) <br>ℹ {{ $x }} @endforeach
+                            @if (is_array($ri) && ! empty($ri['error'])) <br>Error: {{ $ri['error'] }} @endif
+                        </x-neteges-info>
+                    @endif
                     <button type="button" wire:click="agruparVencimientos" wire:loading.attr="disabled" class="imp-btn" style="border-radius:6px"
                         title="Junta en un solo Excel los vencimientos de este mes de las empresas del Grupo, con el formato de Z:\VENCIMIENTOS\Vencimientos _MM_AAAA.xlsx. Toma el «MM Vtos …» que has repasado en la carpeta Vtos de cada empresa (el más reciente) y lo deja en Grupo/Vencimientos/MM AAAA.">📅 Agrupar vencimientos del Grupo</button>
                     @php $tg = $this->tareaVencGrupo; $rg = $tg ? json_decode($tg->resultado ?? 'null', true) : null; @endphp
