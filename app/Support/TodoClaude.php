@@ -210,6 +210,27 @@ class TodoClaude
         return 'pendiente';
     }
 
+    /**
+     * Lo que se escribe mientras Claude está trabajando no se encola (ya había tarea en curso): al terminar, se reabre
+     * la tarea y vuelve a la cola, para que ningún mensaje se quede sin contestar.
+     */
+    public static function atenderLoEscritoMientras(int $tareaId, string $desde): void
+    {
+        $claude = self::usuario()?->id;
+        if (! $claude || $desde === '' || ! ($t = TodoTarea::find($tareaId))) {
+            return;
+        }
+        if (! TodoComentario::where('tarea_id', $t->id)->where('tipo', 'respuesta')->where('user_id', '!=', $claude)->where('created_at', '>', $desde)->exists()) {
+            return;
+        }
+        if (! $t->abierta()) {
+            $t->estado = 'pendiente';
+            $t->cerrada_at = null;
+            $t->save();
+        }
+        self::encolar($t, true);
+    }
+
     /** Alguien (no Claude) ha respondido en una tarea de Claude. */
     public static function alResponder(TodoTarea $t, int $actorId, bool $urgente = false): void
     {

@@ -31,7 +31,9 @@ class TrabajadorApiController extends Controller
         $t = $this->trabajador($r);
         $cap = $this->capacidades($r);
         ColaTareas::latido($t, $cap);
-        $tarea = ColaTareas::reservar($t, $cap);
+        // «solo»: el trabajador pregunta por separado por las tareas de Claude (van en hilos aparte) y por las demás
+        $solo = (array) $r->input('solo', []);
+        $tarea = ColaTareas::reservar($t, $solo ? array_values(array_intersect($cap, $solo)) : $cap);
 
         return response()->json(['tarea' => $tarea ? [
             'id' => $tarea->id, 'proceso' => $tarea->proceso, 'parametros' => json_decode($tarea->parametros ?? '[]', true),

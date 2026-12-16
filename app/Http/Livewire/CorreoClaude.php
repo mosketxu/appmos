@@ -1087,7 +1087,7 @@ class CorreoClaude extends Component
         if (mb_strlen(trim($this->instruccion)) >= 3) {          // con el texto ya escrito se envía en el mismo paso
             Conf::pedirAClaude($d, auth()->user(), $this->instruccion);
             $this->instruccion = '';
-            $this->aviso = 'Enviado a Claude tal cual (sin anonimizar). '.$extra.'La respuesta sale aquí en cuanto la tenga (suele ser menos de un minuto).';
+            $this->aviso = 'Enviado a Claude tal cual (sin anonimizar). '.$extra.'La respuesta sale aquí en cuanto la tenga.';
 
             return;
         }
@@ -1109,6 +1109,26 @@ class CorreoClaude extends Component
         $this->aviso = 'Documento anonimizado y su mapa borrados.';
     }
 
+    /** Qué pasa de verdad con el mensaje que espera respuesta (en cola, trabajando y desde cuándo, o nada en marcha). */
+    private function estadoClaude(int $tareaId): string
+    {
+        $c = \Illuminate\Support\Facades\DB::table('tareas')->where('proceso', 'claude.todo')->whereIn('estado', ['pendiente', 'en_curso'])
+            ->whereRaw("json_extract(parametros, '$.tarea_id') = ?", [$tareaId])->orderByDesc('id')->first();
+        if (! $c) {
+            return '⚠ No hay nada en marcha para este mensaje (Claude en pausa, sin autorizar o falló). Vuelve a enviarlo.';
+        }
+        $desde = \Illuminate\Support\Carbon::parse($c->estado === 'en_curso' ? $c->iniciada_at : $c->created_at);
+        $hace = (int) abs($desde->diffInMinutes(now()));
+        $cuando = $desde->format('H:i').($hace ? " (hace {$hace} min)" : '');
+        if ($c->estado === 'en_curso') {
+            $pc = \Illuminate\Support\Facades\DB::table('trabajadores')->where('id', $c->trabajador_id)->value('nombre');
+
+            return "⚙ Claude está trabajando en ello en {$pc} desde las {$cuando}. La respuesta sale sola aquí.";
+        }
+
+        return "⏳ En cola desde las {$cuando}: todavía no lo ha cogido ningún PC.";
+    }
+
     public function pedir(?string $texto = null): void
     {
         $d = $this->docOFalla();
@@ -1128,7 +1148,7 @@ class CorreoClaude extends Component
             ConfidencialidadDoc::where('user_id', auth()->id())->where('correo_id', $d->correo_id)->toBase()->update(['cerrada' => false]);
         }
         $this->instruccion = '';
-        $this->aviso = $nueva ? 'Petición enviada. Claude la recoge enseguida (suele tardar menos de un minuto); la respuesta sale aquí.' : 'Indicación enviada a Claude.';
+        $this->aviso = $nueva ? 'Petición enviada. debajo verás si está en cola o trabajando; la respuesta sale aquí.' : 'Indicación enviada a Claude.';
     }
 
     /** Ctrl+V de una imagen en el chat: solo en conversaciones sin anonimizar (una captura no se puede anonimizar con fiabilidad). Viaja a Claude como fichero del documento. */
@@ -1304,6 +1324,7 @@ class CorreoClaude extends Component
             }
         }
         $esperaClaude = $doc && $doc->tarea_id && (count($conversacion) === 0 || end($conversacion)['quien'] === 'yo');
+        $estadoClaude = $esperaClaude ? $this->estadoClaude((int) $doc->tarea_id) : '';
         $cid = [];
         if ($m && $this->verImagenes) {
             try {
@@ -1355,6 +1376,6 @@ class CorreoClaude extends Component
             }
         }
 
-        return view('livewire.correo-claude', compact('propuestas', 'cerradas', 'nPendientes', 'nCerradas', 'recientes', 'editorBorrador', 'buscandoEnTodo', 'sugerencias', 'botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
+        return view('livewire.correo-claude', compact('propuestas', 'cerradas', 'nPendientes', 'nCerradas', 'recientes', 'editorBorrador', 'buscandoEnTodo', 'sugerencias', 'botones', 'destinosBoton', 'lista', 'm', 'adjuntos', 'doc', 'texto', 'imagenes', 'conversacion', 'progreso', 'cerrado', 'esperaClaude', 'estadoClaude', 'seguro', 'claro', 'carpetas', 'destinos', 'auto', 'sinPermiso', 'hayRespuesta', 'borradorAuto', 'vistaAdj', 'idsConversacion'));
     }
 }

@@ -279,4 +279,23 @@ class TodoClaudeTest extends TestCase
         $enviar(['conectado' => true, 'expira' => now()->addDays(30)->toIso8601String()]);
         $this->assertCount(0, $avisos());
     }
+
+    public function test_lo_escrito_mientras_claude_trabaja_vuelve_a_la_cola(): void
+    {
+        $t = $this->crearPara($this->alex);
+        $this->cola()->update(['no_antes_de' => null]);
+        $w = ColaTareas::autenticar(ColaTareas::crearTrabajador('AlexMiniPC'));
+        $reservada = DB::transaction(fn () => ColaTareas::reservar($w, ['claude.todo']));
+        $this->assertNotNull($reservada);
+        DB::table('tareas')->where('id', $reservada->id)->update(['iniciada_at' => now()->subMinute()]);
+
+        \App\Models\TodoComentario::create(['tarea_id' => $t->id, 'user_id' => $this->alex->id, 'tipo' => 'respuesta', 'fecha' => now()->format('Y-m-d'), 'texto' => 'y además esto']);
+        TodoClaude::alResponder($t->fresh(), $this->alex->id, true);
+        $this->assertSame(1, $this->cola()->count());          // ya había una en curso: no se duplica
+        $t->fresh()->update(['estado' => 'hecha', 'cerrada_at' => now()]);
+        ColaTareas::terminar($reservada->id, $w->id, true, ['ok' => true]);
+
+        $this->assertSame(1, $this->cola()->where('estado', 'pendiente')->count());
+        $this->assertSame('pendiente', $t->fresh()->estado);
+    }
 }

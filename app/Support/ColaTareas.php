@@ -310,6 +310,9 @@ class ColaTareas
             // Todo error de una tarea llega a Alex y a Claude como tarea del TO-DO (App\Support\ErroresApp)
             ErroresApp::deTarea($tarea, (string) (DB::table('trabajadores')->where('id', $trabajadorId)->value('nombre') ?? ''), (string) ($tarea->log ?? '').$log, $resultado);
         }
+        if ($tarea->proceso === 'claude.todo') {
+            TodoClaude::atenderLoEscritoMientras((int) (json_decode($tarea->parametros ?? '[]', true)['tarea_id'] ?? 0), (string) $tarea->iniciada_at);
+        }
 
         return true;
     }
