@@ -201,12 +201,21 @@
                     <button type="button" wire:click="marcarRevisado" class="m3-btn" title="Marta ya lo ha revisado: lo decides tú (o ella). Deja la casilla en «revisado» y un comentario.">✔ Marcar como revisado</button>
                 @endif
             </div>
-            <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-                <button type="button" wire:click="pedirJustificante" class="m3-btn">✉ Enviar justificante a Marta…</button>
-                @if ($ya = $this->justificanteYaEnviado())<span class="text-xs text-green-700">✔ ya enviado el {{ $ya }}</span>
-                @elseif (! $this->justificante())<span class="text-xs text-gray-500">primero sube el justificante a la casilla 349 de Seguimiento</span>@endif
+            @php($jus = $this->justificante())
+            <div style="margin-top:10px;padding:8px 12px;border-radius:6px;{{ $jus ? 'background:#dcfce7;border:1px solid #86efac' : 'background:#f9fafb;border:1px dashed #d1d5db' }}" class="text-sm">
+                @if ($jus)
+                    <b style="color:#166534">✔ Justificante presentado:</b>
+                    <a href="{{ route('impuestos.documento', $jus['id']) }}" target="_blank" class="font-semibold text-indigo-700 underline">📄 {{ $jus['nombre'] }}</a>
+                @else
+                    <b class="text-gray-700">📄 Justificante presentado:</b>
+                    <span class="text-gray-500">aún no está. Después de «Firmar y Enviar», descarga el justificante en la ventana de la AEAT: aparece aquí solo (no hace falta subirlo).</span>
+                @endif
             </div>
-            <div class="text-xs text-gray-500" style="margin-top:6px">No valida ni presenta por su cuenta. Al acabar, sube el justificante a la casilla 349 de Seguimiento.</div>
+            <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <button type="button" wire:click="pedirJustificante" class="m3-btn" @disabled(! $jus)>✉ Enviar justificante a Marta…</button>
+                @if ($ya = $this->justificanteYaEnviado())<span class="text-xs text-green-700">✔ ya enviado el {{ $ya }}</span>@endif
+            </div>
+            <div class="text-xs text-gray-500" style="margin-top:6px">No valida ni presenta por su cuenta.</div>
         </div>
     @endif
 

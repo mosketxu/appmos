@@ -79,8 +79,24 @@ class TrabajadorApiController extends Controller
             mkdir($dir, 0775, true);
         }
         file_put_contents($dir.'/'.$nombre, $r->getContent());
+        $this->registrarJustificante($id, $dir.'/'.$nombre, $nombre);
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Justificante de una presentación en la AEAT (16-dic-2026): si la tarea dice dónde se guarda (justificante_dir/nombre) y el PC sube
+     * ese PDF, entra ya en la casilla de Seguimiento (presentado), sin esperar a que se cierre la ventana ni a subirlo a mano.
+     * Se registra con su ruta de OneDrive: la búsqueda de PDF no lo duplica.
+     */
+    protected function registrarJustificante(int $id, string $fichero, string $nombre): void
+    {
+        $p = json_decode((string) \Illuminate\Support\Facades\DB::table('tareas')->where('id', $id)->value('parametros'), true) ?: [];
+        $base = preg_replace('/\.pdf$/i', '', (string) ($p['justificante_nombre'] ?? ''));
+        if ($base === '' || empty($p['justificante_dir']) || ! str_starts_with($nombre, $base) || ! preg_match('/\.pdf$/i', $nombre)) {
+            return;
+        }
+        \App\Support\ImpuestosPdfs::registrar(['ruta' => trim($p['justificante_dir'], '/').'/'.$nombre, 'tam' => filesize($fichero), 'mtime' => time()], $fichero);
     }
 
     public function fin(Request $r, int $id)

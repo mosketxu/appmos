@@ -234,6 +234,7 @@ HTML],
 <ul>
 <li>Elige cliente y mes, la carpeta de trabajo de OneDrive y el Excel anual (ventas → S, compras → I): se genera el fichero <b>.349</b> para la AEAT, que puedes descargar o guardar en OneDrive.</li>
 <li><b>Marcar como revisado</b> (Alex o Marta) y, en el último paso, <b>Enviar justificante a Marta…</b>.</li>
+<li>El <b>justificante</b> entra solo en Appmos al descargarlo en la ventana de la AEAT; se abre pulsándolo en el paso 6.</li>
 <li>El borrador en la AEAT se abre con Edge <b>con ventana</b> en el PC de «Ejecutar en»; quien lo lanza elige el certificado.</li>
 </ul>
 <h4>Ojo</h4>

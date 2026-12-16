@@ -284,7 +284,9 @@ class ImpuestoM349 extends Component
                 $this->tareaCarga = null;
                 $r = json_decode($t->resultado ?? 'null', true) ?: [];
                 if ($t->estado === 'ok' && ! empty($r['cargado'])) {
-                    $this->msg = 'Terminada la sesión de la AEAT en '.($r['pc'] ?? 'el PC').'. Si has presentado el 349, sube el justificante a la casilla 349 de Seguimiento y márcala como presentada.';
+                    $this->msg = 'Terminada la sesión de la AEAT en '.($r['pc'] ?? 'el PC').'. '.($this->justificante()
+                        ? 'El justificante ya está en Appmos (paso 6).'
+                        : 'No ha llegado ningún justificante: si has presentado el 349 y no lo descargaste, súbelo a la casilla 349 de Seguimiento.');
                 } else {
                     $this->aeatErrores = array_values(array_filter((array) ($r['errores'] ?? [])));
                     $this->error = 'No se ha podido cargar el fichero en la AEAT'.($this->aeatErrores ? ': '.$this->aeatErrores[0] : ': '.(string) ($r['error'] ?? trim(mb_substr((string) $t->log, -300)) ?: 'error en el PC'));
@@ -646,7 +648,7 @@ class ImpuestoM349 extends Component
             ->whereNull('quitado_at')->orderByDesc('id')->first();
         $ruta = $d ? Storage::disk('local')->path($d->almacen) : null;
 
-        return $d && is_file($ruta) ? ['ruta' => $ruta, 'nombre' => $d->nombre] : null;
+        return $d && is_file($ruta) ? ['id' => $d->id, 'ruta' => $ruta, 'nombre' => $d->nombre] : null;
     }
 
     public function asuntoJustificante(): string
@@ -659,7 +661,7 @@ class ImpuestoM349 extends Component
         $this->autorizar();
         $this->error = $this->msg = '';
         if (! $this->justificante()) {
-            $this->error = 'Aún no hay justificante en la casilla 349 de Seguimiento: súbelo allí (el PDF que baja la AEAT) y vuelve a pulsar.';
+            $this->error = 'Aún no hay justificante: aparece aquí solo cuando lo descargas en la ventana de la AEAT.';
             return;
         }
         $this->modalAccion = 'justificante';
