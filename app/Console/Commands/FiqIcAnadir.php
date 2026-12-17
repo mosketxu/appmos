@@ -55,8 +55,31 @@ class FiqIcAnadir extends Command
             }
             $ins++;
         }
-        $this->line(json_encode(['insertadas' => $ins, 'ya_estaban' => $ya, 'avisos' => $avisos, 'dry' => (bool) $this->option('dry')]));
+        $this->line(json_encode(['insertadas' => $ins, 'ya_estaban' => $ya, 'avisos' => $avisos, 'dry' => (bool) $this->option('dry'),
+            'previa' => $this->previa($emp, $per)]));
 
         return 0;
+    }
+
+    /**
+     * Factura de venta que saldría al pulsar «Emitir» con TODAS las compras pendientes del mes (17-dic-2026: va en el correo «listo» a Alex)
+     * y su asiento: cliente al debe por el total, ventas al haber por tienda. Mismo cálculo que FacturacionIc::emitir; el nº es el propuesto.
+     */
+    private function previa(string $emp, string $per): ?array
+    {
+        $pend = DB::table('fiq_ic_compras')->where('empresa', $emp)->where('periodo', $per)->whereNull('emision_id')->get();
+        if ($pend->isEmpty()) {
+            return null;
+        }
+        $anio = (int) substr($per, 0, 4);
+        $r = FiqIc::resumen($pend);
+        $serie = FiqIc::serie($emp, $anio);
+        $num = FiqIc::siguienteNumero($emp, $anio);
+        $c = FiqIc::CUENTAS[(int) $pend->first()->cuenta];
+
+        return ['factura' => FiqIc::etiqueta($serie, $num), 'alarma' => FiqIc::alarma($serie, $num),
+            'fecha' => \Illuminate\Support\Carbon::parse($per.'-01')->endOfMonth()->toDateString(), 'n_compras' => $pend->count(),
+            'cliente' => $c['cliente'], 'cliente_nombre' => $c['cliente_nombre'], 'ventas' => $c['ventas'],
+            'base' => $r['base'], 'recargo' => $r['recargo'], 'total' => $r['total'], 'tiendas' => array_values($r['tiendas'])];
     }
 }
