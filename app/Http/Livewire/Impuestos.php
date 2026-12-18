@@ -223,7 +223,9 @@ class Impuestos extends Component
     /** ¿Se ven los impuestos anuales? Solo con «Año» o con el botón «Anuales» (12-dic-2026, Alex: los meses y trimestres ya no los arrastran). */
     protected function anualEnVista(object $m): bool
     {
-        return $this->vista === 'anio' || in_array('A', explode(',', $this->vista), true);
+        // Un anual también sale en la vista de su mes de presentación (`mes_anual`: el 840 en enero, el 347 en marzo…)
+        return $this->vista === 'anio' || in_array('A', explode(',', $this->vista), true)
+            || ($m->mes_anual && in_array((int) $m->mes_anual, $this->seleccion()[0], true));
     }
 
     /**
