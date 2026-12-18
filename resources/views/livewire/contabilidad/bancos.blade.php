@@ -489,6 +489,9 @@
                         @foreach ($borrables as $g)
                             <span class="inline-flex items-center gap-1 text-sm">
                                 <button type="button" wire:click="descargar(@js('Output/'.$g))" class="text-blue-700 underline hover:text-blue-900" title="Descargar">⬇ {{ $g }}</button>
+                                @if (! empty($fechasGenerados[$g]))
+                                    <span class="text-xs text-gray-500" title="Última vez que se generó o se modificó">{{ $fechasGenerados[$g] }}</span>
+                                @endif
                                 <button type="button" wire:click="descartarSalida(@js([$g]))"
                                         wire:confirm="¿Borrar {{ $g }} y sus apuntes provisionales de la Base?"
                                         class="text-xs text-red-600 hover:underline">🗑 borrar</button>

@@ -466,6 +466,22 @@ class Bancos extends Component
         return $recientes ? array_reverse($out) : $out;
     }
 
+    /** Fecha y hora (Madrid) de la última generación de cada fichero de Output: nombre => 'dd/mm/aaaa HH:MM'. */
+    protected function fechasOutput(): array
+    {
+        $out = [];
+        if (! $this->clienteValido()) {
+            return $out;
+        }
+        foreach ($this->ficheros('Output') as $f) {
+            $t = @filemtime($this->baseDir().'/'.$this->cliente.'/Output/'.$f);
+            if ($t) {
+                $out[$f] = \Illuminate\Support\Carbon::createFromTimestamp($t)->setTimezone('Europe/Madrid')->format('d/m/Y H:i');
+            }
+        }
+        return $out;
+    }
+
     /** 10-dic-2026: al subir un fichero base en el recuadro de arriba, Bancos lo pasa a su base al momento (antes solo al abrir o cambiar de cliente). */
     #[On('ficheros-base-cambiados')]
     public function alCambiarFicherosBase(): void
@@ -1551,6 +1567,7 @@ class Bancos extends Component
             'hayBase' => $this->clienteValido() && is_file($this->basePath()),
             'pendientes' => $this->ficheros('Input'),
             'generados' => $this->ficheros('Output'),
+            'fechasGenerados' => $this->fechasOutput(),
             'pasadas' => $this->pasadasAnteriores(),
         ]);
     }
