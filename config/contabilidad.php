@@ -252,6 +252,12 @@ return [
     // Scripts que el trabajador puede ejecutar, por grupo (ruta relativa a la carpeta del grupo en Contabilidad/).
     // El tipo (node, python, powershell...) y la carpeta los decide el trabajador, no la web. Si se añade uno aquí,
     // también en Contabilidad/TrabajadorWeb/trabajador.py (GRUPOS).
+    // Scripts que se ejecutan SIEMPRE en un PC concreto, aunque quien pulsa tenga otro en «Ejecutar en» (18-dic-2026, orden de Alex: los batches de Adyen en miniServ).
+    // El script comprueba además que el Totals de ese PC es el más reciente (adyenBatch.py::totales_al_dia).
+    'scripts_pc_fijo' => [
+        'AdyenBatch/adyenBatch.py' => env('ADYEN_PC', 'miniServ'),
+    ],
+
     'pc_grupos' => [
         'fiq' => ['scripts' => [
             'monthlyFIQ.js', 'sysSplit.js', 'anaplanConsolida.js', 'anaplanDesviaciones.js', 'anaplanWeb/subirAnaplan.js', 'anaplanWeb/staffAnaplan.js', 'anaplanWeb/resetAnaplan.js',

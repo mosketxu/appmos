@@ -37,9 +37,26 @@ trait EjecutaEnPcs
     }
 
     /** PC al que van las tareas del grupo si se ha fijado uno (p. ej. el que guarda una base que viaja por git); null = cualquiera. */
-    protected function destinoPc(): ?string
+    protected function destinoPc(array $pasos = []): ?string
     {
+        if ($fijo = $this->pcFijoDeScripts($pasos)) {
+            return $fijo;
+        }
+
         return ColaTareas::pcElegido() ?: (config('contabilidad.pc_grupos.'.$this->grupoPc.'.pc') ?: null);
+    }
+
+    /** Scripts que van SIEMPRE a un PC concreto, sea cual sea el «Ejecutar en» de quien pulsa (config `scripts_pc_fijo`, p. ej. los batches de Adyen → miniServ). */
+    protected function pcFijoDeScripts(array $pasos): ?string
+    {
+        foreach ($pasos as $p) {
+            $pc = config('contabilidad.scripts_pc_fijo.'.($p['script'] ?? ''));
+            if ($pc) {
+                return $pc;
+            }
+        }
+
+        return null;
     }
 
     protected function colaLista(): bool
@@ -87,7 +104,7 @@ trait EjecutaEnPcs
             return null;
         }
         $this->podarFicherosViejos();
-        $tid = ColaTareas::crear('pc.script', $params, $this->destinoPc(), auth()->id(), null, ColaTareas::preferido($this->grupoPc), $entradas ? 'preparando' : 'pendiente');
+        $tid = ColaTareas::crear('pc.script', $params, $this->destinoPc($pasos), auth()->id(), null, ColaTareas::preferido($this->grupoPc), $entradas ? 'preparando' : 'pendiente');
         if ($entradas) {
             $dir = ColaTareas::carpetaEntradas($tid);
             @mkdir($dir, 0775, true);

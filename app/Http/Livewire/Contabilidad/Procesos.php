@@ -557,10 +557,13 @@ class Procesos extends Component
     }
 
     /** Las tareas del grupo «fiscal» van siempre a su PC (miniServ), nunca al elegido en «Ejecutar en»: es el que mueve los correos y escribe Ctrol. */
-    protected function destinoPc(): ?string
+    protected function destinoPc(array $pasos = []): ?string
     {
         if ($this->grupoPc === 'fiscal') {
             return config('contabilidad.pc_grupos.fiscal.pc') ?: null;
+        }
+        if ($fijo = $this->pcFijoDeScripts($pasos)) {
+            return $fijo;
         }
 
         return ColaTareas::pcElegido() ?: (config('contabilidad.pc_grupos.'.$this->grupoPc.'.pc') ?: null);
